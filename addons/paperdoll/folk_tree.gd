@@ -38,6 +38,8 @@ var fps := 12.0
 var repeat := false  # play(): a one-shot plays over and over (a preview)
 var inbetween_fps := 24.0  # follow(): frames a second the tree draws, in-betweens at whole-pixel steps between the host's key frames (0: keys only)
 var fx := {}  # a live effect's pose change laid over what it shows (FolkFx on a tree's host: a wince, an emote, a held gaze)
+var fx_next := {}  # the effect's next step, and how far toward it it has come (0..1, whole in-between steps): the effect walks too
+var fx_f := 0.0
 var table := {}  # play(): the animation playing, as FolkTreePose.table_keys gives it
 var _poses := {}  # follow(): a sub-frame (as text) -> its key pose (UvFolk.pose_of), once a look
 var _sig := ""  # the figure as text: trees of one look share their cuts (_shared)
@@ -106,6 +108,7 @@ func build(f: Dictionary) -> void:
 # Every shared drawing dropped (the rig changed: Bioforge.forget_rig).
 static func forget() -> void:
 	_shared.clear()
+	FolkTreePose.forget()
 
 
 static func _depth(n: String) -> int:
@@ -128,8 +131,12 @@ func pose(p: Dictionary, sub := {}) -> void:
 		q.merge(p, true)
 		p = q
 	if not held.is_empty():
+		var was := FolkTreePose.head_shift(p, sub) if p.has("at_neck") else Vector2i.ZERO
 		p = p.duplicate(true)
 		p.merge(held, true)
+		if p.has("at_neck"):  # an in-between's walked head stays where it walked under a held look, tilt or turn
+			var d := FolkTreePose.head_shift(p, sub) - was
+			p["at_neck"] = [int(p["at_neck"][0]) - d.x, int(p["at_neck"][1]) - d.y]
 	if not injury.is_empty():
 		p = p.duplicate(true)
 		p.merge(injury, true)
@@ -304,13 +311,22 @@ func loops() -> bool:
 
 
 func _pose_frame(f: Array) -> void:
-	pose(UvFolk.pose_plus(f[0], fx) if not fx.is_empty() else f[0], f[1])
-
-
-# A live effect's pose change over what it shows ({} lets go): FolkFx plays on a tree this way.
-func set_fx(change: Dictionary) -> void:
-	if change == fx:
+	if fx.is_empty():
+		pose(f[0], f[1])
 		return
+	var p: Dictionary = (f[0] as Dictionary).duplicate()
+	p.erase("at")  # an effect over a preview's in-between: on the eased pose (the walk was the keys' alone)
+	p.erase("at_neck")
+	pose(UvFolk.pose_plus(p, fx), f[1])
+
+
+# A live effect's pose change over what it shows ({} lets go): FolkFx plays on a tree this way. next, f: its next step and how far
+# toward it the effect has come (0..1), so a slow emote (a doze at 4 steps a second) walks between its steps a pixel at a time.
+func set_fx(change: Dictionary, next := {}, f := 0.0) -> void:
+	if change == fx and next == fx_next and f == fx_f:
+		return
+	fx_next = next.duplicate(true) if f > 0.0 and next != change else {}
+	fx_f = f if not fx_next.is_empty() else 0.0
 	fx = change.duplicate(true)
 	_host_key = ""
 	if host:
@@ -412,16 +428,21 @@ func sync_host() -> void:
 		j = i + 1 if i + 1 < fr.size() else (0 if bool((host_tables[an] as Dictionary).get("loop", false)) else -1)
 	if j < 0:
 		step = 0
-	var key := "%s|%d|%d/%d|%s|%s|%s|%s" % [an, i, step, steps, host.flip_h, host.offset, host.centered, fx.hash()]
+	var key := "%s|%d|%d/%d|%s|%s|%s|%s|%s|%s" % [an, i, step, steps, host.flip_h, host.offset, host.centered, fx.hash(), fx_next.hash(), fx_f]
 	if key != _host_key:
 		_host_key = key
 		var sub: Dictionary = fr[i]
-		var p := _key_pose(sub)
-		if step > 0:
-			var q := _key_pose(fr[j])
+		var p := _host_pose(fr, i, j, step, steps, fx)
+		if not fx_next.is_empty():  # an effect between two of its steps: from this drawing with the one toward the next
+			var q := _host_pose(fr, i, j, step, steps, fx_next)
 			if q != p:
-				p = _inbetween(fr[i], fr[j], p, q, step, steps)
-		pose(UvFolk.pose_plus(p, fx) if not fx.is_empty() else p, sub)
+				var k := JSON.stringify([fr[i], fr[j] if step > 0 else {}, step, steps, fx, fx_next, fx_f, held, injury], "", true)
+				if not _inbs.has(k):
+					if _inbs.size() >= 4096:
+						_inbs.clear()
+					_inbs[k] = FolkTreePose.inbetween(fig, p, q, fx_f, sub, sub)
+				p = _inbs[k]
+		pose(p, sub)
 		if step == 0 and fx.is_empty():
 			_fill_clock(i)
 		var cell := int(UvFolk.R()["cell"])
@@ -433,13 +454,28 @@ func sync_host() -> void:
 	visible = true
 
 
+# The host's drawing with a live effect's change on it: key frame i, or the in-between step of steps toward key frame j (the effect on both
+# keys first, so its change walks with the rest).
+func _host_pose(fr: Array, i: int, j: int, step: int, steps: int, change: Dictionary) -> Dictionary:
+	var p := _key_pose(fr[i])
+	if not change.is_empty():
+		p = UvFolk.pose_plus(p, change)
+	if step > 0:
+		var q := _key_pose(fr[j])
+		if not change.is_empty():
+			q = UvFolk.pose_plus(q, change)
+		if q != p:
+			return _inbetween(fr[i], fr[j], p, q, step, steps, change)
+	return p
+
+
 # FolkTreePose.inbetween of two key poses, once a look (the joints' whole-pixel solve is the costly part of a frame that's drawn already).
-func _inbetween(si: Dictionary, sj: Dictionary, p: Dictionary, q: Dictionary, step: int, steps: int) -> Dictionary:
-	var k := JSON.stringify([si, sj, step, steps], "", true)
+func _inbetween(si: Dictionary, sj: Dictionary, p: Dictionary, q: Dictionary, step: int, steps: int, change := {}) -> Dictionary:
+	var k := JSON.stringify([si, sj, step, steps, change], "", true)
 	if not _inbs.has(k):
 		if _inbs.size() >= 4096:
 			_inbs.clear()
-		_inbs[k] = FolkTreePose.inbetween(fig, p, q, float(step) / float(steps))
+		_inbs[k] = FolkTreePose.inbetween(fig, p, q, float(step) / float(steps), si, sj)
 	return _inbs[k]
 
 

@@ -55,11 +55,36 @@ joint and its parts by whole pixels.
 ## In-betweens at whole-pixel steps
 
 An animation is its key poses (`UvFolk.pose_of`: species, build response, wind, modifiers). `FolkTreePose.timeline(fig, anim, n)`
-samples n frames across them: a frame that lands on a key is that key exactly; between two keys, each elbow, wrist, knee and ankle walks
-the whole-pixel path from its place in one key to the next (relative to the joint above), and the bone points at that pixel, so a limb
-steps a pixel at a time and never wobbles back. Lean and the weapon angle ease, `x` and `air` round to pixels, and drawings that are
-choices (look, eyes, turn, tilt, gaze, hair jostle, which arm is behind) hold until the next key. `frames_at(fig, anim, fps)`: an 8-key
-walk at 16 fps plays 4 frames at 8 fps, 12 at 24 fps.
+samples n frames across them: a frame that lands on a key is that key exactly. Between two keys (`FolkTreePose.inbetween`, rewritten
+2026-12-27 after Jackson's "animations are somewhat jittery / moving briefly in directions they probably aren't meant to?"):
+
+1. **Ease the numbers** (`eased`): limb angles the short way round (a forearm from -157 to 155 degrees turns 48 degrees; it used to
+   turn 312 the other way, a limb flung briefly backwards), limb lengths, lean, hunch, the weapon's angle, x, air. This gives each joint
+   its natural path (a swing's arc).
+2. **Walk every joint** (`walk`): each joint's path (hips, belt, chest, neck, shoulders, elbows, wrists, the hands' middles, hips,
+   knees, ankles, and the head with its look, tilt and turn offsets) sampled 48 times as pixels, each axis on its own, with the blips
+   taken out (`_deblip`): a pixel left and come back to while the float never went half a pixel past that pixel's edge stays the pixel it
+   was (a hip at rest that grazed the row above as its legs' angles eased; the old solve aimed each limb in angle space and the body's
+   ground contact came out of those angles, so the hips and everything on them bobbed a pixel and back between keys that held them).
+   An arc that truly rises and falls keeps its peak. The drawing at time t takes, on each axis, the pixel the path holds then.
+3. **Draw the bones between the walked pixels** (`bones`: the pose's `at`, `at_neck`): every bone between its joints' pixels (each
+   point kept as near its eased place as that pixel allows), the hips and skirt with the pelvis, the feet with the ankles, the hands
+   from the wrists through their walked middles, the anchors (neck, hands, feet) to match. Nothing rounds on its own.
+
+Drawings that are choices (look, eyes, turn, tilt, gaze, hair jostle, which arm is behind) hold a's until the next key; a key only b
+has waits for b. A live effect (FolkFx) is laid on both keys before the in-between, so it walks with the rest, and its own steps walk
+too: `set_fx(change, next, f)` (a doze at 4 steps a second draws 6 drawings a step, the head sinking a pixel at a time). A held look
+(`hold`) over an in-between keeps the walked head where it walked.
+
+`frames_at(fig, anim, fps)`: an 8-key walk at 16 fps plays 4 frames at 8 fps, 12 at 24 fps.
+
+**Smoothness check** (`Util/folk_smooth.gd`, `FolkSmooth`; `Tests/folk_smooth_test.gd`; `godot --headless --path . -s
+Util/folk_smooth_probe.gd [-- figure ... | anims=walk,cast | emotes]`): plays figures as units do (the timing track, 24 fps) and checks
+every joint against its natural path, worked out on `UvFolk.bones` alone: reversals (an A -> B -> A blip), excess travel, leaps
+bigger than the path moves, drift (a joint both keys hold moving), a joint against its parent, the head's layers apart from the head,
+held stretches that change, loop seams. Over 14 figures' every animation and 13 emotes on three (13692 drawings): before 7407
+reversals, 7345 drifts, 2398 excess, 235 head, 52 still, 84 leaps, 18 against, 7 seams; after 0 of each. Samples:
+`Util/folk_smooth_capture.gd <dir>` then `python3 Util/folk_smooth_samples.py <before dir> <after dir>` (smooth-*.gif, smooth-onion.png).
 
 ## Parity
 

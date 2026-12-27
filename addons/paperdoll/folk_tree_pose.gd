@@ -183,7 +183,7 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 	var O := Vector2i(int(Rg["origin"][0]), int(Rg["origin"][1]))
 	pose = dressed_pose(ctx, pose)
 	var Bd := FolkBuild.body_of(fig)
-	var ba := UvFolk.bones(Bd, pose)
+	var ba := bones(Bd, pose)  # an in-between's walked joints in place (inbetween)
 	var fr: Dictionary = ba[1]
 	var turn_i := int(pose.get("turn", 0))
 	var layers: Array = []
@@ -740,23 +740,53 @@ static func _lerp(a: float, b: float, t: float) -> float:
 	return a + (b - a) * t
 
 
-# The pose t of the way (0 < t < 1) from key pose a to b, at whole-pixel steps: each elbow, wrist, knee and ankle moves along the
-# whole-pixel path from where it is in a to where it is in b (relative to the joint above it), and the bone points at that pixel, so a
-# limb steps a pixel at a time and never wobbles back; held keys (look, eyes, the head's turn and tilt, hair) keep a's drawing until b.
-static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float) -> Dictionary:
+# The pose t of the way (0 < t < 1) from key pose a to b, at whole-pixel steps (Jackson, 2026-12-27: "animations are somewhat jittery /
+# moving briefly in directions they probably aren't meant to?"). The numbers ease (limb angles, lean, hunch, the weapon's angle, x, air),
+# which gives each joint its natural path (a swing's arc); then every joint is put on the whole pixel its path has reached, walked
+# (walk): the path as pixels, a pixel at a time, with the 1 px excursions a float path makes as it grazes a pixel's edge taken out (the
+# A -> B -> A blips: a hip at rest that dips a pixel and comes back because its legs' angles eased), the drawing at the step along it
+# that t has reached. The bones are drawn between those pixels (bones(): the pose's "at"), so a part is where its joint is and nothing
+# rounds on its own. The head walks too, its look, tilt and turn offsets with it (their drawings still change at the next key). sa, sb:
+# the keys' sub-frames (their look). Choices (look, eyes, turn, tilt, gaze, hair, which arm is behind) hold a's drawing until b.
+static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float, sa := {}, sb := {}) -> Dictionary:
 	if t <= 0.0:
 		return a
 	if t >= 1.0:
 		return b
+	var out := eased(a, b, t)
+	var W := walk(fig, a, b, sa, sb)
+	var Bd := FolkBuild.body_of(fig)
+	var S := _points(Bd, out, sa, 0.0, a, b)  # the eased pose's own points: each joint kept as near them as its walked pixel allows
+	var at := {}
+	for n: String in W:
+		if n == "head":
+			continue
+		var px := _walked(W[n], t)
+		var f: Array = S[n]
+		at[n] = [clampf(float(f[0]), px.x, px.x + 1.0 - 1e-6), clampf(float(f[1]), px.y, px.y + 1.0 - 1e-6)]
+	out["at"] = at
+	if W.has("head"):
+		var O := Vector2i(int(UvFolk.R()["origin"][0]), int(UvFolk.R()["origin"][1]))
+		var hp := _walked(W["head"], t) - O - head_shift(out, sa)
+		out["at_neck"] = [hp.x, hp.y]
+	return out
+
+
+# The numbers of a pose t of the way from a to b, eased (no pixels yet): limb angles (the short way round) and lengths, lean, hunch, the
+# weapon's angle, x and air.
+# Everything else is a's (a choice holds until the next key; a key only b has waits for b).
+static func eased(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	var out := a.duplicate(true)
-	for k: String in b:
-		if not out.has(k):
-			out[k] = b[k]
-	for k: String in ["lean", "w"]:
+	out.erase("at")
+	out.erase("at_neck")
+	for k: String in ["lean", "w", "hunch"]:
 		if a.has(k) and b.has(k) and a[k] != null and b[k] != null:
-			out[k] = _lerp(float(a[k]), float(b[k]), t)
+			out[k] = _turn(float(a[k]), float(b[k]), t) if k == "w" else _lerp(float(a[k]), float(b[k]), t)
+		elif k == "hunch" and (a.has(k) or b.has(k)):
+			out[k] = _lerp(float(a.get(k, 0)), float(b.get(k, 0)), t)
 	for k: String in ["x", "air"]:
-		out[k] = float(UvFolk.rnd(_lerp(float(a.get(k, 0)), float(b.get(k, 0)), t)))
+		if a.has(k) or b.has(k):
+			out[k] = _lerp(float(a.get(k, 0)), float(b.get(k, 0)), t)
 	for k: String in UvFolk.LIMBS:
 		var va: Array = a.get(k, [0, 0])
 		var vb: Array = b.get(k, [0, 0])
@@ -764,40 +794,223 @@ static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float) -
 		for i in maxi(va.size(), vb.size()):
 			var x0 := float(va[i]) if i < va.size() else (1.0 if i >= 2 else 0.0)
 			var x1 := float(vb[i]) if i < vb.size() else (1.0 if i >= 2 else 0.0)
-			v.append(_lerp(x0, x1, t))
+			v.append(_turn(x0, x1, t) if i < 2 else _lerp(x0, x1, t))
 		out[k] = v
-	# the joints at whole-pixel steps
-	var Bd := FolkBuild.body_of(fig)
-	var JA := _chain_joints(Bd, a)
-	var JB := _chain_joints(Bd, b)
-	for k: String in ["ll", "lr", "al", "ar"]:  # legs first: they set the ground, which carries the arms
-		for step in 2:
-			var JI := _chain_joints(Bd, out)
-			var root: Array = JI[k][step]
-			var pa: Vector2i = _fl(JA[k][step + 1]) - _fl(JA[k][step])
-			var pb: Vector2i = _fl(JB[k][step + 1]) - _fl(JB[k][step])
-			var want := Vector2(UvFolk.rnd(_lerp(pa.x, pb.x, t)), UvFolk.rnd(_lerp(pa.y, pb.y, t)))
-			var target := Vector2(_fl(root)) + want + Vector2(0.5, 0.5)
-			var d := target - Vector2(float(root[0]), float(root[1]))
-			if d.length() < 0.75:
-				continue  # too near the joint to aim at: keep the eased angle
-			var ang := rad_to_deg(UvFolk.snap(atan2(d.x, d.y)))  # degrees from straight down, positive toward screen right (UvFolk.dv)
-			var lo := minf(float(a[k][step]), float(b[k][step])) - 25.0
-			var hi := maxf(float(a[k][step]), float(b[k][step])) + 25.0
-			while ang < lo - 180.0:
-				ang += 360.0
-			while ang > hi + 180.0:
-				ang -= 360.0
-			var v: Array = (out[k] as Array).duplicate()
-			v[step] = clampf(ang, lo, hi)
-			out[k] = v
 	return out
+
+
+# An angle t of the way from a to b the short way round (a forearm from -157 to 155 degrees turns 48 degrees, not 312 through the
+# other side: the long way round was a limb flung briefly the wrong way between two keys).
+static func _turn(a: float, b: float, t: float) -> float:
+	return a + wrapf(b - a, -180.0, 180.0) * t
+
+
+# The head's whole-pixel shift from its anchor for a look, a tilt and a turn (as cut() places the head).
+static func head_shift(pose: Dictionary, sub: Dictionary) -> Vector2i:
+	var look := String(sub.get("look", "")) if sub.get("look", "") else String(pose.get("look", "") if pose.get("look", "") else "")
+	var d := UvFigure.look(look) if look != "" else Vector2i.ZERO
+	var tilt: Variant = pose.get("tilt")
+	if tilt != null:
+		d += UvFolk._tilt_offset(int(tilt))
+	d.x += signi(clampi(int(pose.get("turn", 0)), -2, 2))
+	return d
+
+
+const WALK_SAMPLES := 48  # samples of a move's path (a multiple of every in-between count a unit draws: 2, 3, 4, 6, 8, 12)
+const POINTS := {"P": ["s", 1], "belt": ["b", 1], "T": ["t", 1], "N": ["n", 1], "sh_l": ["u", 1], "el_l": ["u", 2], "wr_l": ["a", 2],
+	"sh_r": ["U", 1], "el_r": ["U", 2], "wr_r": ["A", 2], "hip_l": ["i", 1], "knee_l": ["i", 2], "ankle_l": ["k", 2],
+	"hip_r": ["I", 1], "knee_r": ["I", 2], "ankle_r": ["K", 2]}
+static var _walks := {}
+
+
+# Every walk dropped (the rig changed: FolkTree.forget).
+static func forget() -> void:
+	_walks.clear()
+
+
+# A pose's points in cell pixels (floats): POINTS, each hand's middle (mid_l, mid_r: where it holds), and "head" (the head's top-left
+# pixel as cut() places it, with its offsets eased from a's to b's t of the way when a and b are given).
+static func _points(Bd: Dictionary, pose: Dictionary, sub: Dictionary, t := 0.0, a := {}, b := {}, sb := {}) -> Dictionary:
+	var ba := bones(Bd, pose)  # a drawing already walked (an in-between, walked again toward an effect's next step) at its own pixels
+	var bs: Array = ba[0]
+	var out := {}
+	var by := {}
+	for bone: Array in bs:
+		if String(bone[0]) == "s" and (int(bone[5]) & UvFolk.SKIRT) != 0:
+			continue
+		by[String(bone[0])] = bone
+	for n: String in POINTS:
+		var e: Array = POINTS[n]
+		if by.has(e[0]):
+			out[n] = by[e[0]][e[1]]
+	for s: String in ["l", "r"]:
+		var h: String = "h" if s == "l" else "H"
+		if by.has(h):
+			out["mid_" + s] = [(float(by[h][1][0]) + float(by[h][2][0])) / 2.0, (float(by[h][1][1]) + float(by[h][2][1])) / 2.0]
+	if pose.get("at_neck") is Array:
+		var O := Vector2i(int(UvFolk.R()["origin"][0]), int(UvFolk.R()["origin"][1]))
+		var hp := O + Vector2i(int(pose["at_neck"][0]), int(pose["at_neck"][1])) + head_shift(pose, sb if t >= 1.0 else sub)
+		out["head"] = [float(hp.x) + 0.5, float(hp.y) + 0.5]
+	elif out.has("N"):
+		var tuck := int(Bd["neck"][2]) if (Bd["neck"] as Array).size() > 2 else 0
+		var ha: Array = (a if not a.is_empty() else pose).get("head", [0, 0])
+		var hb: Array = (b if not b.is_empty() else pose).get("head", [0, 0])
+		var ca := head_shift(a if not a.is_empty() else pose, sub)
+		var cb := head_shift(b, sb) if not b.is_empty() else ca
+		out["head"] = [float(out["N"][0]) + 0.5 + _lerp(int(ha[0]) + ca.x, int(hb[0]) + cb.x, t),
+			float(out["N"][1]) + 0.5 + tuck + _lerp(int(ha[1]) + ca.y, int(hb[1]) + cb.y, t)]
+	return out
+
+
+# The whole-pixel path each point takes from key a to key b: {point: [x path, y path]} (_deblip's), from the eased pose sampled
+# WALK_SAMPLES times, the blips taken out.
+static func walk(fig: Dictionary, a: Dictionary, b: Dictionary, sa := {}, sb := {}) -> Dictionary:
+	var Bd := FolkBuild.body_of(fig)
+	var key := [Bd, a, b, sa.get("look"), sb.get("look")].hash()
+	if _walks.has(key):
+		return _walks[key]
+	var samples: Array = []
+	for i in WALK_SAMPLES + 1:
+		var t := float(i) / float(WALK_SAMPLES)
+		var p: Dictionary = a if i == 0 else (b if i == WALK_SAMPLES else eased(a, b, t))
+		samples.append(_points(Bd, p, sa, t, a, b, sb))
+	var out := {}
+	for n: String in samples[0]:
+		var ok := true
+		for s: Dictionary in samples:
+			ok = ok and s.has(n)
+		if not ok:
+			continue
+		var axes: Array = []
+		for ax in 2:
+			var vals: Array = []
+			for s: Dictionary in samples:
+				vals.append(float(s[n][ax]))
+			axes.append(_deblip(vals))
+		out[n] = axes
+	if _walks.size() >= 4096:
+		_walks.clear()
+	_walks[key] = out
+	return out
+
+
+# One axis's path over the samples (floats) as pixels, each blip taken out: a pixel left and come back to while the float never got as
+# much as BLIP past that pixel's edge (a hip at rest grazing the row above as its legs' angles ease) stays the pixel it was; an arc
+# that truly rises and falls keeps its peak. [[pixel, the sample it starts at], ...] in order.
+const BLIP := 0.5
+static func _deblip(vals: Array) -> Array:
+	var L: Array = [[int(floor(float(vals[0]))), 0]]  # [pixel, the sample it starts at]
+	for i in range(1, vals.size()):
+		var f := float(vals[i])
+		var v := int(floor(f))
+		if v == int(L[-1][0]):
+			continue
+		var j := L.size() - 2
+		while j >= 0 and int(L[j][0]) != v:
+			j -= 1
+		if j >= 0:
+			var over := 0.0  # how far past pixel v's edges the float went since it left v
+			for m in range(int(L[j + 1][1]), i):
+				var g := float(vals[m])
+				over = maxf(over, maxf(float(v) - g, g - float(v + 1)))
+			if over < BLIP:
+				L.resize(j + 1)
+				continue
+		L.append([v, i])
+	return L
+
+
+# The pixel of a walk t of the way along the move: on each axis the pixel the path holds at that time (so a joint keeps time with the
+# joint it hangs on, as the limb moves whole).
+static func _walked(path: Array, t: float) -> Vector2i:
+	var k := t * float(WALK_SAMPLES) + 1e-6
+	var out := Vector2i.ZERO
+	for ax in 2:
+		var L: Array = path[ax]
+		var v: int = L[0][0]
+		for e: Array in L:
+			if float(e[1]) <= k:
+				v = e[0]
+		out[ax] = v
+	return out
+
+
+# UvFolk.bones of a pose, with an in-between's walked points (pose "at", "at_neck": inbetween) in place of the eased ones: each bone drawn
+# between its joints' pixels, the hips and skirt with the pelvis, the feet with the ankles, the hands from the wrists through their
+# walked middles; the anchors (neck, hands, feet) to match.
+static func bones(Bd: Dictionary, pose: Dictionary) -> Array:
+	var ba := UvFolk.bones(Bd, pose)
+	var at: Variant = pose.get("at")
+	if not at is Dictionary:
+		return ba
+	var A: Dictionary = at
+	var S := {}
+	var by := {}
+	for bone: Array in ba[0]:
+		if not (String(bone[0]) == "s" and (int(bone[5]) & UvFolk.SKIRT) != 0):
+			by[String(bone[0])] = bone
+	for n: String in POINTS:
+		if by.has(POINTS[n][0]):
+			S[n] = by[POINTS[n][0]][POINTS[n][1]]
+	var P := func(n: String) -> Array: return A[n] if A.has(n) else S.get(n, [0.0, 0.0])
+	var dlt := func(n: String) -> Array: return [float(P.call(n)[0]) - float(S[n][0]), float(P.call(n)[1]) - float(S[n][1])] if S.has(n) else [0.0, 0.0]
+	var tip := {}
+	for s: String in ["l", "r"]:
+		var h: String = "h" if s == "l" else "H"
+		if by.has(h):
+			var wr: Array = P.call("wr_" + s)
+			if A.has("mid_" + s):
+				var m: Array = A["mid_" + s]
+				tip[s] = [2.0 * float(m[0]) - float(wr[0]), 2.0 * float(m[1]) - float(wr[1])]
+			else:
+				var d: Array = dlt.call("wr_" + s)
+				tip[s] = UvFolk.add(by[h][2], d)
+	var out: Array = []
+	for bone: Array in ba[0]:
+		var g: Array = bone.duplicate()
+		match String(bone[0]):
+			"s":
+				g[1] = P.call("P")
+				g[2] = UvFolk.add(bone[2], dlt.call("P"))
+			"b": g[1] = P.call("belt"); g[2] = P.call("P")
+			"t": g[1] = P.call("T"); g[2] = P.call("belt")
+			"n": g[1] = P.call("N"); g[2] = P.call("T")
+			"u": g[1] = P.call("sh_l"); g[2] = P.call("el_l")
+			"a": g[1] = P.call("el_l"); g[2] = P.call("wr_l")
+			"h": g[1] = P.call("wr_l"); g[2] = tip["l"]
+			"U": g[1] = P.call("sh_r"); g[2] = P.call("el_r")
+			"A": g[1] = P.call("el_r"); g[2] = P.call("wr_r")
+			"H": g[1] = P.call("wr_r"); g[2] = tip["r"]
+			"i": g[1] = P.call("hip_l"); g[2] = P.call("knee_l")
+			"k": g[1] = P.call("knee_l"); g[2] = P.call("ankle_l")
+			"I": g[1] = P.call("hip_r"); g[2] = P.call("knee_r")
+			"K": g[1] = P.call("knee_r"); g[2] = P.call("ankle_r")
+			"f":
+				g[1] = UvFolk.add(bone[1], dlt.call("ankle_l"))
+				g[2] = UvFolk.add(bone[2], dlt.call("ankle_l"))
+			"F":
+				g[1] = UvFolk.add(bone[1], dlt.call("ankle_r"))
+				g[2] = UvFolk.add(bone[2], dlt.call("ankle_r"))
+		out.append(g)
+	var an: Dictionary = (ba[1] as Dictionary).duplicate(true)
+	var Ox := int(UvFolk.R()["origin"][0])
+	var Oy := int(UvFolk.R()["origin"][1])
+	if pose.get("at_neck") is Array:
+		an["neck"] = [int(pose["at_neck"][0]), int(pose["at_neck"][1])]
+	for s: String in ["l", "r"]:
+		if A.has("mid_" + s) and an.has("hand_" + s):
+			var m: Array = A["mid_" + s]
+			an["hand_" + s] = [int(floor(float(m[0]))) - Ox, int(floor(float(m[1]))) - Oy, an["hand_" + s][2]]
+		if an.has("foot_" + s) and S.has("ankle_" + s):
+			var d := _fl(P.call("ankle_" + s)) - _fl(S["ankle_" + s])
+			an["foot_" + s] = [int(an["foot_" + s][0]) + d.x, int(an["foot_" + s][1]) + d.y]
+	return [out, an]
 
 
 # Each limb's joints [root, middle, end] in cell pixels (floats) for a pose: arms shoulder, elbow, wrist; legs hip, knee, ankle.
 static func _chain_joints(Bd: Dictionary, pose: Dictionary) -> Dictionary:
 	var out := {}
-	for bone: Array in UvFolk.bones(Bd, pose)[0]:
+	for bone: Array in bones(Bd, pose)[0]:
 		match String(bone[0]):
 			"u": out["al"] = [bone[1], bone[2], null]
 			"a": out["al"][2] = bone[2]
@@ -853,7 +1066,7 @@ static func table_timeline(fig: Dictionary, K: Dictionary, n: int) -> Array:
 		var rem := num % den
 		var kb := (ka + 1) % N if loop else mini(ka + 1, N - 1)
 		var a: Array = P[ka % N]
-		out.append([inbetween(fig, a[0], P[kb][0], float(rem) / float(den)), a[1]] if rem != 0 and a[0] != P[kb][0] else a)
+		out.append([inbetween(fig, a[0], P[kb][0], float(rem) / float(den), a[1], P[kb][1]), a[1]] if rem != 0 and a[0] != P[kb][0] else a)
 	return out
 
 

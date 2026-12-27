@@ -141,15 +141,26 @@ func _show() -> void:
 	if not host or (i >= steps.size() and held.is_empty()):
 		finish()
 		return
-	var drawn := "%s|%d|%d|%s" % [host.animation, host.frame, i if i < steps.size() else -1, host.flip_h]
+	var tree := _tree()
+	var sub := 0  # on the live tree: the in-between toward the next step (a slow emote walks a pixel at a time between its steps)
+	var subs := 1
+	var nx := -1
+	if tree and i < steps.size() and tree.inbetween_fps > 0.0:
+		subs = maxi(1, roundi(tree.inbetween_fps / fps))
+		nx = i + 1 if i + 1 < steps.size() else (clampi(loop_from, 0, steps.size() - 1) if looping else -1)
+		var raw := t * fps
+		sub = clampi(floori((raw - floorf(raw)) * subs), 0, subs - 1) if nx >= 0 else 0
+	var drawn := "%s|%d|%d|%s|%d" % [host.animation, host.frame, i if i < steps.size() else -1, host.flip_h, sub]
 	if drawn == _drawn:
 		return
 	var change := held.duplicate(true)
 	if i < steps.size():
 		change = UvFolk.pose_plus(change, steps[i]) if not change.is_empty() else steps[i]
-	var tree := _tree()
 	if tree:  # a unit on the live tree: the effect is a pose change the tree lays over what it plays (in-betweens and all); nothing drawn here
-		tree.set_fx(change)
+		var next := {}
+		if sub > 0:
+			next = UvFolk.pose_plus(held.duplicate(true), steps[nx]) if not held.is_empty() else steps[nx]
+		tree.set_fx(change, next, float(sub) / float(subs))
 		texture = null
 		_drawn = drawn
 		return

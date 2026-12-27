@@ -33,7 +33,8 @@ point: for arms and weapons too. if a halfling rogue wants to use a staff that n
    Previews (Tavern, sampler) play the tree on its own timeline (`FolkTree.play`: any name a unit plays, `repeat` for one-shots).
    Bioforge's `FolkBody` draws through the tree's cut.
 4. **Live effects** (`FolkFx`: a wince, an emote, a held gaze) are a pose change the tree lays over what it plays (`FolkTree.set_fx`),
-   in-betweens and all; FolkFx draws nothing itself on a tree.
+   on the keys before their in-betweens, and walked between the effect's own steps; FolkFx draws nothing itself on a tree.
+   The in-betweens: docs/folk/tree.md, "In-betweens at whole-pixel steps" (each joint walked a pixel at a time, no blips).
 5. **Fallback.** The project setting `gambeson/folk/live_tree` is on by default; off, units bake their SpriteFrames as before
    (`UvFolk.frames`), turning it off at run time re-dresses the unit baked.
 
