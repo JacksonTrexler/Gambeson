@@ -28,6 +28,9 @@ var cell_max := CELL_MAX
 var shade := Callable()
 var marks := {}  # Vector2i -> Color
 var labels := {}  # Vector2i -> String
+var ghost: Array[Vector2i] = []  # the tiles a stroke under way will lay, shown over the ground before it is released (WorldStroke)
+var ghost_look: Terrain  # what the ghost lays (drawn faint over its tiles; none: a gold wash)
+var ghost_text := ""  # a few characters on each ghost tile (a height's digit)
 var origin := Vector2i.ZERO  # the world cell of its first tile: the ground's variation by position (a battle's own, for a patch of one)
 var last_ms := 0.0  # what the last draw took, composing included (a test reads)
 var composed := 0  # display cells the last draw recomposed (a test reads)
@@ -114,6 +117,15 @@ func _draw() -> void:
 		draw_texture_rect(_wash, bounds, false)
 	for c: Vector2i in marks:
 		draw_rect(Rect2(Vector2(c) * _cell, Vector2(_cell, _cell)), marks[c])
+	for c in ghost:
+		var r := Rect2(Vector2(c) * _cell, Vector2(_cell, _cell))
+		if ghost_look:
+			draw_texture_rect(look_of(ghost_look), r, false, Color(1, 1, 1, 0.7))
+		else:
+			draw_rect(r, Color(Ui.GOLD, 0.4))
+		draw_rect(r, Ui.GOLD, false, 1.0)
+		if ghost_text != "" and _cell >= 9.0:
+			draw_string(ThemeDB.fallback_font, Vector2(c) * _cell + Vector2(_cell * 0.28, _cell * 0.78), ghost_text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_cell * 0.7), Color.WHITE)
 	if _cell >= 9.0:
 		for c: Vector2i in labels:
 			draw_string(ThemeDB.fallback_font, Vector2(c) * _cell + Vector2(_cell * 0.28, _cell * 0.78), labels[c], HORIZONTAL_ALIGNMENT_LEFT, -1, int(_cell * 0.7), Color.WHITE)
