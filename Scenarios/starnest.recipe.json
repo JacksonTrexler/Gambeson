@@ -1,0 +1,35 @@
+{
+	"events": [
+		{
+			"a": "Starnest",
+			"k": "name",
+			"p": "name",
+			"say": "name Starnest",
+			"t": "Name",
+			"v": [
+				"Starnest"
+			]
+		},
+		{
+			"a": "res://Scenes/starnest.tscn",
+			"k": "map",
+			"p": "scene",
+			"say": "map res://Scenes/starnest.tscn",
+			"t": "Map",
+			"v": [
+				"Starnest"
+			]
+		},
+		{
+			"a": "Defeat every foe",
+			"k": "goal",
+			"p": "objective",
+			"say": "goal Defeat every foe",
+			"t": "Goal",
+			"v": [
+				"Defeat every foe"
+			]
+		}
+	],
+	"kind": "way"
+}

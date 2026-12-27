@@ -60,7 +60,7 @@ func canon(verb: StringName, words: Array) -> Array:
 	var out := words.duplicate()
 	if out.is_empty():
 		return out
-	if verb == &"map":
+	if verb == &"map" and not str(out[0]).begins_with("res://"):  # (a map scene by its path stays a path: one no scenario plays yet)
 		out[0] = Catalogue.id_of(str(out[0]))
 	elif verb in [&"side", &"unside"]:
 		var w := str(out[0]).to_lower()
@@ -163,6 +163,8 @@ func plan(verb: StringName, words: Array) -> Dictionary:
 			return {writes = [["objective", g]], shown = [g]}
 		&"map":
 			var m: Variant = maps().get(w0)
+			if m == null and w0.begins_with("res://") and Play.is_map(w0):
+				m = w0  # a new map scene (a Battle at its root) by its path: the first scenario to play it
 			if m == null:
 				return refuse(&"bad_word", verb, 0, w0)
 			if m is ArenaSetup:

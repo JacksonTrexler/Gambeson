@@ -67,6 +67,11 @@ extends Paperdoll
 		material_tags = v
 		emit_changed()
 
+@export var part_tags := {}:  # a folk figure's part tags over its spec's: tree part (unit, main, hand_l, torso ...) -> [tag] (FolkRuntime.part_tags: auras, lights, sparks)
+	set(v):
+		part_tags = v
+		emit_changed()
+
 @export var garb := {}:  # a folk figure's garb over its spec's, garment by garment (hat, robe, circlet -> a FolkGarb config; {} takes it off)
 	set(v):
 		garb = v
@@ -238,6 +243,11 @@ func spec() -> Dictionary:
 			for k: Variant in material_tags:
 				mt[String(k)] = (mt.get(String(k), []) as Array) + Array(material_tags[k])
 			fig["material_tags"] = mt
+		if not part_tags.is_empty():  # the same, part by part
+			var pt: Dictionary = (fig.get("part_tags", {}) as Dictionary).duplicate(true) if fig.get("part_tags") is Dictionary else {}
+			for k: Variant in part_tags:
+				pt[String(k)] = (pt.get(String(k), []) as Array) + Array(part_tags[k])
+			fig["part_tags"] = pt
 	return fig
 
 
@@ -270,6 +280,8 @@ func signature() -> String:
 		var mk: Array = material_tags.keys()
 		mk.sort()
 		sig += "|mt:" + ",".join(mk.map(func(k: Variant) -> String: return "%s=%s" % [k, "+".join(PackedStringArray(Array(material_tags[k]).map(func(t: Variant) -> String: return String(t))))]))
+	if not part_tags.is_empty():
+		sig += "|pt=" + JSON.stringify(part_tags, "", true)
 	if not paths.is_empty() or not ck.is_empty() or not bare.is_empty():
 		sig += "|" + ",".join(paths) + "|" + ",".join(ck.map(func(k: String) -> String: return "%s=%s" % [k, colors[k].to_html(false)])) + "|" + ",".join(PackedStringArray(Array(bare).map(func(b: StringName) -> String: return String(b))))
 	return sig
@@ -314,6 +326,7 @@ func copy() -> UvDoll:
 	d.species = species
 	d.build = build.duplicate()
 	d.material_tags = material_tags.duplicate(true)
+	d.part_tags = part_tags.duplicate(true)
 	d.garb = garb.duplicate(true)
 	d.hair_spec = hair_spec.duplicate(true)
 	d.beard_spec = beard_spec.duplicate(true)
@@ -492,7 +505,7 @@ func to_dict() -> Dictionary:
 		"bare": Array(bare).map(func(b: StringName) -> String: return String(b)), "style": String(style),
 		"modifiers": Array(modifiers).map(func(m: StringName) -> String: return String(m)), "wind": wind, "species": String(species),
 		"build": build.duplicate(), "material_tags": material_tags.duplicate(true)}
-	for k: String in ["garb", "hair_spec", "beard_spec"]:  # (only when set: an older save reads the same)
+	for k: String in ["garb", "hair_spec", "beard_spec", "part_tags"]:  # (only when set: an older save reads the same)
 		if not (get(k) as Dictionary).is_empty():
 			out[k] = (get(k) as Dictionary).duplicate(true)
 	return out
@@ -592,7 +605,7 @@ static func from_dict(d: Variant) -> UvDoll:
 			if FolkBuild.BUILD.has(String(k)):
 				nbuild[String(k)] = int(d["build"][k]) if FolkBuild.BUILD[String(k)] is int else float(d["build"][k])
 	doll.build = nbuild
-	for k: String in ["garb", "hair_spec", "beard_spec"]:
+	for k: String in ["garb", "hair_spec", "beard_spec", "part_tags"]:
 		if d.get(k) is Dictionary:
 			doll.set(k, UvDoll._ints(d[k]))
 	return doll

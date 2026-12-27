@@ -565,10 +565,10 @@ func _show() -> void:
 			sp.reparent(parent, false)
 		sp.texture = L["tex"]
 		sp.visible = true
-		if lit_material and not isolated:
+		if lit_material:  # lit (FolkLightRig): its own material, isolated or not (a battle's unit on a lit map: MapLight)
 			sp.material = glow_material if L.get("glow", false) and glow_material else lit_material
 		if isolated:
-			sp.use_parent_material = true
+			sp.use_parent_material = lit_material == null
 			sp.offset = Vector2(L["at"] as Vector2i)
 			sp.position = Vector2(FolkTreePose.nudge_of(String(L["node"]), nudges))
 			sp.z_index = 0

@@ -1,0 +1,344 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://Scripts/BattleCamera.gd" id="1_ekgbt"]
+[ext_resource type="Script" path="res://Scripts/Battle.gd" id="2_ma85w"]
+[ext_resource type="Script" path="res://Scripts/Faction.gd" id="3_fcq0o"]
+[ext_resource type="Resource" path="res://Factions/lancin.tres" id="4_lrj8s"]
+[ext_resource type="Resource" path="res://Factions/nemes.tres" id="5_xouqw"]
+[ext_resource type="Resource" path="res://Terrain/astral_void.tres" id="6_ini2o"]
+[ext_resource type="Texture2D" path="res://Tiles/astral_void.png" id="7_himwh"]
+[ext_resource type="Resource" path="res://Terrain/stardust.tres" id="8_at5um"]
+[ext_resource type="Texture2D" path="res://Tiles/stardust.png" id="9_rck11"]
+[ext_resource type="Resource" path="res://Terrain/dazing_star.tres" id="10_xw8g8"]
+[ext_resource type="Texture2D" path="res://Tiles/placeholder.png" id="11_bxjko"]
+[ext_resource type="Resource" path="res://Terrain/searing_star.tres" id="12_juo1j"]
+[ext_resource type="Resource" path="res://Terrain/startile.tres" id="13_o2x4d"]
+[ext_resource type="Texture2D" path="res://Tiles/startile.png" id="14_p8b7y"]
+[ext_resource type="Resource" path="res://Terrain/starpane.tres" id="15_yuy7l"]
+[ext_resource type="Texture2D" path="res://Tiles/starpane.png" id="16_wibhq"]
+[ext_resource type="Resource" path="res://Terrain/energizing_star.tres" id="17_tqejp"]
+[ext_resource type="Resource" path="res://Terrain/withering_star.tres" id="18_kodlk"]
+[ext_resource type="Resource" path="res://Terrain/generator.tres" id="19_bo0au"]
+[ext_resource type="Texture2D" path="res://Tiles/generator.png" id="20_qstmg"]
+[ext_resource type="Resource" path="res://Terrain/healing_star.tres" id="21_5tij8"]
+[ext_resource type="Resource" path="res://Terrain/warding_star.tres" id="22_pfv10"]
+[ext_resource type="Resource" path="res://Terrain/empowering_star.tres" id="23_d3jpg"]
+[ext_resource type="Script" path="res://Scripts/LitProp.gd" id="24_j4ull"]
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="25_1he4j"]
+[ext_resource type="Resource" path="res://Roles/wizard.tres" id="26_ch5pq"]
+[ext_resource type="Script" path="res://addons/paperdoll/sprite_part.gd" id="27_2fqht"]
+[ext_resource type="Script" path="res://addons/paperdoll/uv_doll.gd" id="28_f348m"]
+[ext_resource type="Resource" path="res://Roles/paladin.tres" id="29_xdiei"]
+[ext_resource type="Resource" path="res://Roles/rogue.tres" id="30_jjlyt"]
+[ext_resource type="Resource" path="res://Roles/berserker.tres" id="31_fnakb"]
+[ext_resource type="Resource" path="res://Factions/wayfarers.tres" id="32_r6575"]
+[ext_resource type="Resource" path="res://Roles/fighter.tres" id="33_8n2fn"]
+[ext_resource type="Resource" path="res://Roles/cleric.tres" id="34_s0s7s"]
+[ext_resource type="PackedScene" path="res://Scenes/villager.tscn" id="35_vmnxf"]
+[ext_resource type="PackedScene" path="res://Scenes/starman.tscn" id="36_ustoy"]
+[ext_resource type="Resource" path="res://Factions/unaligned.tres" id="37_q6li2"]
+[ext_resource type="Script" path="res://Scripts/OpeningLooks.gd" id="38_q28fe"]
+[ext_resource type="Script" path="res://Scripts/MapLight.gd" id="39_aei84"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_nnq8v"]
+texture = ExtResource("7_himwh")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = ExtResource("6_ini2o")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_jjvyf"]
+texture = ExtResource("9_rck11")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = ExtResource("8_at5um")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ijbr4"]
+texture = ExtResource("11_bxjko")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = ExtResource("10_xw8g8")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_qya5o"]
+texture = ExtResource("11_bxjko")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = ExtResource("12_juo1j")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_lfm6g"]
+texture = ExtResource("14_p8b7y")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = ExtResource("13_o2x4d")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_t8kll"]
+texture = ExtResource("16_wibhq")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = ExtResource("15_yuy7l")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_oiyhn"]
+texture = ExtResource("11_bxjko")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = ExtResource("17_tqejp")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_qyvya"]
+texture = ExtResource("11_bxjko")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = ExtResource("18_kodlk")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_rr6j0"]
+texture = ExtResource("20_qstmg")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = ExtResource("19_bo0au")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_46q6w"]
+texture = ExtResource("11_bxjko")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = ExtResource("21_5tij8")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_s7b16"]
+texture = ExtResource("11_bxjko")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = ExtResource("22_pfv10")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_u3yoh"]
+texture = ExtResource("11_bxjko")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = ExtResource("23_d3jpg")
+
+[sub_resource type="TileSet" id="TileSet_3on1e"]
+tile_size = Vector2i(32, 32)
+custom_data_layer_0/name = "terrain"
+custom_data_layer_0/type = 24
+sources/0 = SubResource("TileSetAtlasSource_nnq8v")
+sources/1 = SubResource("TileSetAtlasSource_jjvyf")
+sources/2 = SubResource("TileSetAtlasSource_lfm6g")
+sources/3 = SubResource("TileSetAtlasSource_t8kll")
+sources/4 = SubResource("TileSetAtlasSource_oiyhn")
+sources/5 = SubResource("TileSetAtlasSource_qyvya")
+sources/6 = SubResource("TileSetAtlasSource_rr6j0")
+sources/7 = SubResource("TileSetAtlasSource_46q6w")
+sources/8 = SubResource("TileSetAtlasSource_s7b16")
+sources/9 = SubResource("TileSetAtlasSource_u3yoh")
+sources/10 = SubResource("TileSetAtlasSource_ijbr4")
+sources/11 = SubResource("TileSetAtlasSource_qya5o")
+
+[sub_resource type="Resource" id="Resource_unolv"]
+script = ExtResource("28_f348m")
+figure = "res://Assets/uv/folk/runtime/u-wizard-classic-ai.json"
+modifiers = Array[StringName]([&"energetic"])
+part_tags = {
+"hand_l": ["sparking!"]
+}
+
+[sub_resource type="Resource" id="Resource_uv0kk"]
+script = ExtResource("28_f348m")
+figure = "res://Assets/uv/folk/runtime/u-paladin-ai.json"
+part_tags = {
+"unit": ["aura=#7ae89a", "light_power=0"]
+}
+
+[sub_resource type="Resource" id="Resource_co01o"]
+script = ExtResource("28_f348m")
+figure = "res://Assets/uv/folk/runtime/u-rogue-hooded-ai.json"
+
+[sub_resource type="Resource" id="Resource_jein8"]
+script = ExtResource("28_f348m")
+figure = "res://Assets/uv/folk/runtime/u-barbarian-greataxe-ai.json"
+part_tags = {
+"main": ["radiating", "light_radius=30"],
+"unit": ["aura=#ffd860", "light_power=0"]
+}
+
+[sub_resource type="Resource" id="Resource_ug7j0"]
+script = ExtResource("28_f348m")
+figure = "res://Assets/uv/folk/runtime/u-fighter-curly-ai.json"
+part_tags = {
+"unit": ["aura=#7aa8ff", "light_power=0"]
+}
+
+[sub_resource type="Resource" id="Resource_xrd6r"]
+script = ExtResource("28_f348m")
+figure = "res://Assets/uv/folk/scenario/starnest-random-1.json"
+
+[sub_resource type="Resource" id="Resource_uxc3c"]
+script = ExtResource("28_f348m")
+figure = "res://Assets/uv/folk/scenario/starnest-random-2.json"
+
+[sub_resource type="Resource" id="Resource_8kelb"]
+script = ExtResource("28_f348m")
+figure = "res://Assets/uv/folk/scenario/starnest-random-3.json"
+
+[sub_resource type="Resource" id="Resource_m0b7m"]
+script = ExtResource("28_f348m")
+figure = "res://Assets/uv/folk/runtime/u-villager-tired-ai.json"
+
+[sub_resource type="Resource" id="Resource_xm5b4"]
+script = ExtResource("28_f348m")
+figure = "res://Assets/uv/folk/runtime/u-villager-tired-ai.json"
+
+[sub_resource type="Resource" id="Resource_0q6qn"]
+script = ExtResource("28_f348m")
+figure = "res://Assets/uv/folk/runtime/u-starman-ai.json"
+
+[sub_resource type="Resource" id="Resource_yayjw"]
+script = ExtResource("28_f348m")
+figure = "res://Assets/uv/folk/runtime/u-starman-ai.json"
+
+[sub_resource type="Resource" id="Resource_s8dkn"]
+script = ExtResource("28_f348m")
+figure = "res://Assets/uv/folk/runtime/u-death-knight-ai.json"
+
+[node name="Starnest" type="Node2D" unique_id=140105548]
+
+[node name="Camera" type="Camera2D" parent="." unique_id=642116202]
+position = Vector2(240, 135)
+script = ExtResource("1_ekgbt")
+
+[node name="Battle" type="Node2D" parent="." unique_id=212040017]
+material = Callable()
+script = ExtResource("2_ma85w")
+spawns = Dictionary[ExtResource("3_fcq0o"), Vector2i]({
+ExtResource("4_lrj8s"): Vector2i(2, 3),
+ExtResource("5_xouqw"): Vector2i(2, 3)
+})
+prep = true
+area_tags = Array[StringName]([&"star", &"void"])
+
+[node name="Map" type="TileMapLayer" parent="Battle" unique_id=1575851254]
+texture_filter = 1
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAABAAAAAQAAAAAAAAACAAAAAQAAAAAAAAADAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAFAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAHAAAAAgAAAAAAAAAIAAAAAAAAAAAAAAAJAAAAAAAAAAAAAAAKAAAAAAAAAAAAAAALAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAANAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAABAAEAAAAAAAAAAAACAAEAAQAAAAAAAAADAAEAAAAAAAAAAAAEAAEAAAAAAAAAAAAFAAEAAQAAAAAAAAAGAAEAAgAAAAAAAAAHAAEAAwAAAAAAAAAIAAEAAgAAAAAAAAAJAAEAAAAAAAAAAAAKAAEAAAAAAAAAAAALAAEAAAAAAAAAAAAMAAEAAQAAAAAAAAANAAEAAQAAAAAAAAAOAAEAAAAAAAAAAAAPAAEAAAAAAAAAAAAAAAIAAAAAAAAAAAABAAIAAgAAAAAAAAACAAIAAAAAAAAAAAADAAIAAAAAAAAAAAAEAAIAAAAAAAAAAAAFAAIAAQAAAAAAAAAGAAIAAAAAAAAAAAAHAAIAAgAAAAAAAAAIAAIAAAAAAAAAAAAJAAIAAAAAAAAAAAAKAAIAAQAAAAAAAAALAAIAAQAAAAAAAAAMAAIAAAAAAAAAAAANAAIAAgAAAAAAAAAOAAIAAQAAAAAAAAAPAAIAAAAAAAAAAAAAAAMAAgAAAAAAAAABAAMABAAAAAAAAAACAAMABAAAAAAAAAADAAMAAQAAAAAAAAAEAAMAAQAAAAAAAAAFAAMAAAAAAAAAAAAGAAMAAgAAAAAAAAAHAAMAAgAAAAAAAAAIAAMAAgAAAAAAAAAJAAMAAQAAAAAAAAAKAAMAAAAAAAAAAAALAAMAAQAAAAAAAAAMAAMABQAAAAAAAAANAAMABQAAAAAAAAAOAAMAAgAAAAAAAAAPAAMAAQAAAAAAAAAAAAQAAgAAAAAAAAABAAQABgAAAAAAAAACAAQAAgAAAAAAAAADAAQABwAAAAAAAAAEAAQABwAAAAAAAAAFAAQAAgAAAAAAAAAGAAQAAgAAAAAAAAAHAAQABgAAAAAAAAAIAAQAAgAAAAAAAAAJAAQAAgAAAAAAAAAKAAQACAAAAAAAAAALAAQACAAAAAAAAAAMAAQAAgAAAAAAAAANAAQABgAAAAAAAAAOAAQAAgAAAAAAAAAPAAQAAgAAAAAAAAAAAAUAAgAAAAAAAAABAAUAAgAAAAAAAAACAAUACQAAAAAAAAADAAUACQAAAAAAAAAEAAUAAQAAAAAAAAAFAAUAAQAAAAAAAAAGAAUAAgAAAAAAAAAHAAUAAgAAAAAAAAAIAAUAAgAAAAAAAAAJAAUAAAAAAAAAAAAKAAUAAgAAAAAAAAALAAUACgAAAAAAAAAMAAUACgAAAAAAAAANAAUAAgAAAAAAAAAOAAUAAgAAAAAAAAAPAAUAAQAAAAAAAAAAAAYAAAAAAAAAAAABAAYAAgAAAAAAAAACAAYAAAAAAAAAAAADAAYAAQAAAAAAAAAEAAYAAQAAAAAAAAAFAAYAAAAAAAAAAAAGAAYAAAAAAAAAAAAHAAYAAgAAAAAAAAAIAAYAAAAAAAAAAAAJAAYAAQAAAAAAAAAKAAYAAAAAAAAAAAALAAYAAAAAAAAAAAAMAAYACwAAAAAAAAANAAYACwAAAAAAAAAOAAYAAQAAAAAAAAAPAAYAAQAAAAAAAAAAAAcAAQAAAAAAAAABAAcAAAAAAAAAAAACAAcAAQAAAAAAAAADAAcAAAAAAAAAAAAEAAcAAAAAAAAAAAAFAAcAAQAAAAAAAAAGAAcAAAAAAAAAAAAHAAcAAAAAAAAAAAAIAAcAAQAAAAAAAAAJAAcAAAAAAAAAAAAKAAcAAAAAAAAAAAALAAcAAAAAAAAAAAAMAAcAAQAAAAAAAAANAAcAAQAAAAAAAAAOAAcAAQAAAAAAAAAPAAcAAAAAAAAAAAAAAAgAAAAAAAAAAAABAAgAAAAAAAAAAAACAAgAAAAAAAAAAAADAAgAAAAAAAAAAAAEAAgAAAAAAAAAAAAFAAgAAAAAAAAAAAAGAAgAAAAAAAAAAAAHAAgAAQAAAAAAAAAIAAgAAAAAAAAAAAAJAAgAAAAAAAAAAAAKAAgAAAAAAAAAAAALAAgAAAAAAAAAAAAMAAgAAQAAAAAAAAANAAgAAAAAAAAAAAAOAAgAAQAAAAAAAAAPAAgAAAAAAAAAAAAAAAkAAAAAAAAAAAABAAkAAAAAAAAAAAACAAkAAAAAAAAAAAADAAkAAAAAAAAAAAAEAAkAAAAAAAAAAAAFAAkAAAAAAAAAAAAGAAkAAAAAAAAAAAAHAAkAAAAAAAAAAAAIAAkAAAAAAAAAAAAJAAkAAAAAAAAAAAAKAAkAAAAAAAAAAAALAAkAAAAAAAAAAAAMAAkAAAAAAAAAAAANAAkAAAAAAAAAAAAOAAkAAAAAAAAAAAAPAAkAAAAAAAAAAAA=")
+tile_set = SubResource("TileSet_3on1e")
+
+[node name="Nest" type="Node2D" parent="Battle" unique_id=2081667780]
+script = ExtResource("24_j4ull")
+cell = Vector2i(7, 4)
+
+[node name="Units" type="Node2D" parent="Battle" unique_id=145498570]
+
+[node name="Wizard" parent="Battle/Units" unique_id=825860979 instance=ExtResource("25_1he4j")]
+cell = Vector2i(1, 3)
+faction = ExtResource("4_lrj8s")
+role = ExtResource("26_ch5pq")
+nick = "Wizard"
+level = 7
+doll = SubResource("Resource_unolv")
+with_player = true
+
+[node name="Paladin" parent="Battle/Units" unique_id=166791790 instance=ExtResource("25_1he4j")]
+cell = Vector2i(3, 4)
+faction = ExtResource("4_lrj8s")
+role = ExtResource("29_xdiei")
+nick = "Paladin"
+level = 6
+doll = SubResource("Resource_uv0kk")
+with_player = true
+
+[node name="Rogue" parent="Battle/Units" unique_id=1389368874 instance=ExtResource("25_1he4j")]
+cell = Vector2i(1, 6)
+faction = ExtResource("4_lrj8s")
+role = ExtResource("30_jjlyt")
+nick = "Rogue"
+level = 6
+doll = SubResource("Resource_co01o")
+with_player = true
+
+[node name="Barbarian" parent="Battle/Units" unique_id=2145259378 instance=ExtResource("25_1he4j")]
+cell = Vector2i(2, 5)
+faction = ExtResource("4_lrj8s")
+role = ExtResource("31_fnakb")
+nick = "Barbarian"
+level = 6
+doll = SubResource("Resource_jein8")
+with_player = true
+
+[node name="Fighter" parent="Battle/Units" unique_id=1501510995 instance=ExtResource("25_1he4j")]
+cell = Vector2i(11, 4)
+faction = ExtResource("32_r6575")
+role = ExtResource("33_8n2fn")
+nick = "Fighter"
+level = 6
+doll = SubResource("Resource_ug7j0")
+
+[node name="Random1" parent="Battle/Units" unique_id=663521251 instance=ExtResource("25_1he4j")]
+cell = Vector2i(13, 3)
+faction = ExtResource("32_r6575")
+role = ExtResource("34_s0s7s")
+level = 6
+doll = SubResource("Resource_xrd6r")
+
+[node name="Random2" parent="Battle/Units" unique_id=1491514493 instance=ExtResource("25_1he4j")]
+cell = Vector2i(12, 5)
+faction = ExtResource("32_r6575")
+role = ExtResource("33_8n2fn")
+level = 6
+doll = SubResource("Resource_uxc3c")
+
+[node name="Random3" parent="Battle/Units" unique_id=691123183 instance=ExtResource("25_1he4j")]
+cell = Vector2i(13, 6)
+faction = ExtResource("32_r6575")
+role = ExtResource("31_fnakb")
+level = 6
+doll = SubResource("Resource_8kelb")
+
+[node name="Villager" parent="Battle/Units" unique_id=310418748 instance=ExtResource("35_vmnxf")]
+cell = Vector2i(7, 4)
+faction = ExtResource("32_r6575")
+doll = SubResource("Resource_m0b7m")
+
+[node name="Villager2" parent="Battle/Units" unique_id=594326568 instance=ExtResource("35_vmnxf")]
+cell = Vector2i(8, 5)
+faction = ExtResource("32_r6575")
+doll = SubResource("Resource_xm5b4")
+
+[node name="SpiritW" parent="Battle/Units" unique_id=1067138670 instance=ExtResource("36_ustoy")]
+cell = Vector2i(6, 4)
+nick = "Spirit of Lightning"
+doll = SubResource("Resource_0q6qn")
+
+[node name="SpiritE" parent="Battle/Units" unique_id=844611794 instance=ExtResource("36_ustoy")]
+cell = Vector2i(8, 4)
+nick = "Spirit of Lightning"
+doll = SubResource("Resource_yayjw")
+
+[node name="DeathKnight" parent="Battle/Units" unique_id=770590798 instance=ExtResource("25_1he4j")]
+cell = Vector2i(7, 1)
+faction = ExtResource("37_q6li2")
+role = ExtResource("29_xdiei")
+nick = "Death Knight"
+level = 7
+doll = SubResource("Resource_s8dkn")
+
+[node name="Opening" type="Node" parent="Battle" unique_id=2127259514]
+script = ExtResource("38_q28fe")
+looks = {
+"Random1": {
+"emote": "exhausted"
+},
+"Random2": {
+"emote": "squint"
+},
+"Random3": {
+"injury": {
+"blood": 2,
+"blood_mouth": 1,
+"dirt": 2
+}
+},
+"Villager": {
+"emote": "sleep",
+"sits_in": "Nest"
+},
+"Villager2": {
+"emote": "sleep"
+}
+}
+
+[node name="Light" type="Node" parent="Battle" unique_id=1982795300]
+script = ExtResource("39_aei84")

@@ -1,0 +1,41 @@
+{
+ "title": "random adventurer 7/2 ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "heavy",
+ "species": "dwarf",
+ "body": "stout",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/belt-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "hair_spec": {
+  "style": "curly",
+  "ramp": "#6a4a2a",
+  "seed": 55
+ },
+ "ramps": {
+  "skin": "#b0b8c8",
+  "eye": "black",
+  "hair": "#6a4a2a",
+  "pants": "brown",
+  "boots": "brown",
+  "armor": "bronze"
+ },
+ "weapon": "Assets/parts/weapon/greataxe-nne-ai.png",
+ "part_tags": {
+  "main": [
+   "radiant"
+  ],
+  "arm_r": [
+   "fast_motion=2"
+  ]
+ },
+ "modifiers": [
+  "energetic"
+ ]
+}
