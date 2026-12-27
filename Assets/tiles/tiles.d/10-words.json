@@ -1,6 +1,6 @@
 {
   "words": {
-    "_doc": "Words a tile is said in (docs/plans/tileparts.md 2.2; Scripts/Tiles/Words.gd, TileOps.expand). A word resolves colour, adjective, tag, part, effect: first match wins. colours: plain colour words -> ramps (a ramp's own name and #rrggbb work as given). adjectives: a word -> the verb lines it stands for. tag_chips: the Tile tab's tag chips. default_ground: the ground part a tile's first look starts from. AI-made tables (T2 taste), knobs.",
+    "_doc": "Words a tile is said in; recipes: starting points (name -> the lines said) (docs/plans/tileparts.md 2.2; Scripts/Tiles/Words.gd, TileOps.expand). A word resolves colour, adjective, tag, part, effect: first match wins. colours: plain colour words -> ramps (a ramp's own name and #rrggbb work as given). adjectives: a word -> the verb lines it stands for. tag_chips: the Tile tab's tag chips. default_ground: the ground part a tile's first look starts from. AI-made tables (T2 taste), knobs.",
     "ai": true,
     "default_ground": "loam",
     "colours": {
@@ -35,6 +35,12 @@
       "sticky": ["tag sticky", "exit 1"],
       "crisp": ["edge hard"],
       "soft": ["edge soft"]
+    },
+    "recipes": {
+      "Glowing Bog ??": ["name Glowing Bog ??", "green wet glowy", "on_turn_end poison"],
+      "Salt Flat ??": ["name Salt Flat ??", "sandy rough pebbly"],
+      "Slate Floor ??": ["name Slate Floor ??", "slate rocky crisp"],
+      "Deep Pool ??": ["name Deep Pool ??", "blue watery", "tag water"]
     },
     "tag_chips": ["wet", "rough", "sticky", "water", "stone", "grass", "light", "beneficial", "detrimental"]
   }
