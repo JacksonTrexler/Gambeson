@@ -9,5 +9,5 @@ name = "Blades ??"
 kind = &"decal"
 slots = Dictionary[StringName, StringName]({&"plant": &"plant.tall"})
 generator = &"blade"
-density = 5
+density = 7
 noise_seed = 113

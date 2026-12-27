@@ -41,7 +41,7 @@ var stacks: Dictionary = {}  # Battle.layers (shared, not copied): cell -> its l
 var wash: TileMapLayer  # the height wash (LookTuning.height_step) on the dual grid: each level through the masks, with each step's shadow, over the ground (overlay_heights off)
 var over_layer: TileMapLayer  # Over ??: layers with art (Flood) through the same masks, alpha by depth (LookTuning over_*), animated as TileSet frames
 var rims: TileMapLayer  # ...and their lit rims, added (an additive material): a height edge never multiplies the ground tiles to compose
-var _clip: Node2D  # Over's parent: draws the cells Over may show (clip_children)
+var _clip: FogMask.Clip  # Over's parent: lays the cells Over may show (clip_children; FogMask.lay)
 var _seen: Variant = null  # Dictionary of cells Over may show (Overlay.fog_of_war's sight), or null: all of the map
 var touched := 0  # display cells the last flush() recomposed (a test reads)
 var composed := 0  # signatures the last flush() had to compose (the rest were in the atlas)
@@ -85,13 +85,9 @@ func setup(m: TileMapLayer, h: Dictionary, st: Dictionary = {}) -> void:
 	if rims == null:
 		wash = _child(&"Wash", Vector2.ZERO)
 		rims = _child(&"Rims", Vector2.ZERO)
-		_clip = Node2D.new()  # Over shows only where its viewer sees (show_only()): a layer laid out of sight isn't drawn there
-		_clip.name = &"OverClip"
-		_clip.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-		_clip.position = -position
-		_clip.draw.connect(_draw_clip)
+		_clip = FogMask.Clip.new(&"OverClip")  # Over shows only where its viewer sees (show_only()): a layer laid out of sight isn't drawn there
 		add_child(_clip)  # last: water lies over the banks' rims
-		over_layer = _child(&"Over", position)
+		over_layer = _child(&"Over", Vector2.ZERO)
 		over_layer.reparent(_clip, false)
 		var add := CanvasItemMaterial.new()
 		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -102,6 +98,7 @@ func setup(m: TileMapLayer, h: Dictionary, st: Dictionary = {}) -> void:
 		for t in TOUCH:
 			_pending[c + t] = true
 	flush()
+	show_only(_seen)
 
 
 func _child(n: StringName, at: Vector2) -> TileMapLayer:
@@ -116,19 +113,18 @@ func _child(n: StringName, at: Vector2) -> TileMapLayer:
 
 # Over (layers laid on the ground) shows only on `cells` (a Dictionary: cell -> anything; the fog of war's sight), or on the whole map (null):
 # ground out of sight shows what was last seen of it (Overlay's memory), and ground never seen shows no layer laid there since.
+# The clip's shape (FogMask.lay): the whole map, or the cells in sight with the ground's soft edge, as the complement of the cells out of
+# sight so it meets Overlay's memory of them, laid through the same masks, exactly.
 func show_only(cells: Variant) -> void:
 	_seen = cells
-	_clip.queue_redraw()
-
-
-func _draw_clip() -> void:
-	var T := float(TileCompose.TILE)
-	if _seen == null:
-		var r := map.get_used_rect()
-		_clip.draw_rect(Rect2(Vector2(r.position) * T, Vector2(r.size) * T), Color.WHITE)
+	if cells == null:  # all of the map: no clip (asked every frame where sight isn't limited)
+		if _clip.clip_children != CanvasItem.CLIP_CHILDREN_DISABLED:
+			_clip.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED
+			_clip.tiles.clear()
+			_clip.queue_redraw()
 		return
-	for c: Vector2i in _seen:
-		_clip.draw_rect(Rect2(Vector2(c) * T, Vector2(T, T)), Color.WHITE)
+	_clip.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	FogMask.lay(_clip, map.get_used_rect(), cells, true, true)
 
 
 # Battle.painted: c changed; its 4 display cells recompose at the end of the frame (a fill of many cells composes once).

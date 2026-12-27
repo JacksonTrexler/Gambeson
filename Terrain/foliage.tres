@@ -17,7 +17,7 @@ stat = "concealment"
 script = ExtResource("TileLook")
 parts = Array[ExtResource("TilePart")]([ExtResource("loam"), ExtResource("fronds")])
 edge = ExtResource("edge_soft")
-ramps = Dictionary[StringName, StringName]({&"ground": &"plant.moss"})
+ramps = Dictionary[StringName, StringName]({&"ground": &"plant.leafy"})
 priority = 4
 variation = 16
 

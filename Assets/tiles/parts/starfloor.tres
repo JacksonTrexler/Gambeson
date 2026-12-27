@@ -11,5 +11,5 @@ slots = Dictionary[StringName, StringName]({&"ground": &"star.tile"})
 scale = 4
 octaves = 2
 gain = 0.4
-cuts = Array[float]([0.3, 0.55, 0.8])
+cuts = Array[float]([0.3, 0.55, 0.92])
 noise_seed = 107

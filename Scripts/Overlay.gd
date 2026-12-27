@@ -51,7 +51,7 @@ var _fog_img: Image
 var memory: TileMapLayer  # the explored ground out of sight, frozen to the look last seen (fog_of_war()): a copy of the map's cells, over it
 var memory_ground: TileMapLayer  # ...and of the Ground layer's display cells (Battle.ground), clipped to the frozen cells (_memory_clip)
 var memory_over: TileMapLayer  # ...and of its Over layer's (a Flood as last seen), over memory_ground in the same clip
-var _memory_clip: Node2D  # draws the frozen cells' squares; memory_ground, its child, shows only inside them (clip_children)
+var _memory_clip: FogMask.Clip  # lays the frozen cells, soft-edged (FogMask.lay); memory_ground, its child, shows only inside them (clip_children)
 var _frozen: Dictionary[Vector2i, bool] = {}  # cells frozen onto memory / memory_ground
 var _ghost: Dictionary[Vector2i, Dictionary] = {}  # cell -> {layers, trodden, marks}: its ground effects as last seen, drawn while it's out of sight (_freeze())
 var _fog_rect := Rect2i()
@@ -396,6 +396,7 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 		fog.centered = false
 		fog.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		fog.scale = Vector2(TILE, TILE)
+		fog.material = FogMask.material(0)  # each cell's shade blended into its neighbours' by the ground's edge masks: no square edge (wt2b-art)
 		get_parent().add_child(fog)
 		get_parent().move_child(fog, get_index() + 1)
 	fog.show()
@@ -411,30 +412,25 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 		get_parent().move_child(memory, get_index())
 	memory.position = b.map.position
 	if b.ground and memory_ground == null:
-		_memory_clip = Node2D.new()
-		_memory_clip.name = &"MemoryClip"
-		_memory_clip.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-		_memory_clip.draw.connect(func() -> void:
-			for c in _frozen:
-				_memory_clip.draw_rect(Rect2(Vector2(c) * TILE, Vector2(TILE, TILE)), Color.WHITE))
+		_memory_clip = FogMask.Clip.new(&"MemoryClip")  # the frozen cells with the ground's soft edge (FogMask.lay), as the fog and Over's sight clip
 		memory_ground = TileMapLayer.new()
 		memory_ground.name = &"MemoryGround"
 		memory_ground.tile_set = b.ground.tile_set
 		memory_ground.texture_filter = b.ground.texture_filter
 		memory_ground.material = memory.material
-		memory_ground.position = b.ground.position  # (relative to the map: the clip sits where the map does)
+		memory_ground.position = Vector2.ZERO  # (the clip sits on the dual grid, as the Ground layer does)
 		_memory_clip.add_child(memory_ground)
 		memory_over = TileMapLayer.new()
 		memory_over.name = &"MemoryOver"
 		memory_over.tile_set = b.ground.tile_set
 		memory_over.texture_filter = b.ground.texture_filter
 		memory_over.material = memory.material
-		memory_over.position = b.ground.position
+		memory_over.position = Vector2.ZERO
 		_memory_clip.add_child(memory_over)
 		get_parent().add_child(_memory_clip)
 		get_parent().move_child(_memory_clip, get_index())
 	if _memory_clip:
-		_memory_clip.position = b.map.position
+		_memory_clip.position = b.map.position + b.ground.position
 	var seen: Dictionary = b.explored.get(f, {})
 	if rect != _fog_rect or _fog_img == null:
 		_fog_rect = rect
@@ -466,8 +462,9 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 	if b.ground:
 		b.ground.show_only(now)
 	if _memory_clip:
-		_memory_clip.queue_redraw()
+		FogMask.lay(_memory_clip, rect, _frozen)
 	fog.position = b.map.position + Vector2(rect.position) * TILE
+	(fog.material as ShaderMaterial).set_shader_parameter(&"origin", rect.position)
 	if fog.texture is ImageTexture and Vector2i(fog.texture.get_size()) == _fog_img.get_size():
 		fog.texture.update(_fog_img)
 	else:

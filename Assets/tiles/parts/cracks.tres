@@ -9,5 +9,5 @@ name = "Cracks ??"
 kind = &"decal"
 slots = Dictionary[StringName, StringName]({&"crack": &"void.deep"})
 generator = &"crack"
-density = 3
+density = 5
 noise_seed = 167

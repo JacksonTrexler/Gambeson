@@ -466,23 +466,24 @@ static func _compose(corners: Array, window: Vector2i, variant: int, heights: in
 # its looks' full tiles blitted through them (GroundLayer composes every frame of an animated signature).
 # corner_keys: each corner look's key() when the caller keeps them (GroundLayer, for a layer's life), else asked here.
 static func compose_frames(corners: Array, window: Vector2i, variant: int, heights: int, frame_list: Array, open: bool, mv := 0, corner_keys := []) -> Array[Image]:
-	var by_key := {}
-	var ks := []
+	var keys := []  # the distinct looks' keys in draw order (priority, key): an insertion sort of at most four, no lambdas (it runs per signature)
+	var present := []
+	var ck := [-1, -1, -1, -1]  # each corner's look, as its key for now
 	for k in 4:
 		var lk: TileLook = corners[k]
-		ks.append((corner_keys[k] if not corner_keys.is_empty() else lk.key()) if lk else "")
-		if lk:
-			by_key[ks[k]] = lk
-	var keys: Array = by_key.keys()
-	keys.sort_custom(func(x: String, y: String) -> bool:
-		return by_key[x].priority < by_key[y].priority or by_key[x].priority == by_key[y].priority and x < y)
-	var present: Array = keys.map(func(k: String) -> TileLook: return by_key[k])
-	var rank := {}
-	for n in keys.size():
-		rank[keys[n]] = n
-	var ck := []  # each corner's index in present (-1: none)
-	for k in 4:
-		ck.append(rank[ks[k]] if corners[k] else -1)
+		if lk == null:
+			continue
+		var key: String = corner_keys[k] if not corner_keys.is_empty() else lk.key()
+		ck[k] = key
+		if key in keys:
+			continue
+		var at := keys.size()
+		while at > 0 and (present[at - 1].priority > lk.priority or present[at - 1].priority == lk.priority and keys[at - 1] > key):
+			at -= 1
+		keys.insert(at, key)
+		present.insert(at, lk)
+	for k in 4:  # ...then as its index in present
+		ck[k] = keys.find(ck[k]) if ck[k] is String else -1
 	var haloed := false
 	for n in present.size() - 1:
 		haloed = haloed or present[n].edge_part().halo > 0
