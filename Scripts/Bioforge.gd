@@ -740,11 +740,15 @@ func _build_paint(tabs: TabContainer) -> void:
 	erase.text = "Erase"
 	erase.toggled.connect(func(on: bool) -> void: paint_erase = on)
 	left.add_child(erase)
-	var undo_btn := Button.new()
-	undo_btn.name = "Undo"
-	undo_btn.text = "Undo"
-	undo_btn.pressed.connect(undo)
-	left.add_child(undo_btn)
+	var ur := HBoxContainer.new()  # one history with the Animate tab's (ForgeLog)
+	left.add_child(ur)
+	for pair: Array in [["Undo", undo], ["Redo", redo]]:
+		var btn := Button.new()
+		btn.name = pair[0]
+		btn.text = pair[0]
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.pressed.connect(pair[1])
+		ur.add_child(btn)
 	var save := Button.new()
 	save.text = "Save piece"
 	save.pressed.connect(func() -> void: save_piece("painted"))
