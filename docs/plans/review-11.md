@@ -94,6 +94,7 @@ _settle off -> 101 fail; (before all fixes: 180 of 1215 with only the slots fix)
 - folk_qa: gate 0 new (3025 errors baseline); --godot 0 RUNTIME_DIFF; selftest 34/34.
 - Regenerate twice: clean; FOLK_JITTER=+-1e-12 bake+compose: clean.
 - Targeted `folk runtime combat faces demo tavern bioforge soul anim unit`: 2442 checks, 0 failed (206 tests).
+- Full suite: 19328 checks, 0 failed (1903 tests); `reverse folk` 0 failed; launch log: no errors past the known resources line.
 - Perf (S/review10/perf_driver.gd 20 1 20 20 0; this Mac loaded by Steam and Spotlight, so base run beside it): last 4 s 6.90 ms
   (base 6.91), p95 8.93 (8.78); first 3 s 19.5 (base 14.2: more in-between work cold, 1382 cuts vs 1242). review-10's 0.96 not
   reproducible under this load.
