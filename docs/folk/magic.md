@@ -121,6 +121,9 @@ The staff casts (`staff_*`) are written for a staff in the far hand and take no 
 | staff_attack | the energy spiralled round the body, then cast from the staff's head | charged |
 | staff_barrier | the staff planted, then a barrier spread from the free hand | charged |
 
+The cleric style has its own composed casts (pray, bless, heal, smite, curse, ward, turn undead; `"styles": ["cleric"]`):
+docs/folk/cleric.md.
+
 Head movement stays gentle: a `look` of 1 px at the peak at most, the eyes (`gaze`) doing the rest.
 
 ## Hooks
