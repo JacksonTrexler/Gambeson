@@ -27,7 +27,10 @@ static func rules() -> Dictionary:
 
 
 static func _rel(path: Variant) -> String:
-	return String(path).trim_prefix("res://").get_slice("#", 0) if path != null else ""
+	var p := String(path).trim_prefix("res://").get_slice("#", 0) if path != null else ""
+	if p.ends_with(".tres") and ResourceLoader.exists("res://" + p.get_basename() + ".png"):
+		return p.get_basename() + ".png"  # a part's .tres stands for its drawing: the catalogue names the .png (review-10: SoulOps hold)
+	return p
 
 
 # The catalogue's entry for a part (its id added as "id"), else one made from its sidecar: {tags, tip?, slide?, preset?}.
