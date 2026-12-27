@@ -1,0 +1,51 @@
+{
+ "title": "halberd stormcaller ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "caster_general",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/gen-robe-classic-blue-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "ramps": {
+  "skin": "#9a7458",
+  "hair": "#1e1a18",
+  "eye": "black",
+  "pants": "slate",
+  "boots": "brown",
+  "shirt": "linen"
+ },
+ "garb": {
+  "robe": {
+   "id": "storm-halberd",
+   "color": "#3a4a66",
+   "trim": "#a0a8b8",
+   "pattern": "none",
+   "width": 1,
+   "length": "shin",
+   "sleeves": "short",
+   "belt": "#2e2a26",
+   "hood": "down",
+   "hood_color": "#2e3a52",
+   "seed": 6
+  }
+ },
+ "element": "storm",
+ "tags": [
+  "caster"
+ ],
+ "hair_spec": {
+  "style": "straight",
+  "ramp": "black",
+  "length": "short",
+  "seed": 2
+ },
+ "weapon": "Assets/parts/weapon/halberd-nne-ai.png"
+}

@@ -211,6 +211,9 @@ def palette(fig):
     spec = parts.table("spec")
     paths = list(fig.get("textures", [])) + [fig[k] for k in ("head", "hair", "helmet", "weapon", "offhand") if fig.get(k)]
     paths += sorted(glob.glob(os.path.join(ROOT, uv.UV, "eyes", "eyes-*-ai.png")))
+    if fig.get("offhand"):  # an open tome's pages (its sidecar's "pages": docs/folk/tome.md)
+        side = uv.load(uv.side_of(fig["offhand"]))
+        paths += [side["pages"][k] for k in sorted(side.get("pages", {}))]
     paths = [rel(p) if os.path.isabs(p) else p for p in paths]
     dk = folk.darker(paths, fig.get("ramps", {}), spec)
     declared = {c[:3] for c in list(dk) + list(dk.values())}

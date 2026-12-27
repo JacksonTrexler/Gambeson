@@ -1,0 +1,55 @@
+{
+ "title": "sword cleric ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "cleric",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "element": "holy",
+ "weapon": "Assets/parts/weapon/bastard-sword-nne-ai.png",
+ "tags": [
+  "cleric"
+ ],
+ "hair_spec": {
+  "style": "straight",
+  "ramp": "blond",
+  "length": "short",
+  "seed": 3
+ },
+ "ramps": {
+  "skin": "#c8a080",
+  "hair": "#c8a050",
+  "eye": "black",
+  "pants": "umber",
+  "boots": "brown",
+  "shirt": "linen"
+ },
+ "garb": {
+  "robe": {
+   "id": "cleric-sword",
+   "color": "#3e4660",
+   "trim": "#c8b070",
+   "pattern": "none",
+   "sleeves": "short",
+   "length": "shin",
+   "width": 1,
+   "belt": "#4a3424",
+   "belt_style": "leather",
+   "stole": "tabard",
+   "stole_color": "#e4dccc",
+   "symbol": "cross",
+   "symbol_color": "#b02828",
+   "hood": "down",
+   "hood_color": "#343c52",
+   "seed": 4
+  }
+ }
+}

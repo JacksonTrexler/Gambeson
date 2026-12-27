@@ -1,0 +1,21 @@
+{
+ "title": "tome, a page turning ??",
+ "ai": true,
+ "slot": "offhand",
+ "body": "medium",
+ "pose": "turn2",
+ "class": "tome",
+ "rig": "folk",
+ "hold": "grip",
+ "materials": {
+  "paper": [
+   "#9c8f70",
+   "#c8bc9a",
+   "#e6dcc0"
+  ],
+  "trim": [
+   "#44090f",
+   "#8d263e"
+  ]
+ }
+}

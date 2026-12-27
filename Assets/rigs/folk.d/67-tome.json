@@ -1,0 +1,1196 @@
+{
+ "_about": "the tome, the 1.5-handed prayer and the planted weapon (Util/folk_tome.py build writes it; docs/folk/tome.md). ??",
+ "grips": {
+  "plant": {
+   "_note": "docs/folk/tome.md: how a weapon rests on the ground (folk_grip.planted). kinds: turns tried in order, x the far hand's columns from the shoulders' middle, mid the turn and hold it is lowered and lifted in, in both hands; ground the row it stands on (cell anchors); dx the columns tried about x for an exact landing.",
+   "ground": -1,
+   "dx": [
+    0,
+    1,
+    -1,
+    2,
+    -2,
+    3,
+    -3
+   ],
+   "classes": {
+    "polearm": "butt",
+    "staff": "butt"
+   },
+   "kinds": {
+    "point": {
+     "turns": [
+      -67.5,
+      -45
+     ],
+     "x": 6,
+     "mid": -22.5,
+     "mid_hold": [
+      4,
+      4
+     ],
+     "over": false
+    },
+    "butt": {
+     "turns": [
+      67.5
+     ],
+     "x": 8,
+     "mid": 67.5,
+     "mid_hold": [
+      6,
+      4
+     ],
+     "mid_over": false,
+     "over": false
+    }
+   }
+  }
+ },
+ "compose": {
+  "tweak_of": {
+   "twohand": "plant",
+   "pole": "plant",
+   "maul": "plant",
+   "heavy": "plant",
+   "greatsword": "plant",
+   "bastard": "half",
+   "+half": "half",
+   "+tome": "tome"
+  },
+  "tweaks": {
+   "plant": {
+    "title": "a two-handed weapon rested on the ground (point, head or butt down), held by the far hand; the near hand casts; lowered in both hands on the way in, back to the set's guard on the way out ??",
+    "for": [
+     "onehand"
+    ],
+    "tw_from": [
+     "onehand"
+    ],
+    "swap": true,
+    "set": {
+     "plant": true,
+     "back": [
+      "ar"
+     ]
+    },
+    "ops": [
+     {
+      "op": "over",
+      "at": [
+       "flash",
+       "release",
+       "follow"
+      ],
+      "add": {
+       "al": [
+        -24,
+        -14
+       ]
+      },
+      "energy": {
+       "dx": 6
+      }
+     },
+     {
+      "op": "over",
+      "at": [
+       "lift",
+       "ease"
+      ],
+      "set": {
+       "plant": {
+        "mid": true
+       }
+      }
+     }
+    ],
+    "guard": [
+     "settle"
+    ]
+   },
+   "half": {
+    "title": "a hand-and-a-half weapon in both hands (or in one, the other hand free): as plant; the prayer stands it point down before the chest, both hands on the hilt ??",
+    "for": [
+     "onehand"
+    ],
+    "tw_from": [
+     "plant",
+     "onehand"
+    ],
+    "swap": true,
+    "set": {
+     "plant": true,
+     "back": [
+      "ar"
+     ]
+    },
+    "ops": [
+     {
+      "op": "over",
+      "at": [
+       "flash",
+       "release",
+       "follow"
+      ],
+      "add": {
+       "al": [
+        -24,
+        -14
+       ]
+      },
+      "energy": {
+       "dx": 6
+      }
+     },
+     {
+      "op": "over",
+      "at": [
+       "lift",
+       "ease"
+      ],
+      "set": {
+       "plant": {
+        "mid": true
+       }
+      }
+     }
+    ],
+    "guard": [
+     "settle"
+    ]
+   },
+   "tome": {
+    "title": "an open tome in the near hand at the chest: read at the start (the head bowed to it), then the far hand casts ??",
+    "for": [
+     "offhand"
+    ],
+    "set": {
+     "al": [
+      41,
+      41
+     ],
+     "own_hand": true,
+     "book": "open"
+    },
+    "ops": [
+     {
+      "op": "over",
+      "at": [
+       "lift",
+       "gather"
+      ],
+      "set": {
+       "tilt": 12,
+       "gaze": 14
+      },
+      "drop": [
+       "look"
+      ]
+     }
+    ]
+   }
+  },
+  "anims": {
+   "tome_chant": {
+    "title": "chant: a murmured reading from the open tome, looped ??",
+    "fps": 6,
+    "loop": true,
+    "needs": "tome",
+    "frames": [
+     {
+      "stage": "rest",
+      "mouth": "closed",
+      "tilt": 12,
+      "gaze": 14,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "open"
+     },
+     {
+      "stage": "murmur",
+      "mouth": "open",
+      "tilt": 12,
+      "gaze": 14,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "open"
+     },
+     {
+      "stage": "murmur",
+      "mouth": "closed",
+      "tilt": 14,
+      "gaze": 14,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "open"
+     },
+     {
+      "stage": "murmur",
+      "mouth": "open",
+      "tilt": 14,
+      "gaze": 12,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "open"
+     },
+     {
+      "stage": "turn",
+      "al": [
+       31,
+       31
+      ],
+      "mouth": "closed",
+      "tilt": 12,
+      "gaze": 12,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "turn"
+     },
+     {
+      "stage": "turn",
+      "al": [
+       31,
+       31
+      ],
+      "mouth": "open",
+      "tilt": 12,
+      "gaze": 14,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "turn2"
+     },
+     {
+      "stage": "murmur",
+      "mouth": "closed",
+      "eyes": "closed",
+      "tilt": 12,
+      "gaze": 14,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "open"
+     },
+     {
+      "stage": "murmur",
+      "mouth": "open",
+      "tilt": 12,
+      "gaze": 14,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "open"
+     }
+    ],
+    "styles": [
+     "cleric",
+     "caster_general"
+    ]
+   },
+   "tome_read": {
+    "title": "read: an idle over the open tome, looped ??",
+    "fps": 5,
+    "loop": true,
+    "needs": "tome",
+    "frames": [
+     {
+      "stage": "rest",
+      "tilt": 12,
+      "gaze": 14,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "open"
+     },
+     {
+      "stage": "read",
+      "ar": [
+       18,
+       31
+      ],
+      "tilt": 12,
+      "gaze": 14,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "open"
+     },
+     {
+      "stage": "read",
+      "ar": [
+       18,
+       31
+      ],
+      "tilt": 12,
+      "gaze": 12,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "open"
+     },
+     {
+      "stage": "read",
+      "tilt": 12,
+      "gaze": 12,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "open"
+     },
+     {
+      "stage": "turn",
+      "al": [
+       31,
+       31
+      ],
+      "tilt": 12,
+      "gaze": 14,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "turn"
+     },
+     {
+      "stage": "turn",
+      "al": [
+       31,
+       31
+      ],
+      "ar": [
+       18,
+       31
+      ],
+      "tilt": 12,
+      "gaze": 14,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "turn2"
+     },
+     {
+      "stage": "read",
+      "eyes": "closed",
+      "ar": [
+       18,
+       31
+      ],
+      "tilt": 12,
+      "gaze": 14,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "open"
+     },
+     {
+      "stage": "read",
+      "tilt": 12,
+      "gaze": 14,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "open"
+     }
+    ],
+    "styles": [
+     "cleric",
+     "caster_general"
+    ]
+   },
+   "tome_in": {
+    "title": "the tome raised and opened (in to the chant or read) ??",
+    "fps": 8,
+    "needs": "tome",
+    "frames": [
+     {
+      "stage": "lift",
+      "al": [
+       15,
+       40
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ]
+     },
+     {
+      "stage": "open",
+      "tilt": 12,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "turn2"
+     }
+    ],
+    "styles": [
+     "cleric",
+     "caster_general"
+    ]
+   },
+   "tome_out": {
+    "title": "the tome closed and lowered (out of the chant or read) ??",
+    "fps": 8,
+    "needs": "tome",
+    "frames": [
+     {
+      "stage": "close",
+      "tilt": 12,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "turn"
+     },
+     {
+      "stage": "lower",
+      "al": [
+       15,
+       40
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ]
+     }
+    ],
+    "styles": [
+     "cleric",
+     "caster_general"
+    ]
+   },
+   "tome_cast": {
+    "title": "cast with a tome: read, then the far hand raised and the light sent out ??",
+    "fps": 12,
+    "needs": "tome",
+    "replaces": "cast",
+    "frames": [
+     {
+      "stage": "lift",
+      "ar": [
+       30,
+       60
+      ],
+      "mouth": "open",
+      "tilt": 12,
+      "gaze": 14,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "open"
+     },
+     {
+      "stage": "gather",
+      "ar": [
+       40,
+       100
+      ],
+      "mouth": "closed",
+      "energy": {
+       "kind": "mote",
+       "size": 1,
+       "at": "hand_r",
+       "dx": 1
+      },
+      "tilt": 12,
+      "gaze": 14,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "turn"
+     },
+     {
+      "stage": "charge",
+      "ar": [
+       75,
+       140
+      ],
+      "lean": -1,
+      "gaze": 2,
+      "mouth": "open",
+      "gravity": "high",
+      "energy": {
+       "kind": "orb",
+       "size": 1,
+       "at": "hand_r",
+       "dx": 2,
+       "dy": -1
+      },
+      "weight": "both",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "open"
+     },
+     {
+      "stage": "peak",
+      "ar": [
+       75,
+       140
+      ],
+      "lean": -1.5,
+      "gaze": 2,
+      "eyes": "squint",
+      "gravity": "high",
+      "energy": {
+       "kind": "flash",
+       "size": 1,
+       "at": "hand_r",
+       "dx": 3,
+       "dy": -1
+      },
+      "weight": "both",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "open"
+     },
+     {
+      "stage": "release",
+      "ar": [
+       40,
+       100
+      ],
+      "lean": 2,
+      "eyes": "squint",
+      "mouth": "open",
+      "ll": [
+       -15,
+       -18
+      ],
+      "lr": [
+       19,
+       9
+      ],
+      "energy": {
+       "kind": "bolt",
+       "size": 2,
+       "at": "hand_r",
+       "dx": 5
+      },
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "w": 86,
+      "book": "open"
+     },
+     {
+      "stage": "follow",
+      "ar": [
+       40,
+       100
+      ],
+      "lean": 2.5,
+      "mouth": "exhale",
+      "ll": [
+       -15,
+       -18
+      ],
+      "lr": [
+       19,
+       9
+      ],
+      "energy": {
+       "kind": "burst",
+       "size": 2,
+       "at": "hand_r",
+       "dx": 5
+      },
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "w": 86,
+      "book": "open"
+     },
+     {
+      "stage": "ease",
+      "ar": [
+       34,
+       80
+      ],
+      "lean": 1.5,
+      "ll": [
+       -12,
+       -12
+      ],
+      "lr": [
+       14,
+       8
+      ],
+      "energy": {
+       "kind": "orb",
+       "size": 1,
+       "at": "hand_r",
+       "dx": 3
+      },
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "w": 86,
+      "book": "open"
+     },
+     {
+      "stage": "settle",
+      "ar": [
+       22,
+       36
+      ],
+      "lean": 0.5,
+      "tilt": 12,
+      "gaze": 14,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       41,
+       41
+      ],
+      "w": 86,
+      "ll": [
+       -10,
+       -6
+      ],
+      "lr": [
+       10,
+       6
+      ],
+      "book": "open"
+     }
+    ],
+    "styles": [
+     "cleric",
+     "caster_general"
+    ]
+   },
+   "staff_chant": {
+    "tweaks": [
+     "plant",
+     "half"
+    ],
+    "tweak_keys": {
+     "plant": {
+      "swap": false,
+      "ops": [
+       {
+        "op": "over",
+        "at": [
+         "lift",
+         "ease"
+        ],
+        "set": {
+         "plant": {
+          "mid": true
+         }
+        }
+       }
+      ]
+     },
+     "half": {
+      "swap": false,
+      "ops": [
+       {
+        "op": "over",
+        "at": [
+         "lift",
+         "ease"
+        ],
+        "set": {
+         "plant": {
+          "mid": true
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   "staff_barrier": {
+    "tweaks": [
+     "plant",
+     "half"
+    ],
+    "tweak_keys": {
+     "plant": {
+      "swap": false,
+      "ops": [
+       {
+        "op": "over",
+        "at": [
+         "lift",
+         "ease"
+        ],
+        "set": {
+         "plant": {
+          "mid": true
+         }
+        }
+       }
+      ]
+     },
+     "half": {
+      "swap": false,
+      "ops": [
+       {
+        "op": "over",
+        "at": [
+         "lift",
+         "ease"
+        ],
+        "set": {
+         "plant": {
+          "mid": true
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   "staff_imbue_self": {
+    "tweaks": [
+     "plant",
+     "half"
+    ],
+    "tweak_keys": {
+     "plant": {
+      "swap": false,
+      "ops": [
+       {
+        "op": "over",
+        "at": [
+         "lift",
+         "ease"
+        ],
+        "set": {
+         "plant": {
+          "mid": true
+         }
+        }
+       }
+      ]
+     },
+     "half": {
+      "swap": false,
+      "ops": [
+       {
+        "op": "over",
+        "at": [
+         "lift",
+         "ease"
+        ],
+        "set": {
+         "plant": {
+          "mid": true
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   "staff_imbue_other": {
+    "tweaks": [
+     "plant",
+     "half"
+    ],
+    "tweak_keys": {
+     "plant": {
+      "swap": false,
+      "ops": [
+       {
+        "op": "over",
+        "at": [
+         "lift",
+         "ease"
+        ],
+        "set": {
+         "plant": {
+          "mid": true
+         }
+        }
+       }
+      ]
+     },
+     "half": {
+      "swap": false,
+      "ops": [
+       {
+        "op": "over",
+        "at": [
+         "lift",
+         "ease"
+        ],
+        "set": {
+         "plant": {
+          "mid": true
+         }
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,49 @@
+{
+ "title": "tome reader ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "caster_general",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/gen-robe-classic-blue-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "offhand": "Assets/parts/weapon/tome-nne-ai.png",
+ "ramps": {
+  "skin": "#d0a888",
+  "hair": "#8a3a20",
+  "eye": "black",
+  "pants": "slate",
+  "boots": "brown",
+  "shirt": "linen"
+ },
+ "garb": {
+  "robe": {
+   "id": "reader-plum",
+   "color": "#5a3a5e",
+   "trim": "#c8a050",
+   "pattern": "none",
+   "width": 1,
+   "belt": "#3a2a1e",
+   "hood": "down",
+   "hood_color": "#4a2e4e",
+   "seed": 9
+  }
+ },
+ "element": "arcane",
+ "tags": [
+  "mage"
+ ],
+ "hair_spec": {
+  "style": "straight",
+  "ramp": "auburn",
+  "length": "shoulder",
+  "seed": 5
+ }
+}

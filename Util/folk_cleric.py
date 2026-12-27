@@ -454,6 +454,8 @@ def casts():
         if "held_ops" in a:  # its own held loop in place of the stock one
             a.setdefault("variant_ops", {})["held"] = a.pop("held_ops")
         A[n] = a
+    import folk_tome
+    folk_tome.cleric_extras(A)  # a two-handed weapon planted, the 1.5-handed prayer, an open tome (docs/folk/tome.md)
     return {"_about": "the cleric's signature casts (Util/folk_cleric.py build writes it; docs/folk/cleric.md): composed animations for the "
                       "cleric style alone, each 8 frames (lift, gather: in from idle; ease, settle: out to it) with charged variants. ??",
             "compose": {"anims": A, "stamps": halos()}}

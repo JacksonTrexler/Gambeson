@@ -61,6 +61,8 @@ energy back where the frame put it), so the stock tweaks' hand swap leaves it as
 **Halo**: `halo<size>_<phase>` is the aura's rising ring without its back arc (`halos()` derives it from the aura stamps), so a ring
 hugging a narrow robe never closes a pinhole against the body.
 
+With a two-handed weapon the casts rest it on the ground (the battle cleric's hammer, head down), a bastard sword's prayer is a standing vigil with both hands on the hilt, and with an open tome the cleric reads before it gestures: docs/folk/tome.md.
+
 ## Look gate
 
 `python3 Util/folk_qa.py check --gate` passes. The baseline was rewritten for the cleric style's new keys only (the wanderer on the

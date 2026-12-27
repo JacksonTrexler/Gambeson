@@ -80,6 +80,8 @@ A frame with `"own_hand": true` poses the near arm itself (a class's signature m
 caster's study, the merchant's weigh): the hold pose is skipped and the item stays in the hand wherever the frame puts it. More trinkets
 drawn by hand (not from `folk_grip.py art`'s pixel maps): `round-shield` (cover), `tome` (grip), `coin-pouch` (hang), the same format.
 
+A frame's `plant` rests the weapon on the ground (point, head or butt down; `grips.plant`): docs/folk/tome.md.
+
 ## Hooks
 
 HOOKS.md: `UvFolk.compose` / `pose_of` and `folk.compose` call `gripped` after `posed`; `UvFolk.frame` and `folk.frame` call `offhand`

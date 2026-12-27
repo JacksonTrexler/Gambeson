@@ -105,7 +105,9 @@ arm, its energy with it), `set` (keys over every frame), `ops` (as a variant's),
   the release so it stays off the face; the coalesce gathers in one hand.
 - `offhand` (a shield or tome in the near hand: a figure's `weapon_set: "offhand"`): the far hand casts as written, the near one low.
 
-The staff casts (`staff_*`) are written for a staff in the far hand and take no tweak.
+The staff casts (`staff_*`) are written for a staff in the far hand and take no tweak, except `plant`/`half`.
+
+Two-handed weapons rest on the ground (`plant`, `half`) and an open tome marks the set `+tome` (tweak `tome`, with its chant, read and cast): docs/folk/tome.md. A tweak can apply to the casts of another (`for`), take a frame's tw of another (`tw_from`), differ per cast (`tweak_keys`) and end on the weapon set's own idle arms (`guard`); a composed animation can need a mark (`needs`) or take another's place (`replaces`).
 
 ## The casts
 

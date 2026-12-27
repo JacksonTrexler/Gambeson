@@ -187,6 +187,9 @@ static func built(name: String, st: Dictionary) -> Dictionary:
 		frs.append(g)
 	var a := {"fps": spec.get("fps", 12), "loop": spec.get("loop", false), "composed": true,
 		"tweaks": (spec.get("tweaks", []) as Array).duplicate(), "frames": frs}
+	for k: String in ["needs", "replaces", "tweak_keys"]:  # a mark it needs (a tome), the animation it takes the place of, per-tweak keys
+		if spec.has(k):
+			a[k] = _copy(spec[k])
 	if spec.get("from"):  # another composed animation with variants laid in
 		a = built(String(spec["from"]), st).duplicate()
 		a = variant(a, spec.get("with", []), st, rules()["anims"][String(spec["from"])])
@@ -274,14 +277,26 @@ static func tweak_frame(f: Dictionary, T: Dictionary) -> Dictionary:
 	return g
 
 
-static func _own_tw(f: Dictionary, t: String) -> Dictionary:
-	var tw: Dictionary = (f.get("tw", {}) as Dictionary).get(t, {})
-	if tw.is_empty():
+# The frame with its own tw for tweak t (or the first of the tweaks t it has one for) laid over it; "drop": keys taken off.
+static func _own_tw(f: Dictionary, t: Variant) -> Dictionary:
+	var keys: Array = t if t is Array else [t]
+	var all: Dictionary = f.get("tw", {})
+	var tw := {}
+	var found := false
+	for k: String in keys:
+		if all.has(k):
+			tw = all[k]
+			found = true
+			break
+	if not found or tw.is_empty():
 		return f
 	var g := f.duplicate(true)
 	for k: String in tw:
 		if k == "energy" and tw[k] is Dictionary:
 			g = _energy_merged(g, tw[k])
+		elif k == "drop":
+			for kk: String in tw[k]:
+				g.erase(kk)
 		else:
 			g[k] = _copy(tw[k])
 	return g
@@ -303,50 +318,130 @@ static func casts(fig: Dictionary, wset: String) -> bool:
 	return false
 
 
-# The figure's weapon set as armed takes it (UvFolk.weapon_set's hook): marked (compose.gate.mark) when it doesn't cast, so armed
-# (tweaked) leaves the composed casts out.
+# The figure's marks on its weapon set (docs/folk/tome.md): "+tome" while an off-hand tome it reads from is held (the item's sidecar
+# "reads"), "+half" while a hand-and-a-half weapon is held in one hand with nothing in the other.
+static func marks_of(fig: Dictionary) -> String:
+	var out := ""
+	if FolkGrip.offhand_drawn(fig) and FolkGrip.side(fig["offhand"]).get("reads", false):
+		out += "+tome"
+	if fig.get("weapon") and FolkGrip.allowed(fig).size() == 2 and FolkGrip.grip_of(fig) == "one" and not FolkGrip.offhand_drawn(fig):
+		out += "+half"
+	return out
+
+
+# The figure's weapon set as armed takes it (UvFolk.weapon_set's hook): its set and its marks (marks_of), marked again
+# (compose.gate.mark) when it doesn't cast, so armed (tweaked) leaves the composed casts out.
 static func casting_set(fig: Dictionary, wset: String) -> String:
-	if (rules().get("anims", {}) as Dictionary).is_empty() or casts(fig, wset):
+	if (rules().get("anims", {}) as Dictionary).is_empty():
 		return wset
+	if casts(fig, wset):
+		return wset + marks_of(fig)
 	return wset + String((rules().get("gate", {}) as Dictionary).get("mark", "/plain"))
 
 
-# A weapon set without the gate's mark (what armed looks its weapon's animations up by).
-static func plain_set(wset: String) -> String:
+static func _ungated(wset: String) -> String:
 	var m := String((rules().get("gate", {}) as Dictionary).get("mark", "/plain"))
 	return wset.substr(0, wset.length() - m.length()) if wset.ends_with(m) else wset
 
 
-# The composed animations that allow it, tweaked for the held weapon's set (UvFolk.armed's hook): swap, set, ops, then each frame's tw.
-# A set marked by the gate (casting_set: the figure doesn't cast) has the composed animations left out.
+# A weapon set without the gate's mark or its marks (what armed looks its weapon's animations up by).
+static func plain_set(wset: String) -> String:
+	var w := _ungated(wset)
+	var i := w.find("+")
+	return w if i < 0 else w.substr(0, i)
+
+
+# The marks on a weapon set ("staff+tome": ["tome"]).
+static func marks(wset: String) -> Array:
+	var w := _ungated(wset)
+	var i := w.find("+")
+	if i < 0:
+		return []
+	return Array(w.substr(i + 1).split("+"))
+
+
+# The tweak a (marked) weapon set plays: compose.tweak_of's entry for the set and its marks, else for a mark alone, else for the set.
+static func tweak_for(wset: String) -> String:
+	var TO: Dictionary = rules().get("tweak_of", {})
+	var w := _ungated(wset)
+	if TO.has(w):
+		return String(TO[w])
+	for k: String in marks(wset):
+		if TO.has("+" + k):
+			return String(TO["+" + k])
+	return String(TO.get(plain_set(wset), ""))
+
+
+# The composed animations that allow it, tweaked for the held weapon's set (UvFolk.armed's hook): swap, set, ops, then each frame's tw
+# (its own for the tweak, else for the first of the tweak's tw_from it has), then the set's own idle arms at the tweak's guard stages.
+# A set marked by the gate has the composed animations left out; one that "needs" a mark is kept only with it; one that "replaces"
+# another takes its place (Util/folk_compose.py tweaked).
 static func tweaked(A: Dictionary, wset: String) -> Dictionary:
-	if wset != plain_set(wset):
+	var m := String((rules().get("gate", {}) as Dictionary).get("mark", "/plain"))
+	if wset.ends_with(m):
 		var kept := {}
 		for n: String in A:
 			if not (A[n] as Dictionary).get("composed", false):
 				kept[n] = A[n]
 		return kept
-	var t := tweak_of(wset)
-	var T: Dictionary = (rules().get("tweaks", {}) as Dictionary).get(t, {})
-	if T.is_empty():
-		return A
-	var out := A.duplicate()
+	var ms := marks(wset)
+	var A2 := {}
 	for n: String in A:
-		var a: Dictionary = A[n]
-		if not a.get("composed", false) or not (a.get("tweaks", []) as Array).has(t):
+		var a0: Dictionary = A[n]
+		if a0.get("composed", false) and a0.get("needs") and not ms.has(String(a0["needs"])):
 			continue
-		var b := a.duplicate()
-		var frs: Array = []
-		for f: Dictionary in a["frames"]:
-			frs.append(tweak_frame(f, T))
-		b["frames"] = frs
-		for op: Dictionary in T.get("ops", []):
-			b = apply_op(b, op, {})
-		var own: Array = []
-		for f: Dictionary in b["frames"]:
-			own.append(_own_tw(f, t))
-		b["frames"] = own
-		out[n] = numbered(b)
+		A2[n] = a0
+	A = A2
+	var t := tweak_for(wset)
+	var T: Dictionary = (rules().get("tweaks", {}) as Dictionary).get(t, {})
+	var out := A.duplicate()
+	if not T.is_empty():
+		var fors: Array = [t] + (T.get("for", []) as Array)
+		var chain: Array = [t] + (T.get("tw_from", []) as Array)
+		var guard: Variant = null
+		if T.get("guard"):
+			var ia: Dictionary = ((R().get("weapons", {}) as Dictionary).get(plain_set(wset), {}) as Dictionary).get("anims", {}).get("idle", {})
+			if ia.get("arms"):
+				guard = ia["arms"][0]
+		for n: String in A:
+			var a: Dictionary = A[n]
+			if not a.get("composed", false):
+				continue
+			var hit := false
+			for x: String in fors:
+				if (a.get("tweaks", []) as Array).has(x):
+					hit = true
+			if not hit:
+				continue
+			var T2 := T.duplicate()
+			T2.merge((a.get("tweak_keys", {}) as Dictionary).get(t, {}), true)
+			var b := a.duplicate()
+			var frs: Array = []
+			for f: Dictionary in a["frames"]:
+				frs.append(tweak_frame(f, T2))
+			b["frames"] = frs
+			for op: Dictionary in T2.get("ops", []):
+				b = apply_op(b, op, {})
+			var own: Array = []
+			for f: Dictionary in b["frames"]:
+				var g := _own_tw(f, chain)
+				if guard != null and (T["guard"] as Array).has(String(g.get("stage", ""))):
+					g = g.duplicate(true)
+					g.erase("plant")
+					for k: String in guard:
+						g[k] = _copy(guard[k])
+				own.append(g)
+			b["frames"] = own
+			out[n] = numbered(b)
+	var rep: Array = []
+	for n: String in out:
+		if (out[n] as Dictionary).get("composed", false) and (out[n] as Dictionary).get("replaces"):
+			rep.append(n)
+	for n: String in rep:
+		var r := String(out[n]["replaces"])
+		if out.has(r):
+			out[r] = out[n]
+		out.erase(n)
 	return out
 
 

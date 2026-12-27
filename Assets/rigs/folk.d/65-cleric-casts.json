@@ -11,7 +11,10 @@
     ],
     "tweaks": [
      "staff",
-     "onehand"
+     "onehand",
+     "plant",
+     "half",
+     "tome"
     ],
     "frames": [
      {
@@ -69,6 +72,24 @@
          "ar"
         ],
         "over": false
+       },
+       "half": {
+        "ll": [
+         -10,
+         -6
+        ],
+        "lr": [
+         10,
+         6
+        ],
+        "gravity": "mid",
+        "lean": 0.5
+       },
+       "tome": {
+        "ar": [
+         -20,
+         30
+        ]
        }
       }
      },
@@ -128,6 +149,47 @@
          "ar"
         ],
         "over": false
+       },
+       "half": {
+        "plant": {
+         "x": 2,
+         "over": true,
+         "turn": -67.5
+        },
+        "two": true,
+        "hilt": 1,
+        "ll": [
+         -10,
+         -6
+        ],
+        "lr": [
+         10,
+         6
+        ],
+        "gravity": "mid",
+        "lean": 0.5,
+        "drop": [
+         "tilt"
+        ],
+        "energy": {
+         "at": "hand_r",
+         "dx": 0,
+         "dy": 4,
+         "kind": "orb"
+        }
+       },
+       "tome": {
+        "ar": [
+         10,
+         40
+        ],
+        "w": 86,
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 3,
+         "dy": -3
+        }
        }
       }
      },
@@ -202,6 +264,47 @@
          "at": "hand_l",
          "dx": 1
         }
+       },
+       "half": {
+        "plant": {
+         "x": 2,
+         "over": true,
+         "turn": -67.5
+        },
+        "two": true,
+        "hilt": 1,
+        "ll": [
+         -10,
+         -6
+        ],
+        "lr": [
+         10,
+         6
+        ],
+        "gravity": "mid",
+        "lean": 0.5,
+        "drop": [
+         "tilt"
+        ],
+        "energy": {
+         "at": "hand_r",
+         "dx": 0,
+         "dy": 4,
+         "kind": "orb"
+        }
+       },
+       "tome": {
+        "ar": [
+         10,
+         40
+        ],
+        "w": 86,
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 3,
+         "dy": -3
+        }
        }
       }
      },
@@ -275,6 +378,47 @@
         "energy": {
          "at": "hand_l",
          "dx": 1
+        }
+       },
+       "half": {
+        "plant": {
+         "x": 2,
+         "over": true,
+         "turn": -67.5
+        },
+        "two": true,
+        "hilt": 1,
+        "ll": [
+         -10,
+         -6
+        ],
+        "lr": [
+         10,
+         6
+        ],
+        "gravity": "mid",
+        "lean": 0.5,
+        "drop": [
+         "tilt"
+        ],
+        "energy": {
+         "at": "hand_r",
+         "dx": 0,
+         "dy": 4,
+         "kind": "orb"
+        }
+       },
+       "tome": {
+        "ar": [
+         10,
+         40
+        ],
+        "w": 86,
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 3,
+         "dy": -3
         }
        }
       }
@@ -357,6 +501,47 @@
           "dx": 1
          }
         ]
+       },
+       "half": {
+        "plant": {
+         "x": 2,
+         "over": true,
+         "turn": -67.5
+        },
+        "two": true,
+        "hilt": 1,
+        "ll": [
+         -10,
+         -6
+        ],
+        "lr": [
+         10,
+         6
+        ],
+        "gravity": "mid",
+        "lean": 0.5,
+        "drop": [
+         "tilt"
+        ],
+        "energy": {
+         "at": "hand_r",
+         "dx": 0,
+         "dy": 4,
+         "kind": "orb"
+        }
+       },
+       "tome": {
+        "ar": [
+         10,
+         40
+        ],
+        "w": 86,
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 3,
+         "dy": -3
+        }
        }
       }
      },
@@ -441,6 +626,47 @@
           "dx": 1
          }
         ]
+       },
+       "half": {
+        "plant": {
+         "x": 2,
+         "over": true,
+         "turn": -67.5
+        },
+        "two": true,
+        "hilt": 1,
+        "ll": [
+         -10,
+         -6
+        ],
+        "lr": [
+         10,
+         6
+        ],
+        "gravity": "mid",
+        "lean": 0.5,
+        "drop": [
+         "tilt"
+        ],
+        "energy": {
+         "at": "hand_r",
+         "dx": 0,
+         "dy": 4,
+         "kind": "orb"
+        }
+       },
+       "tome": {
+        "ar": [
+         10,
+         40
+        ],
+        "w": 86,
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 3,
+         "dy": -3
+        }
        }
       }
      },
@@ -498,6 +724,24 @@
          "ar"
         ],
         "over": false
+       },
+       "half": {
+        "ll": [
+         -10,
+         -6
+        ],
+        "lr": [
+         10,
+         6
+        ],
+        "gravity": "mid",
+        "lean": 0.5
+       },
+       "tome": {
+        "ar": [
+         -20,
+         30
+        ]
        }
       }
      },
@@ -693,7 +937,10 @@
     ],
     "tweaks": [
      "staff",
-     "onehand"
+     "onehand",
+     "plant",
+     "half",
+     "tome"
     ],
     "frames": [
      {
@@ -1078,6 +1325,32 @@
           "phase": 2
          }
         ]
+       },
+       "tome": {
+        "energy": [
+         {
+          "kind": "orb",
+          "size": 1,
+          "at": "hand_r",
+          "dx": 1
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_r",
+          "dx": 4,
+          "dy": -2,
+          "phase": 1
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_r",
+          "dx": 6,
+          "dy": 1,
+          "phase": 2
+         }
+        ]
        }
       }
      },
@@ -1214,6 +1487,34 @@
           "phase": 3
          }
         ]
+       },
+       "tome": {
+        "energy": [
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_r",
+          "dx": 3,
+          "dy": 1,
+          "phase": 1
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_r",
+          "dx": 5,
+          "dy": 4,
+          "phase": 2
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_r",
+          "dx": 7,
+          "dy": 1,
+          "phase": 3
+         }
+        ]
        }
       }
      },
@@ -1317,6 +1618,26 @@
           "phase": 2
          }
         ]
+       },
+       "tome": {
+        "energy": [
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_r",
+          "dx": 5,
+          "dy": 3,
+          "phase": 1
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_r",
+          "dx": 7,
+          "dy": 6,
+          "phase": 2
+         }
+        ]
        }
       }
      },
@@ -1393,7 +1714,10 @@
     ],
     "tweaks": [
      "staff",
-     "onehand"
+     "onehand",
+     "plant",
+     "half",
+     "tome"
     ],
     "frames": [
      {
@@ -1514,6 +1838,11 @@
          "at": "hand_l",
          "dx": 2
         }
+       },
+       "tome": {
+        "energy": {
+         "at": "hand_r"
+        }
        }
       }
      },
@@ -1587,6 +1916,11 @@
          "at": "hand_l",
          "dx": 3
         }
+       },
+       "tome": {
+        "energy": {
+         "at": "hand_r"
+        }
        }
       }
      },
@@ -1658,6 +1992,11 @@
         "energy": {
          "at": "hand_l",
          "dx": 3
+        }
+       },
+       "tome": {
+        "energy": {
+         "at": "hand_r"
         }
        }
       }
@@ -1771,6 +2110,11 @@
           "phase": 1
          }
         ]
+       },
+       "tome": {
+        "energy": {
+         "at": "hand_r"
+        }
        }
       }
      },
@@ -1883,6 +2227,11 @@
           "phase": 3
          }
         ]
+       },
+       "tome": {
+        "energy": {
+         "at": "hand_r"
+        }
        }
       }
      },
@@ -2267,7 +2616,10 @@
     ],
     "tweaks": [
      "staff",
-     "onehand"
+     "onehand",
+     "plant",
+     "half",
+     "tome"
     ],
     "frames": [
      {
@@ -2317,6 +2669,12 @@
          "ar"
         ],
         "over": false
+       },
+       "tome": {
+        "ar": [
+         -10,
+         10
+        ]
        }
       }
      },
@@ -2383,6 +2741,15 @@
          "at": "hand_l",
          "dx": 0,
          "dy": 0
+        }
+       },
+       "tome": {
+        "ar": [
+         -24,
+         -60
+        ],
+        "energy": {
+         "at": "hand_r"
         }
        }
       }
@@ -2460,6 +2827,15 @@
          "dx": -1,
          "dy": 0
         }
+       },
+       "tome": {
+        "ar": [
+         -30,
+         -80
+        ],
+        "energy": {
+         "at": "hand_r"
+        }
        }
       }
      },
@@ -2535,6 +2911,15 @@
          "at": "hand_l",
          "dx": -1,
          "dy": 0
+        }
+       },
+       "tome": {
+        "ar": [
+         -30,
+         -80
+        ],
+        "energy": {
+         "at": "hand_r"
         }
        }
       }
@@ -2620,6 +3005,24 @@
          "dx": 7,
          "dy": 0
         }
+       },
+       "tome": {
+        "ar": [
+         80,
+         80
+        ],
+        "energy": {
+         "at": "hand_r",
+         "dx": 6
+        },
+        "fx": [
+         {
+          "at": "hand_r",
+          "tags": [
+           "shadow"
+          ]
+         }
+        ]
        }
       }
      },
@@ -2704,6 +3107,24 @@
          "dx": 11,
          "dy": 0
         }
+       },
+       "tome": {
+        "ar": [
+         80,
+         80
+        ],
+        "energy": {
+         "at": "hand_r",
+         "dx": 10
+        },
+        "fx": [
+         {
+          "at": "hand_r",
+          "tags": [
+           "shadow"
+          ]
+         }
+        ]
        }
       }
      },
@@ -2770,6 +3191,20 @@
          "ar"
         ],
         "over": false
+       },
+       "tome": {
+        "ar": [
+         46,
+         60
+        ],
+        "fx": [
+         {
+          "at": "hand_r",
+          "tags": [
+           "shadow"
+          ]
+         }
+        ]
        }
       }
      },
@@ -3088,6 +3523,47 @@
        }
       }
      ]
+    },
+    "tweaks": [
+     "plant",
+     "half",
+     "tome"
+    ],
+    "tweak_keys": {
+     "plant": {
+      "swap": false,
+      "ops": [
+       {
+        "op": "over",
+        "at": [
+         "lift",
+         "ease"
+        ],
+        "set": {
+         "plant": {
+          "mid": true
+         }
+        }
+       }
+      ]
+     },
+     "half": {
+      "swap": false,
+      "ops": [
+       {
+        "op": "over",
+        "at": [
+         "lift",
+         "ease"
+        ],
+        "set": {
+         "plant": {
+          "mid": true
+         }
+        }
+       }
+      ]
+     }
     }
    },
    "cleric_turn": {
@@ -3098,7 +3574,10 @@
     ],
     "tweaks": [
      "staff",
-     "onehand"
+     "onehand",
+     "plant",
+     "half",
+     "tome"
     ],
     "frames": [
      {
