@@ -21,3 +21,8 @@
 Scripts/Tiles/JourneyOps.gd; Journey.gd (all, start, pack, unpack); Save.gd; Home.gd (NOTICES row, open_journeys, pick_journey); Entry.gd; JourneyBuilder.gd (verbs); Util/god + Util/recipe.gd (journey block, `god journey words`); Journeys/wet_road.tres; Tests/journeyforge_test.gd (+2 tests).
 Tests: pick, Venture on step 1, save, forget, load, Continue lands on step 2; past-last and gone-file dropped; clicks == words (state and recipe); refusals name nearest.
 Mutations (each failed, reverted): save not writing journey; unpack step ignored; move inserting at wrong place; Entry ignoring journey.
+
+## Verification
+- Suite: start (wt3 landing) 18811 checks, 0 failed; after merge of origin/main 5fa2ee87: 18866 checks, 0 failed (1854 tests). Targeted `crucible journey home save scenario` 303/0. `skill.py check` ok.
+- crucible_test.test_door updated to the new rule (6 rows incl. the journeys board).
+- ui_check home + journeyforge, 8 sizes: 2 errors (the portrait capture window only), 76 warnings (the known classes). Looked at home-wide: the wagon view is cropped at wide as before; the Journeys label (front wall) sits at the very bottom edge there. No "before" capture taken (no clean base worktree).
