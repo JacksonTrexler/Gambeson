@@ -181,13 +181,13 @@ STYLE_ANIMS = {
     # cast: the far hand raised, the light gathered in it, then sent out at the foe; the near hand on the symbol. The light stays clear of
     # the head and torso (the live part tree draws no energy: Tests/folk_tree_test.gd's parity holds)
     "cast": lambda: {"fps": 14, "frames": [
-        F("gather", own_hand=True, al=R0, ar=[40, 120], w=100, lean=-0.5, eyes="half", energy={"kind": "mote", "size": 1, "at": "hand_r", "dx": 1}),
+        F("call", own_hand=True, al=R0, ar=[40, 120], w=100, lean=-0.5, eyes="half", energy={"kind": "mote", "size": 1, "at": "hand_r", "dx": 1}),
         F("focus", own_hand=True, al=R0, ar=[55, 125], w=96, lean=-1, eyes="closed", mouth="closed",
           energy={"kind": "orb", "size": 1, "at": "hand_r", "dx": 1, "dy": -1}),
         F("rise", own_hand=True, al=RU, ar=[75, 140], w=92, lean=-1.5, gaze=2, mouth="closed", gravity="high",
-          energy={"kind": "orb", "size": 1, "at": "hand_r", "dx": 1, "dy": -1}, **SET),
+          energy={"kind": "orb", "size": 1, "at": "hand_r", "dx": 2, "dy": -1}, **SET),
         F("raised", own_hand=True, al=RU, ar=[75, 140], w=92, lean=-1.5, gaze=2, eyes="squint", gravity="high",
-          energy={"kind": "flash", "size": 1, "at": "hand_r", "dx": 1, "dy": -1}, **SET),
+          energy={"kind": "flash", "size": 1, "at": "hand_r", "dx": 3, "dy": -1}, **SET),
         F("thrust", own_hand=True, al=R0, ar=[40, 100], w=60, lean=2, eyes="squint", mouth="open",
           energy={"kind": "bolt", "size": 2, "at": "hand_r", "dx": 5}, ll=[-15, -18], lr=[19, 9]),
         F("release", own_hand=True, al=R0, ar=[40, 100], w=60, lean=2.5, mouth="exhale",

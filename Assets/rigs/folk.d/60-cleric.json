@@ -1809,7 +1809,7 @@
      "fps": 14,
      "frames": [
       {
-       "stage": "gather",
+       "stage": "call",
        "own_hand": true,
        "al": [
         10,
@@ -1876,7 +1876,7 @@
         "kind": "orb",
         "size": 1,
         "at": "hand_r",
-        "dx": 1,
+        "dx": 2,
         "dy": -1
        },
        "ll": [
@@ -1909,7 +1909,7 @@
         "kind": "flash",
         "size": 1,
         "at": "hand_r",
-        "dx": 1,
+        "dx": 3,
         "dy": -1
        },
        "ll": [
