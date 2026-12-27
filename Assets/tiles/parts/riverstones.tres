@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TilePart" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="1_tilepart"]
+[ext_resource type="Texture2D" path="res://Assets/tiles/sprites/riverstone.png" id="2_riverstone"]
+[ext_resource type="Texture2D" path="res://Assets/tiles/sprites/shard.png" id="3_shard"]
+
+[resource]
+script = ExtResource("1_tilepart")
+id = &"riverstones"
+name = "River Stones ??"
+kind = &"decal"
+slots = Dictionary[StringName, StringName]({&"stone": &"stone.grey"})
+density = 1
+noise_seed = 223
+sprites = Array[Texture2D]([ExtResource("2_riverstone"), ExtResource("3_shard")])

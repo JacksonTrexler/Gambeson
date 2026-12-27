@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TilePart" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="1_tilepart"]
+
+[resource]
+script = ExtResource("1_tilepart")
+id = &"foam"
+name = "Foam ??"
+kind = &"drawn"
+slots = Dictionary[StringName, StringName]({&"foam": &"liquid.shallow"})
+density = 2
+alpha = 0.7
+noise_seed = 227
+strokes = PackedStringArray("3 3,5 5,7 8,8 11,11", "3 17,3 20,5 23,6 26,9", "3 5,19 8,21 11,22", "3 19,20 22,22 25,23 28,26", "2 11,13 13,15 16,16", "3 24,13 26,15 29,16")

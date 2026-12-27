@@ -7,7 +7,7 @@ extends Builder
 # unit builder's drafts too). Paint lays hand-made ground over what the seed generates (L11, ArenaSetup.ground): a ground from the terrain palette, a
 # height a tile (the noise's own where none is painted), and where each side stands (ArenaSide.anchor); the flood is the form's level, shown on the
 # painter as water. Every paint control says a WorldOps verb (docs/plans/tileparts.md 2.2: the tab is a skin; `god map` says the same lines): a stroke
-# (brush, line, box, fill; brush sizes 1-3), a set piece stamped, a side's anchor, the size (crops the ground) is one event, a stroke titled by the
+# (brush, line, rect, outline, fill; brush sizes 1-5; a ghost over the ground until it is released), a set piece stamped, a side's anchor (dragged to where it stands), the size (crops the ground) is one event, a stroke titled by the
 # map, the brush its value ("Duel": "Stone"). The preview is the whole map, from Arena.plan()
 # (the heights, water and each side's anchor a battle of that seed gets, the painted ground tinted in). Save keeps it as the player's own preset
 # (user://arenas), Add to game writes Arenas/<id>.tres; both show on the Arena screen. Try it plays it. How-to: docs/help/worldforge.md.
@@ -233,25 +233,23 @@ func _shade(c: Vector2i) -> Color:
 
 func _press(cell: Vector2i) -> void:
 	match tool:
-		&"anchor":
-			_anchor(cell)
 		&"stamp":
 			if stamp:
 				say_verb(&"stamp", [WorldOps.piece_id(stamp), _cw(cell)])
+		&"anchor":  # (press, drag, release: the side stands where it is let go)
+			stroke.begin(item, tool, str(side + 1), cell, painter)
 		_:
-			stroke.begin(item, tool, _value(), cell)
-			_shown()
+			stroke.begin(item, tool, _value(), cell, painter, brush)
 
 
 func _put(cell: Vector2i) -> void:
 	if stroke.active:
-		stroke.reach(item, cell)
-		_shown()
+		stroke.reach(item, cell, painter, brush)
 
 
 func _release() -> void:
 	if stroke.active:
-		verb_done(stroke.finish(item, history))
+		verb_done(stroke.finish(item, history, painter))
 
 
 # The word the brush lays: a ground's (clear) or a height (noise).
@@ -263,15 +261,6 @@ func _value() -> String:
 
 static func _cw(c: Vector2i) -> String:
 	return "%d,%d" % [c.x, c.y]
-
-
-# The gesture as it is, on the painter.
-func _shown() -> void:
-	if tool == &"height":
-		_paint_view()
-	elif painter:
-		painter.locale = (item as ArenaSetup).ground if (item as ArenaSetup).ground else _bare
-		painter.queue_redraw()
 
 
 # Every tile as the brush has it (`paint <ground> all`, `height <h> all`).
@@ -379,7 +368,15 @@ func check() -> Array:
 		out.append(ContentCheck.Problem.new("sides", "two sides"))
 	elif s.sides.any(func(x: ArenaSide) -> bool: return x.faction == null):
 		out.append(ContentCheck.Problem.new("sides", "no faction"))
+	if side_in_water(s):
+		out.append(ContentCheck.Problem.new("sides", "side in water", "warn"))  # (a painted height may put one there: a warning, the battle still plays)
 	return out
+
+
+# Whether a side starts on a tile the flood covers (Arena.plan(): a side stands on dry ground unless a painted height says otherwise).
+func side_in_water(s: ArenaSetup) -> bool:
+	var p := plan_of(s)
+	return p.anchors.any(func(a: Vector2i) -> bool: return p.depths.get(a, 0) > 0)
 
 
 # The whole map as a battle draws its ground (a view-only RowsView: the composer, the plan's wash, each side's anchor; wt5-powerlook,

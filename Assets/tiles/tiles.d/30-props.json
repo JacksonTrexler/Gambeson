@@ -1,6 +1,7 @@
 {
-  "_doc": "Prop patterns (docs/plans/wt2b-art.md): a prop part's `pattern` names one; rows top to bottom, '.' clear, 0-3 a tone of the part's first slot's ramp (0 darkest). Drawn centred on its world cell (+ the part's offset), clipped to that cell, by TileCompose.props and Util/tileforge.py props. AI-made.",
+  "_doc": "Prop patterns (docs/plans/wt2b-art.md): a prop part's `pattern` names one; rows top to bottom, '.' clear, 0-3 a tone of the part's first slot's ramp (0 darkest). Drawn centred on its world cell (+ the part's offset), clipped to that cell, by TileCompose.prop_px and Util/tileforge.py prop_px. A prop with density n scatters up to n copies in each quarter of its cell by hash; prop_skip thins them (n = hash % (density + 1 + skip) - skip, at least 0). AI-made.",
   "ai": true,
+  "prop_skip": 2,
   "props": {
     "altar": [
       "....0000....",
@@ -58,6 +59,13 @@
       "00012221222122212221222122221000",
       "00011111111111111111111111111000",
       "00000000000000000000000000000000"
+    ],
+    "lilypad": [
+      ".1221.",
+      "122332",
+      "12..33",
+      "122321",
+      ".0110."
     ]
   }
 }

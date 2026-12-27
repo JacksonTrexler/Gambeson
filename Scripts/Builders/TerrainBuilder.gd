@@ -270,9 +270,12 @@ func _cards(into: Control, lk: TileLook) -> void:
 			continue
 		var card := PanelContainer.new()
 		card.name = "Card " + String(p.id).validate_node_name()
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override(&"separation", 2)
+		card.add_child(col)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override(&"separation", 3)
-		card.add_child(row)
+		col.add_child(row)
 		var pic := TextureRect.new()
 		pic.name = "Thumb"
 		pic.texture = TileField.thumb(lk, p)
@@ -288,8 +291,54 @@ func _cards(into: Control, lk: TileLook) -> void:
 			x.text = "x"
 			x.pressed.connect(say_verb.bind(&"unpart", [String(p.id)]))
 			row.add_child(x)
+		_tune_rows(col, p)
 		flow.add_child(card)
 	into.add_child(flow)
+
+
+# A part's sliders (TileOps.TUNE: those its kind takes) as pad-steppable SpinBoxes; a change says `part <id> <setting> <value>`, the line an
+# agent says. Offset is two (x, y), said together.
+func _tune_rows(into: Control, p: TilePart) -> void:
+	var id := String(p.id)
+	var grid := GridContainer.new()
+	grid.name = "Tune"
+	grid.columns = 2
+	grid.add_theme_constant_override(&"h_separation", 3)
+	grid.add_theme_constant_override(&"v_separation", 1)
+	for setting: String in TileOps.TUNE:
+		var tn: Array = TileOps.TUNE[setting]
+		if p.kind not in tn[1]:
+			continue
+		grid.add_child(Form.label(setting.capitalize(), &"Muted"))
+		if setting == "offset":
+			var xy := HBoxContainer.new()
+			xy.name = "Offset"
+			var sx := SpinBox.new()
+			var sy := SpinBox.new()
+			for sb: SpinBox in [sx, sy]:
+				sb.min_value = tn[2]
+				sb.max_value = tn[3]
+				xy.add_child(sb)
+			sx.name = "X"
+			sy.name = "Y"
+			sx.set_value_no_signal(p.offset.x)
+			sy.set_value_no_signal(p.offset.y)
+			var say := func(_v: float) -> void: say_verb(&"part", [id, "offset", "%d,%d" % [int(sx.value), int(sy.value)]])
+			sx.value_changed.connect(say)
+			sy.value_changed.connect(say)
+			grid.add_child(xy)
+			continue
+		var sb := SpinBox.new()
+		sb.name = setting.capitalize()
+		sb.min_value = tn[2]
+		sb.max_value = tn[3]
+		sb.set_value_no_signal(roundi(p.alpha * 100.0) if setting == "alpha" else p.get(tn[0]))
+		sb.value_changed.connect(func(v: float) -> void: say_verb(&"part", [id, setting, str(int(v))]))
+		grid.add_child(sb)
+	if grid.get_child_count() > 0:
+		into.add_child(grid)
+	else:
+		grid.free()
 
 
 func _verb_chips(into: Control, title: String, o: TileOps, verb: StringName, on: Callable) -> void:

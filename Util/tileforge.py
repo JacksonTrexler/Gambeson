@@ -196,13 +196,39 @@ def _props(sec):
 _PARTS = {}
 
 
+def _refs(p, ext):  # a part's texture refs (sprite, sprites) as res:// paths, from its file's ext_resources
+    if isinstance(p.get("sprite"), tuple):
+        p["sprite"] = ext[p["sprite"][1]]
+    elif not isinstance(p.get("sprite"), str):
+        p["sprite"] = ""
+    p["sprites"] = [ext[r[1]] if isinstance(r, tuple) else r for r in (p.get("sprites") or [])]
+    p["strokes"] = list(p.get("strokes") or [])
+    p["offset"] = p["offset"] if isinstance(p.get("offset"), tuple) else (0, 0)
+    return p
+
+
+def token(p):  # TilePart.token(): its id, plus its tune when any differs from the defaults
+    if p["density"] == 0 and p["size"] == 1 and p["shift"] == 0 and p["alpha"] == 1.0 and tuple(p["offset"]) == (0, 0):
+        return p["id"]
+    return "%s~%d,%d,%d.%d,%d,%d" % (p["id"], p["density"], p["size"], p["offset"][0], p["offset"][1], p["shift"], int(p["alpha"] * 100.0 + 0.5))
+
+
+def look_key(parts, edge, ramps):  # TileLook.key()
+    return "%s|%s|%s" % (",".join(token(p) for p in parts), edge["id"], ",".join("%s=%s" % (s, ramps[s]) for s in sorted(ramps)))
+
+
+def weight(p):  # TilePart.weight(): alpha as a blend weight out of 256
+    return min(max(int(p["alpha"] * 256.0 + 0.5), 0), 256)
+
+
 def load_part(path):  # res:// path -> dict of every setting
     if path not in _PARTS:
         secs = sections(read(path.replace("res://", "")))
+        ext = {s["attrs"]["id"]: s["attrs"].get("path") for s in secs if s["kind"] == "ext_resource"}
         res = next(s for s in secs if s["kind"] == "resource")
         p = dict(PART_DEF)
         p.update(_props(res))
-        _PARTS[path] = p
+        _PARTS[path] = _refs(p, ext)
     return _PARTS[path]
 
 
@@ -220,7 +246,7 @@ def load_look(terrain_path):  # Terrain/<id>.tres -> its art as a dict (parts re
             return load_part(ext[rid])
         p = dict(PART_DEF)
         p.update(_props(sub[rid]))
-        return p
+        return _refs(p, ext)
 
     art = lit(res["props"]["art"])
     look = dict(LOOK_DEF)
@@ -228,8 +254,7 @@ def load_look(terrain_path):  # Terrain/<id>.tres -> its art as a dict (parts re
     look["parts"] = [deref(r) for r in look.get("parts", [])]
     look["edge"] = deref(look["edge"]) if look.get("edge") else load_part("res://Assets/tiles/parts/edge_soft.tres")
     look["ramps"] = look.get("ramps") or {}
-    look["key"] = "%s|%s|%s" % (",".join(p["id"] for p in look["parts"]), look["edge"]["id"],
-                                ",".join("%s=%s" % (s, look["ramps"][s]) for s in sorted(look["ramps"])))
+    look["key"] = look_key(look["parts"], look["edge"], look["ramps"])
     look["terrain"] = os.path.basename(terrain_path)[:-5]
     return look
 
@@ -357,7 +382,7 @@ def dress(look, tags):  # the tag dresser (tiles.d/20-dress.json "dress"): TileC
     parts = [p for p in parts if p["kind"] != "glow"] + glows + [p for p in add if p["kind"] == "glow"]
     d = dict(look)
     d["parts"] = parts
-    d["key"] = "%s|%s|%s" % (",".join(p["id"] for p in parts), look["edge"]["id"], ",".join("%s=%s" % (s, look["ramps"][s]) for s in sorted(look["ramps"])))
+    d["key"] = look_key(parts, look["edge"], look["ramps"])
     return d
 
 
@@ -431,21 +456,89 @@ DECAL = {  # generator -> [(dx, dy, tone)]: tone indexes the decal's own ramp (0
 }
 
 
-def decals(px, part, look, window, variant):  # in its own (first) slot's ramp, so a look's "ground" tint leaves pebbles grey
+def mark(px, x, y, c, w, s):  # TileCompose._mark: one mark px at weight w (256: set) as an s x s block, off the tile skipped
+    for by in range(s):
+        for bx in range(s):
+            X, Y = x + bx, y + by
+            if 0 <= X < T and 0 <= Y < T:
+                px[Y][X] = c[:3] + (255,) if w >= 256 else blend(px[Y][X], c, w)
+
+
+_SPRITES = {}
+
+
+def sprite_cells(path, n):  # TileCompose.sprite_cells: a sprite as [dx, dy, tone] from its centre, tone by luma into n tones, alpha < 128 clear
+    if (path, n) not in _SPRITES:
+        im = Image.open(os.path.join(ROOT, path.replace("res://", ""))).convert("RGBA")
+        w, h = im.size
+        d = list(im.getdata())
+        _SPRITES[(path, n)] = [(x - w // 2, y - h // 2, (r * 299 + g * 587 + b * 114) * n // 256000)
+                               for y in range(h) for x in range(w) for r, g, b, a in [d[y * w + x]] if a >= 128]
+    return _SPRITES[(path, n)]
+
+
+def decals(px, part, look, window, variant):  # in its own (first) slot's ramp, so a look's "ground" tint leaves pebbles grey; density 0: one at the centre
     part["slots"] or die("decal %s: no slot" % part["id"])
     r = ramp(part, next(iter(part["slots"])), look)
-    shape = DECAL.get(part["generator"]) or die("decal %s: generator %r (%s)" % (part["id"], part["generator"], ", ".join(DECAL)))
+    top = len(r) - 1
+    part["sprites"] or part["generator"] in DECAL or die("decal %s: generator %r (%s)" % (part["id"], part["generator"], ", ".join(DECAL)))
     w = window[0] + window[1] * MACRO
-    n = h32(part["noise_seed"], variant, w, 0) % (part["density"] + 1)
+    n = 1 if part["density"] <= 0 else h32(part["noise_seed"], variant, w, 0) % (part["density"] + 1)
+    s = min(max(part["size"], 1), 3)
+    wt = weight(part)
     for k in range(n):
         h = h32(part["noise_seed"], variant, w, k + 1)
+        shape = sprite_cells(part["sprites"][h % len(part["sprites"])], len(r)) if part["sprites"] else DECAL[part["generator"]]
         ox = 3 + h % (T - 8)
         oy = 3 + (h >> 8) % (T - 8)
         flip = (h >> 16) & 1
+        if part["density"] <= 0:
+            ox, oy, flip = T // 2, T // 2, 0
+        ox += part["offset"][0]
+        oy += part["offset"][1]
         for dx, dy, tone in shape:
-            x = ox + (-dx if flip else dx) + (3 if flip else 0)
-            y = oy + dy
-            px[y][x] = r[min(tone, len(r) - 1)] + (255,)
+            x = ox + (-dx if flip else dx) * s + (3 if flip else 0)
+            mark(px, x, oy + dy * s, r[min(max(tone + part["shift"], 0), top)], wt, s)
+
+
+def strokes(px, part, look, window, variant):  # TileCompose.strokes: polylines "tone x,y x,y ..." (+ offset), a pen `size` wide; density n: n of them by hash
+    n = len(part["strokes"])
+    if not n:
+        return
+    part["slots"] or die("drawn %s: no slot" % part["id"])
+    r = ramp(part, next(iter(part["slots"])), look)
+    top = len(r) - 1
+    w = window[0] + window[1] * MACRO
+    count = n if part["density"] <= 0 else min(part["density"], n)
+    start = 0 if part["density"] <= 0 else h32(part["noise_seed"], variant, w, 200) % n
+    s = min(max(part["size"], 1), 3)
+    wt = weight(part)
+    for j in range(count):
+        ws = part["strokes"][(start + j) % n].split()
+        c = r[min(max(int(ws[0]) + part["shift"], 0), top)]
+        pts = [(int(q.split(",")[0]) + part["offset"][0], int(q.split(",")[1]) + part["offset"][1]) for q in ws[1:]]
+        if len(pts) == 1:
+            mark(px, pts[0][0] - (s - 1) // 2, pts[0][1] - (s - 1) // 2, c, wt, s)
+        for q in range(1, len(pts)):
+            line(px, pts[q - 1], pts[q], c, wt, s)
+
+
+def line(px, a, b, c, wt, s):  # Bresenham, both ends drawn (TileCompose._line)
+    dx, dy = abs(b[0] - a[0]), -abs(b[1] - a[1])
+    sx, sy = (1 if a[0] < b[0] else -1), (1 if a[1] < b[1] else -1)
+    err = dx + dy
+    x, y = a
+    while True:
+        mark(px, x - (s - 1) // 2, y - (s - 1) // 2, c, wt, s)
+        if x == b[0] and y == b[1]:
+            break
+        e2 = 2 * err
+        if e2 >= dy:
+            err += dy
+            x += sx
+        if e2 <= dx:
+            err += dx
+            y += sy
 
 
 def blend(c, g, w):
@@ -496,46 +589,79 @@ def full(look, window=(0, 0), variant=0, frame=0):  # one look over a whole tile
     for p in look["parts"]:
         if p["kind"] in ("sheen", "liquid"):
             streaks(tones, p, window, frame, top, 2 if p["kind"] == "liquid" else 1)
-    px = [[r[min(k, top)] + (255,) for k in row] for row in tones]
+    sh = g["shift"]
+    px = [[r[min(max(k + sh, 0), top)] + (255,) for k in row] for row in tones]
     for p in look["parts"]:
         if p["kind"] == "decal":
             decals(px, p, look, window, variant)
+        elif p["kind"] == "drawn":
+            strokes(px, p, look, window, variant)
         elif p["kind"] == "glow":
             glow(px, p, window, variant, frame)
     return px
 
 
-def prop_cells(part, look):  # a prop's px as (dx, dy, rgba) from its world cell's centre: tiles.json "props" rows, tones of its first slot's ramp
+def prop_cells(part, look):  # TileCompose.prop_cells: [dx, dy, rgba] from its centre: tiles.json "props" rows or its sprite by luma; size blocks, tones shifted
     part["slots"] or die("prop %s: no slot" % part["id"])
-    rows = K.get("props", {}).get(part["pattern"]) or die("prop %s: pattern %r not in tiles.json props" % (part["id"], part["pattern"]))
     r = ramp(part, next(iter(part["slots"])), look)
-    off = part["offset"] if isinstance(part["offset"], tuple) else (0, 0)
-    W, H = max(len(row) for row in rows), len(rows)
-    return [(x - W // 2 + off[0], y - H // 2 + off[1], r[min(int(ch), len(r) - 1)] + (255,))
-            for y, row in enumerate(rows) for x, ch in enumerate(row) if ch in "0123"]
+    top = len(r) - 1
+    if part["sprite"]:
+        cells = sprite_cells(part["sprite"], len(r))
+    else:
+        rows = K.get("props", {}).get(part["pattern"]) or die("prop %s: pattern %r not in tiles.json props" % (part["id"], part["pattern"]))
+        W, H = max(len(row) for row in rows), len(rows)
+        cells = [(x - W // 2, y - H // 2, int(ch)) for y, row in enumerate(rows) for x, ch in enumerate(row) if ch in "0123"]
+    s = min(max(part["size"], 1), 3)
+    return [(dx * s + bx, dy * s + by, r[min(max(t + part["shift"], 0), top)] + (255,)) for dx, dy, t in cells for by in range(s) for bx in range(s)]
 
 
-def props(px, corners):  # each corner's props in its own quadrant, centred on its world cell (the display tile's corner k): never past its edges
+def prop_px(part, look, k, variant, window=(0, 0)):  # TileCompose.prop_px: a prop's px in corner k's quarter; density 0 centred on its world cell, n: copies by hash inside it
     h = T // 2
+    x0, y0 = (k & 1) * h, (k >> 1) * h
+    cells = prop_cells(part, look)
+    if part["density"] <= 0:
+        cx, cy = (k & 1) * T + part["offset"][0], (k >> 1) * T + part["offset"][1]
+        return [(cx + dx, cy + dy, c) for dx, dy, c in cells if x0 <= cx + dx < x0 + h and y0 <= cy + dy < y0 + h]
+    if not cells:
+        return []
+    lo = (min(c[0] for c in cells), min(c[1] for c in cells))
+    hi = (max(c[0] for c in cells), max(c[1] for c in cells))
+    room = (h - (hi[0] - lo[0] + 1), h - (hi[1] - lo[1] + 1))
+    if room[0] < 0 or room[1] < 0:
+        return []
+    out = []
+    at = (window[0] % MACRO + (window[1] % MACRO) * MACRO) * 4 + k
+    skip = int(K.get("prop_skip", 0))
+    for i in range(max(0, h32(part["noise_seed"], variant, at, 0) % (part["density"] + 1 + skip) - skip)):
+        hh = h32(part["noise_seed"], variant, at, i + 1)
+        px0 = x0 - lo[0] + hh % (room[0] + 1)
+        py0 = y0 - lo[1] + (hh >> 8) % (room[1] + 1)
+        out += [(px0 + dx, py0 + dy, c) for dx, dy, c in cells]
+    return out
+
+
+def props(px, corners, variant=0, pre=None, window=(0, 0)):  # each corner's props in its own quarter (never past it), blended at alpha against `pre` (the tile before marks)
+    pre = pre or [row[:] for row in px]
     for k, lk in enumerate(corners):
         if not lk:
             continue
-        cx, cy = (k & 1) * T, (k >> 1) * T
-        x0, y0 = (k & 1) * h, (k >> 1) * h
         for p in lk["parts"]:
             if p["kind"] == "prop":
-                for dx, dy, c in prop_cells(p, lk):
-                    if x0 <= cx + dx < x0 + h and y0 <= cy + dy < y0 + h:
-                        px[cy + dy][cx + dx] = c
+                wt = weight(p)
+                for x, y, c in prop_px(p, lk, k, variant, window):
+                    px[y][x] = c if wt >= 256 else blend(pre[y][x], c, wt)
 
 
-def icon(look):  # its 1x tile (Terrain.look): the full tile at window 0 with its props centred
+def icon(look):  # its 1x tile (Terrain.look): the full tile at window 0 with its props, each quarter of the cell as its display tile draws it at variant 0
     px = [row[:] for row in full(look)]
-    for p in look["parts"]:
-        if p["kind"] == "prop":
-            for dx, dy, c in prop_cells(p, look):
-                if 0 <= T // 2 + dx < T and 0 <= T // 2 + dy < T:
-                    px[T // 2 + dy][T // 2 + dx] = c
+    src = [row[:] for row in px]
+    for k in range(4):
+        ox, oy = T // 2 - (k & 1) * T, T // 2 - (k >> 1) * T
+        for p in look["parts"]:
+            if p["kind"] == "prop":
+                wt = weight(p)
+                for x, y, c in prop_px(p, look, k, 0):
+                    px[y + oy][x + ox] = c if wt >= 256 else blend(src[y + oy][x + ox], c, wt)
     return px
 
 
@@ -568,9 +694,10 @@ def compose(corners, window=(0, 0), variant=0, heights=0, frame=0, mv=0):  # dua
                 if m[y][x]:
                     out[y][x] = src[y][x]
                     owner[y][x] = n
+    pre = [row[:] for row in out]
     if any(lk["edge"]["halo"] for lk in present[:-1]):
         halo(out, owner, present)
-    props(out, corners)
+    props(out, corners, variant, pre, window)
     if present and heights not in (0, 15):
         top = present[-1]
         cliff(out, top["edge"], next((p for p in top["parts"] if p["kind"] == "cliff"), PART_DEF), heights, mv)
@@ -664,12 +791,50 @@ def glow_probe(L):  # no shipped look glows: a loam look with Glow at levels 1-3
     return sheet
 
 
+# The part tunes (wt7-tileparts): shipped parts with their sliders moved, one row each, over loam (Tests/tilecompose_test.gd builds the same rows):
+# [part id, {field: value}]; a "ground" row tunes loam itself. Columns: full tile (window 1,2, variant 1), the four corners its own, its icon.
+PROBE = [
+    ("pebbles", {"density": 0, "offset": (3, -4), "size": 2, "shift": 1}),
+    ("cracks", {"alpha": 0.5, "size": 3}),
+    ("foam", {"density": 0, "size": 2, "shift": -1, "offset": (1, 1)}),
+    ("lilypads", {"density": 3, "size": 2, "alpha": 0.6}),
+    ("riverstones", {"density": 0, "shift": -1}),
+    ("lilypads", {"sprite": "res://Assets/tiles/sprites/riverstone.png", "pattern": "", "density": 0, "size": 3}),
+    ("loam", {"shift": -1}),
+]
+
+
+def probe_look(row):
+    pid, tune = row
+    p = dict(load_part("res://Assets/tiles/parts/%s.tres" % pid))
+    p.update(tune)
+    look = dict(LOOK_DEF)
+    look["edge"] = load_part("res://Assets/tiles/parts/edge_soft.tres")
+    look["ramps"] = {}
+    look["parts"] = [p] if p["kind"] == "ground" else [load_part("res://Assets/tiles/parts/loam.tres"), p]
+    look["key"] = look_key(look["parts"], look["edge"], look["ramps"])
+    return look
+
+
+def parts_probe():
+    sheet = Image.new("RGBA", (3 * T, len(PROBE) * T))
+    for j, row in enumerate(PROBE):
+        lk = probe_look(row)
+        sheet.paste(image(full(lk, (1, 2), 1)), (0, j * T))
+        sheet.paste(image(compose([lk] * 4, (1, 2), 1)), (T, j * T))
+        sheet.paste(image(icon(lk)), (2 * T, j * T))
+    return sheet
+
+
 def render(only=()):
     L = looks()
     os.makedirs(os.path.join(ROOT, REF_DIR), exist_ok=True)
     if not only or "glow" in only:
         glow_probe(L).save(os.path.join(ROOT, REF_DIR, "glow.png"))
         print("wrote %s/glow.png" % REF_DIR)
+    if not only or "parts" in only:
+        parts_probe().save(os.path.join(ROOT, REF_DIR, "parts.png"))
+        print("wrote %s/parts.png" % REF_DIR)
     for tid, lk in L.items():
         if only and tid not in only:
             continue
@@ -709,7 +874,8 @@ def check(quiet=False):
         if lk["edge"]["kind"] != "edge":
             problems.append("Terrain/%s.tres: art's edge %s is a %s part" % (tid, lk["edge"]["id"], lk["edge"]["kind"]))
         for p in lk["parts"]:
-            (p["kind"] in ("ground", "edge", "decal", "sheen", "glow", "liquid") or p["kind"] == "prop" and p["pattern"]) or problems.append(
+            (p["kind"] in ("ground", "edge", "decal", "sheen", "glow", "liquid") or p["kind"] == "prop" and (p["pattern"] or p["sprite"])
+             or p["kind"] == "drawn" and p["strokes"] and not p.get("pixels")) or problems.append(
                 "Terrain/%s.tres: part %s: kind %s isn't drawn by the reference yet" % (tid, p["id"], p["kind"]))
         try:
             icon_ok = same(Image.open(os.path.join(ROOT, "Tiles/%s.png" % tid)), image(icon(lk)))
@@ -719,7 +885,7 @@ def check(quiet=False):
             continue
         icon_ok or problems.append("Tiles/%s.png: not what its art draws (python3 Util/tileforge.py render %s)" % (tid, tid))
         ref_ok or problems.append("%s/%s.png: stale (python3 Util/tileforge.py render %s)" % (REF_DIR, tid, tid))
-    for name, make in (("_masks", masks_sheet), ("_dress", lambda: dress_sheet(L))):
+    for name, make in (("_masks", masks_sheet), ("_dress", lambda: dress_sheet(L)), ("parts", parts_probe)):
         f = os.path.join(ROOT, REF_DIR, name + ".png")
         if not os.path.exists(f) or not same(Image.open(f), make()):
             problems.append("%s/%s.png: stale (python3 Util/tileforge.py render)" % (REF_DIR, name))

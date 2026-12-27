@@ -29,11 +29,11 @@ const KINDS: Array[StringName] = [&"ground", &"edge", &"decal", &"prop", &"sheen
 
 @export_group("Decal")  # small marks scattered by hash, kept off the cell's edges (pebbles, tufts, cracks)
 @export var generator := &"dot"  # dot (a pebble with its shadow), tuft (a blade fan), crack (a short dark line), flake, blade, reed, leaf, thorn, star, bubble
-@export var density := 3  # up to this many a tile (the hash picks 0..density)
-@export var sprites: Array[Texture2D] = []  # hand-drawn marks used instead of the generator (not drawn by the reference yet)
+@export var density := 0  # 0: one mark at the tile's centre (+ offset); n: up to n a tile, the hash picks 0..n (a prop: up to n in each quarter of its cell; drawn: n of its strokes)
+@export var sprites: Array[Texture2D] = []  # hand-drawn marks used instead of the generator, the hash picks one; drawn in its ramp by luma (tintable)
 
 @export_group("Prop")  # one centred object, visual only unless its tags carry a rule
-@export var sprite: Texture2D  # its picture (not drawn by the reference yet: use pattern)
+@export var sprite: Texture2D  # its picture instead of a pattern, drawn in its first slot's ramp by luma (tintable)
 @export var pattern := &""  # a pattern in tiles.json "props" (rows of ramp tones 0-3, "." clear), in its first slot's ramp; centred on the world cell, never past its edges
 @export var offset := Vector2i.ZERO  # px from the tile's centre
 
@@ -58,12 +58,30 @@ const KINDS: Array[StringName] = [&"ground", &"edge", &"decal", &"prop", &"sheen
 @export var shadow := 0.6  # the low side's px x this under the drop
 
 @export_group("Drawn")  # a hand-drawn layer, the pixel canvas's strokes kept as a part, so hand art and parts mix
-@export var pixels: Image  # TILE x TILE RGBA; transparent px show what's beneath
+@export var strokes: PackedStringArray = []  # polylines in tile px, each "tone x,y x,y ...", tone 0-3 of its first slot's ramp (cracks, veins, runes)
+@export var pixels: Image  # TILE x TILE RGBA; transparent px show what's beneath (not drawn by the composer yet: strokes are)
+
+@export_group("Tune")  # the Tile tab's per-part sliders (TileOps `part <part> <setting> <value>`), read by decal, prop and drawn marks
+@export var size := 1  # 1-3: each mark px drawn as a size x size block (drawn: the pen's width)
+@export var shift := 0  # -3..3: its marks this many ramp tones lighter (+) or darker (-); a ground part: the whole tile
+@export var alpha := 1.0  # 0..1: how opaque its marks draw over what is beneath
 
 
 # The ramp this part draws slot from, a look's override first: "plant.turf", or "" when neither names one.
 func ramp_for(slot: StringName, look_ramps: Dictionary = {}) -> StringName:
 	return look_ramps.get(slot, slots.get(slot, &""))
+
+
+# What tells this part apart in a look's key: its id, plus its tune when any differs from the defaults (a part tuned by a verb is not its file).
+func token() -> String:
+	if density == 0 and size == 1 and shift == 0 and alpha == 1.0 and offset == Vector2i.ZERO:
+		return String(id)
+	return "%s~%d,%d,%d.%d,%d,%d" % [id, density, size, offset.x, offset.y, shift, int(alpha * 100.0 + 0.5)]
+
+
+# alpha as a blend weight out of 256 (256: set).
+func weight() -> int:
+	return clampi(int(alpha * 256.0 + 0.5), 0, 256)
 
 
 func animated() -> bool:

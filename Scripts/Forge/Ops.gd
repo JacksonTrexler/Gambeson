@@ -23,7 +23,7 @@ extends RefCounted
 # A subclass overrides verbs() (the table: {verb: {args = ["arg", ...], title = "Title", key = 0, rest = false, doc = "few words"}}; `key`: how
 # many leading words name the slot, so "tint robe" and "tint hair" are two recipe lines; `each`: every saying is its own recipe line, a stroke;
 # `shared`: the title as given, several slots may hold it: ForgeLog.group), plan(verb, words) (the gate and the writes, never
-# touching the target: {why, writes = [[path, after], ...], shown = [words], title = ""}), words_for, shown, words_of and, if it wants, expand
+# touching the target: {why, writes = [[path, after], ...], shown = [words], title = "", key_words = n (a slot wider than the table's key)}), words_for, shown, words_of and, if it wants, expand
 # and check. Paths are ForgeLog's ("doll/body" writes the doll's body), so undo, rewind and replay need nothing new.
 
 const NEAR_MAX := 4  # nearest words a refusal offers
@@ -176,7 +176,7 @@ func _plan(verb: StringName, words: Array) -> Dictionary:
 	var p := plan(verb, words)
 	if p.get("why", &"") != &"":
 		return p
-	var k := int(spec.get("key", 0))
+	var k := int(p.get("key_words", spec.get("key", 0)))  # (a plan may widen its slot by its words: `part cracks density 3` is its own line)
 	var key := " ".join(PackedStringArray([String(verb)] + words.slice(0, k).map(func(x: Variant) -> String: return str(x).to_lower())))
 	p.key = key
 	if str(p.get("title", "")) == "":

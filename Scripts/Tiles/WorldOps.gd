@@ -9,7 +9,8 @@ extends Ops
 #   var ops := WorldOps.new(map, history)
 #   ops.say("paint stone 3,4-8,4 stamp shrine 10,2")   # (a line of several verbs is each of them) two events: "Moat": "Stone", "Stamp": "Shrine", "10,2"
 #
-# Cells are said `x,y`, `x,y-x2,y2` (every tile of that rectangle) or `all`; `brush 2` after them paints each as a 2x2 (3: 3x3, centred). Grounds are
+# Cells are said `x,y`, `x,y-x2,y2` (every tile of that rectangle) or `all`; `brush 2` after them paints each as a 2x2 (3: 3x3, centred; to 5). `line`
+# and `rect` take `brush n` too, and `rect` `outline` (its border only: `rect stone 1,1 6,4 outline brush 2`). Grounds are
 # said by id ("stone", a player's "user:bog") or name, `clear` the brush that gives a tile back. A stroke keeps the title its tab always wrote: the
 # map's or the piece's name, valued by the ground (and a piece's size word), a shape word after when it isn't a plain brush ("Line", "Rect", "Fill",
 # "Brush 2"), so a recipe from before the verbs replays as it did (plain events, by path). Every stroke, stamp and resize is its own recipe line
@@ -21,11 +22,12 @@ const PIECE_MIN := Vector2i(2, 2)  # a set piece's tiles across and down, least 
 const PIECE_MAX := Vector2i(24, 24)
 const MAP_MIN := Vector2i(8, 8)  # a map's
 const MAP_MAX := Vector2i(96, 96)
-const BRUSH_MAX := 3  # the widest brush
+const BRUSH_MAX := 5  # the widest brush (the card w97-map-tools: 1 to 5)
 const CLEAR := "clear"  # the ground word that gives a tile back
 const NOISE := "noise"  # the height word that gives a tile back to the generator
 const RING := "ring"  # the anchor word that sends every side back to the ring
 const BRUSH := "brush"  # the word before a brush's size
+const OUTLINE := "outline"  # the word that makes a rect its border only (filled by default)
 
 
 func verbs() -> Dictionary:
@@ -35,7 +37,7 @@ func verbs() -> Dictionary:
 		&"tags": {args = ["tag"], rest = true, min = 0, title = "Tags", doc = "a set piece's tags: what calls for it"},
 		&"paint": {args = ["ground", "cells"], rest = true, min = 2, each = true, shared = true, doc = "ground on cells (x,y  x,y-x,y  all; brush 2)"},
 		&"line": {args = ["ground", "from", "to"], rest = true, min = 3, each = true, shared = true, doc = "ground along a line through the points"},
-		&"rect": {args = ["ground", "from", "to"], each = true, shared = true, doc = "ground over a rectangle"},
+		&"rect": {args = ["ground", "from", "to", "options"], rest = true, min = 3, each = true, shared = true, doc = "ground over a rectangle (outline: its border only; brush 2: thicker)"},
 		&"fill": {args = ["ground", "cell"], min = 1, each = true, shared = true, doc = "ground over the patch round a cell (none: every tile)"},
 		&"height": {args = ["height", "cells"], rest = true, min = 2, each = true, shared = true, doc = "a map's height on cells (noise: the generator's)"},
 		&"stamp": {args = ["piece", "cell"], each = true, shared = true, title = "Stamp", doc = "a set piece's rows laid from a cell"},
@@ -130,6 +132,15 @@ func expand(line: String) -> PackedStringArray:
 	return out
 
 
+# The tiles a verb would touch (its ghost: what a gesture shows before it is released); [] when it would be refused. Changes nothing.
+func ghost(verb: StringName, words: Array) -> Array[Vector2i]:
+	var p := _plan(StringName(String(verb).to_lower()), canon(StringName(String(verb).to_lower()), words))
+	var out: Array[Vector2i] = []
+	if p.why == &"":
+		out.assign(p.get("cells", []))
+	return out
+
+
 # A verb's words go in canonical, so a drag and the same cells typed are one line: grounds by id, cells as row runs, a side by its number.
 func run(verb: StringName, words: Array) -> Dictionary:
 	return super(StringName(String(verb).to_lower()), canon(StringName(String(verb).to_lower()), words))
@@ -148,10 +159,12 @@ func canon(verb: StringName, words: Array) -> Array:
 				var c := _cells(out.slice(1))
 				if c.bad == "" and not c.cells.is_empty():
 					return [out[0]] + cells_words(c.cells, c.brush)
-			if verb == &"rect" and out.size() == 3 and _cell(out[1]).x >= 0 and _cell(out[2]).x >= 0:
+			if verb == &"rect" and out.size() >= 3 and _cell(out[1]).x >= 0 and _cell(out[2]).x >= 0:
 				var a := _cell(out[1])
 				var b := _cell(out[2])
-				return [out[0], _cw(a.min(b)), _cw(a.max(b))]
+				var o := _rect_options(out.slice(3))
+				if o.bad == "":
+					return [out[0], _cw(a.min(b)), _cw(a.max(b))] + (([OUTLINE] if o.outline else []) + ([BRUSH, str(o.brush)] if o.brush > 1 else []))
 		&"height":
 			out[0] = out[0].to_lower()
 			if out[0] == "x":
@@ -179,6 +192,8 @@ func words_for(verb: StringName, arg: int, _said: Array = []) -> PackedStringArr
 		&"paint", &"line", &"rect", &"fill":
 			if arg == 0:
 				return PackedStringArray([CLEAR] + grounds().keys())
+			if verb == &"rect" and arg >= 3:
+				return PackedStringArray([OUTLINE, BRUSH])
 			return PackedStringArray(["0,0", _cw(bounds() - Vector2i.ONE), "all", BRUSH])
 		&"height":
 			if arg == 0:
@@ -346,6 +361,36 @@ func _cells(words: Array) -> Dictionary:
 			out.append(c)
 		i += 1
 	return {cells = out.filter(func(c: Vector2i) -> bool: return b.has_point(c)), brush = brush, bad = ""}
+
+
+# A rect's words after its corners: {outline: bool, brush: int, bad: the first word that isn't one}.
+func _rect_options(words: Array) -> Dictionary:
+	var out := {outline = false, brush = 1, bad = ""}
+	var i := 0
+	while i < words.size():
+		var w := str(words[i]).to_lower()
+		if w == OUTLINE:
+			out.outline = true
+		elif w == BRUSH and i + 1 < words.size() and str(words[i + 1]).is_valid_int() and int(words[i + 1]) >= 1 and int(words[i + 1]) <= BRUSH_MAX:
+			out.brush = int(words[i + 1])
+			i += 1
+		else:
+			out.bad = str(words[i + 1]) if w == BRUSH and i + 1 < words.size() else str(words[i])
+			return out
+		i += 1
+	return out
+
+
+# The border tiles of the rectangle between a and z.
+static func outline_cells(a: Vector2i, z: Vector2i) -> Array[Vector2i]:
+	var lo := a.min(z)
+	var hi := a.max(z)
+	var out: Array[Vector2i] = []
+	for y in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
+			if x == lo.x or x == hi.x or y == lo.y or y == hi.y:
+				out.append(Vector2i(x, y))
+	return out
 
 
 # Cells as the fewest words: each row's runs ("3,4-8,4"), rows in order, the brush after.
@@ -535,8 +580,11 @@ func _plan_ground(verb: StringName, words: Array) -> Dictionary:
 			var z := _cell(str(words[2]))
 			if a.x < 0 or z.x < 0:
 				return refuse(&"bad_word", verb, 1 if a.x < 0 else 2, str(words[1] if a.x < 0 else words[2]))
-			cells = _cells(["%s-%s" % [_cw(a), _cw(z)]]).cells
-			shape = "Rect"
+			var o := _rect_options(words.slice(3))
+			if o.bad != "":
+				return refuse(&"bad_word", verb, 3, o.bad)
+			cells = _brushed(outline_cells(a, z) if o.outline else _cells(["%s-%s" % [_cw(a), _cw(z)]]).cells, o.brush)
+			shape = ("Outline" if o.outline else "Rect") + ("" if o.brush == 1 else " %d" % o.brush)
 		&"fill":
 			if words.size() > 1:
 				var at := _cell(str(words[1]))
@@ -558,7 +606,7 @@ func _plan_ground(verb: StringName, words: Array) -> Dictionary:
 		said.append(size_word(bounds()))
 	if shape != "":
 		said.append(shape)
-	return {writes = [[ground_path(), _settled(l)]], shown = said, title = stroke_title()}
+	return {writes = [[ground_path(), _settled(l)]], shown = said, title = stroke_title(), cells = cells}
 
 
 func _plan_height(words: Array) -> Dictionary:
@@ -580,7 +628,7 @@ func _plan_height(words: Array) -> Dictionary:
 	var said: Array = [shown(&"height", hw)]
 	if c.brush > 1:
 		said.append("Brush %d" % c.brush)
-	return {writes = [["ground", _settled(l)]], shown = said, title = stroke_title()}
+	return {writes = [["ground", _settled(l)]], shown = said, title = stroke_title(), cells = cells}
 
 
 # A set piece's rows (and heights, on a map) laid with their corner at a cell, cut to the edges; its grounds join the key.
@@ -594,6 +642,7 @@ func _plan_stamp(words: Array) -> Dictionary:
 		return refuse(&"bad_word", &"stamp", 1, str(words[1]))
 	var l := _work()
 	var src := p.locale
+	var placed: Array[Vector2i] = []
 	for y in src.rows.size():
 		for x in src.rows[y].length():
 			var ch := src.rows[y][x]
@@ -604,13 +653,14 @@ func _plan_stamp(words: Array) -> Dictionary:
 			if mine == "":
 				return refuse(&"no_room")
 			Locale.put(l.rows, c.x, c.y, mine)
+			placed.append(c)
 	if is_map():
 		for y in src.heights.size():
 			for x in src.heights[y].length():
 				var c := at + Vector2i(x, y)
 				if src.heights[y][x] != " " and b.has_point(c):
 					Locale.put(l.heights, c.x, c.y, src.heights[y][x])
-	return {writes = [[ground_path(), _settled(l)]], shown = [src.name, _cw(at)]}
+	return {writes = [[ground_path(), _settled(l)]], shown = [src.name, _cw(at)], cells = placed}
 
 
 func _plan_anchor(words: Array) -> Dictionary:
@@ -629,7 +679,7 @@ func _plan_anchor(words: Array) -> Dictionary:
 	if at.x < 0 or not Rect2i(Vector2i.ZERO, s.size).has_point(at):
 		return refuse(&"bad_word", &"anchor", 1, str(words[1]) if words.size() > 1 else "")
 	(sides[i] as ArenaSide).anchor = at
-	return {writes = [["sides", sides]], shown = [s.sides[i].faction.name if s.sides[i].faction else "Side %d" % (i + 1)], title = "Anchor"}  # (the tab's title: the side is the value)
+	return {writes = [["sides", sides]], shown = [s.sides[i].faction.name if s.sides[i].faction else "Side %d" % (i + 1)], title = "Anchor", cells = [at]}  # (the tab's title: the side is the value)
 
 
 # --- The ground's key
@@ -664,7 +714,7 @@ static func size_word(size: Vector2i) -> String:
 
 # --- What the painter's gestures say (the tabs' skin: a drag, a line, a box, a click)
 
-# The line a gesture says: `tool` ground or height, `value` its word, `shape` brush, line or rect, `cells` the cells it went over (a line's and a
+# The line a gesture says: `tool` ground or height (or anchor: `value` the side, its last cell where it stands), `value` its word, `shape` brush, line, rect or outline, `cells` the cells it went over (a line's and a
 # box's first and last are its ends), `size` the brush.
 static func stroke(tool: StringName, value: String, shape: StringName, cells: Array, size := 1) -> Array:
 	if cells.is_empty():
@@ -672,18 +722,24 @@ static func stroke(tool: StringName, value: String, shape: StringName, cells: Ar
 	var a: Vector2i = cells[0]
 	var z: Vector2i = cells[-1]
 	var brush: Array = [BRUSH, str(size)] if size > 1 else []
+	if tool == &"anchor":
+		return [&"anchor", [value, _cw(z)]]
 	if tool == &"height":
 		match shape:
 			&"line":
 				return [&"height", [value] + cells_words(line_cells(a, z), size)]
 			&"rect":
 				return [&"height", [value, "%s-%s" % [_cw(a.min(z)), _cw(a.max(z))]] + brush]
+			&"outline":
+				return [&"height", [value] + cells_words(outline_cells(a, z), size)]
 		return [&"height", [value] + cells_words(cells, size)]
 	match shape:
 		&"line":
 			return [&"line", [value, _cw(a), _cw(z)] + brush]
 		&"rect":
-			return [&"rect", [value, _cw(a), _cw(z)]]
+			return [&"rect", [value, _cw(a), _cw(z)] + brush]
+		&"outline":
+			return [&"rect", [value, _cw(a), _cw(z), OUTLINE] + brush]
 		&"fill":
 			return [&"fill", [value, _cw(a)]]
 	return [&"paint", [value] + cells_words(cells, size)]

@@ -12,6 +12,7 @@
 script = ExtResource("TileLook")
 parts = Array[ExtResource("TilePart")]([ExtResource("loam"), ExtResource("pebbles")])
 edge = ExtResource("edge_hard")
+ramps = Dictionary[StringName, StringName]({&"ground": &"ground.dust"})
 priority = 2
 variation = 16
 

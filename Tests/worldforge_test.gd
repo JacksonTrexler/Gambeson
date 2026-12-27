@@ -176,6 +176,7 @@ func test_a_painted_map_plays_with_its_ground() -> void:
 	bl._use_tool(&"anchor")
 	bl.side = 1
 	bl._press(Vector2i(20, 6))
+	bl._release()  # (an anchor is dragged: it stands where it is let go)
 	ok(bl.history.events[-1].t == "Anchor" and bl.history.events[-1].p == "sides" and bl.history.events[-1].v == ["Nemes"], "an anchor is an event of its own, valued by the side")
 	var map: ArenaSetup = bl.item.copy()
 	ok(map.ground.rows[5].substr(5, 3) == "###" and map.ground.height_at(Vector2i(11, 10)) == 6 and map.sides[1].anchor == Vector2i(20, 6) and map.sides[0].anchor.x < 0, "the map holds what was painted, and only that side moved")
