@@ -7,10 +7,12 @@
 [ext_resource type="Resource" path="res://Assets/tiles/parts/current.tres" id="current"]
 [ext_resource type="Resource" path="res://Assets/tiles/parts/edge_soft.tres" id="edge_soft"]
 [ext_resource type="Texture2D" path="res://Tiles/flowing_water.png" id="flowing_water"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/foam.tres" id="foam"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/riverstones.tres" id="riverstones"]
 
 [sub_resource type="Resource" id="TileLook_art"]
 script = ExtResource("TileLook")
-parts = Array[ExtResource("TilePart")]([ExtResource("loam"), ExtResource("current")])
+parts = Array[ExtResource("TilePart")]([ExtResource("loam"), ExtResource("current"), ExtResource("foam"), ExtResource("riverstones")])
 edge = ExtResource("edge_soft")
 ramps = Dictionary[StringName, StringName]({&"ground": &"liquid.deep"})
 priority = 0
