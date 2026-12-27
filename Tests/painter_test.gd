@@ -101,3 +101,27 @@ func test_a_stroke_on_a_40_by_30_map_recomposes_inside_the_budget() -> void:
 	print("    painter 40x30 stroke recompose: %.2f ms" % best)
 	ok(best <= STROKE_BUDGET_MS, "one stroke on a 40x30 painter recomposes in %.2f ms (<= %.0f)" % [best, STROKE_BUDGET_MS])
 	p.free()
+
+
+# The Set piece and Map tabs' Words boxes say lines through WorldOps as a click does; a bad word is refused with the nearest, nothing recorded.
+func test_words_boxes_say_the_tabs_verbs() -> void:
+	var s: ForgeShell = load("res://Scenes/Forges/worldforge.tscn").instantiate()
+	s.back_scene = ""
+	s.play_scene = ""
+	tree.root.add_child(s)
+	await tree.process_frame
+	s.select(1)
+	var p: SetPieceBuilder = s.current
+	p.new_item()
+	await tree.process_frame
+	var r := p.say_words("paint stone 0,0-2,0")
+	ok(r.ok and p.history.events.size() == 1 and (p.item as SetPiece).locale.rows[0].substr(0, 3).count(" ") == 0, "the Set piece Words box paints (one event)")
+	var n := p.history.events.size()
+	p.say_words("paint ston 0,1")
+	ok(p._words_note.begins_with("paint ston 0,1? ") and p.history.events.size() == n and p._words_label.visible, "a bad word is refused with the nearest words and records nothing")
+	s.select(2)
+	var m: ScenarioBuilder = s.current
+	m.new_item()
+	await tree.process_frame
+	ok(m.say_words("paint stone 3,4-8,4").ok and (m.item as ArenaSetup).ground.rows[4].substr(3, 6).count(" ") == 0, "the Map Words box paints too")
+	s.free()
