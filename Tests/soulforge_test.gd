@@ -239,3 +239,137 @@ func test_persona_tag_lists_take_only_their_vocabulary() -> void:
 	also.refresh()
 	ok(also.chips.get_children().any(func(b: Button) -> bool: return b.text == "zesty" and b.tooltip_text.begins_with("Not a known")), "a held word outside is marked")
 	s.free()
+
+
+# --- The Starter tab (ws3-starter, R79): a new game's starter made in Soulforge, begun with Starter.begin
+
+const LANCIN := "res://Factions/lancin.tres"
+const NEMES := "res://Factions/nemes.tres"
+
+
+func _game_state() -> Dictionary:
+	return {starter = Game.starter.duplicate(), hero = Game.hero.duplicate(), outfit = Game.outfit.duplicate(), level = Game.level, xp = Game.xp, hearts = Game.hearts,
+			equipped = Game.equipped.duplicate(), roster = Game.roster.duplicate(true), party = Game.party.duplicate(), stash = Game.stash.duplicate()}
+
+
+# Entry's Play as it was before Starter.begin was lifted out of it: the oracle the Starter tab is held to.
+func _old_play(f: Faction, r: Role, nick: String, lv: int, roles: Array) -> void:
+	Game.reset()
+	Game.roster = []
+	Game.party = []
+	Game.starter = {faction = f, role = r, name = nick, prep = true}
+	Game.hero = {faction = f, role = r, name = nick}
+	Game.outfit = r.outfit()
+	Game.hearts = 0
+	Game.level = clampi(lv, 1, Unit.MAX_LEVEL)
+	Game.xp = 0
+	Game.equipped = []
+	var recruit := func(fc: Faction, rl: Role, n: String, worn: Dictionary) -> Dictionary:
+		var out := {}
+		for slot in worn:
+			out[slot] = Save.item_out(worn[slot])
+		return {faction = fc.resource_path, role = rl.resource_path, name = n, level = Game.level, outfit = out}
+	Game.roster.assign([recruit.call(f, r, nick, Game.outfit)])
+	for x: Role in roles:
+		if x != r:
+			Game.roster.append(recruit.call(f, x, x.name, x.outfit()))
+	Game.party.assign(range(Game.roster.size()))
+	Game.party = Game.party_now()
+	var ring: Item = load("res://Items/red_spinel_ring.tres")
+	if not Game.stash.any(func(it: Item): return it == ring):
+		Game.stash.append(ring)
+
+
+func _chip(b: UnitBuilder, row: String, label: String) -> void:
+	var r := b.form.find_child(row, true, false)
+	var c: Button = r.find_child(label, true, false) if r else null
+	ok(c != null and not c.disabled, "the %s row has a %s chip" % [row, label])
+	if c:
+		c.pressed.emit()
+	await tree.process_frame
+	await tree.process_frame
+
+
+func _begin(st: StarterBuilder) -> void:
+	var b: Array = st.preview.find_children("*", "Button", true, false).filter(func(c: Button) -> bool: return c.text == "Begin" and not c.is_queued_for_deletion())
+	ok(b.size() == 1 and not b[0].disabled, "Begin is on the tab")
+	if not b.is_empty():
+		b[0].pressed.emit()
+
+
+func _starter_tab(s: ForgeShell) -> StarterBuilder:
+	s.select(s.builders.find(StarterBuilder))
+	await tree.process_frame
+	return s.current
+
+
+# Begin from the Starter tab gives the Game that Entry's Play gave for the same picks (three classes, both sides); the same words, said as a recipe,
+# begin the same Game, a figure and a temper included; the tab edits a unit of its own and keeps no draft.
+func test_the_starter_tab_begins_the_game_entry_played_and_a_words_recipe_begins_it_too() -> void:
+	var lineup := Starter.lineup()
+	var roles: Array = lineup.roles
+	var s := await _forge()
+	var st := await _starter_tab(s)
+	st.enters = false
+	ok(st is StarterBuilder and st.lead() == st and not st.keeps_drafts() and st.item != s.pages[0].item, "the Starter tab holds a unit of its own, apart from the Unit tab's")
+	ok(st.item.role == lineup.role and st.item.nick == lineup.name and st.item.faction == lineup.side, "it starts on the entry screen's defaults")
+	for pick in [["fighter", LANCIN, 1], ["cleric", NEMES, 3], ["rogue", LANCIN, 7], ["bard", NEMES, 2], ["warlock", LANCIN, 5], ["druid", NEMES, 20]]:
+		var r: Role = load("res://Roles/%s.tres" % pick[0])
+		var f: Faction = load(pick[1])
+		_old_play(f, r, "Hob %s" % pick[0], pick[2], roles)
+		var want := _game_state()
+		Game.reset()
+		Game.roster = []
+		Game.party = []
+		await _chip(st, "Side", f.name)
+		await _chip(st, "Class", r.name)
+		st.name_box.text_changed.emit("Hob %s" % pick[0])
+		st.form.find_child("Level", true, false).get_child(1).value = pick[2]
+		await tree.process_frame
+		await tree.process_frame
+		_begin(st)
+		ok(_game_state() == want, "%s on %s at level %d: Begin leaves Game as Entry's Play did" % [pick[0], f.name, pick[2]])
+		ok(st.history.events.any(func(e: Dictionary) -> bool: return e.get("verb") == &"class"), "a pick is a verb's event")
+	# the same words as a recipe, a dwarf cleric with a folk figure and a temper: the tab's chips and the recipe begin one Game
+	var says := ["side nemes", "class cleric", "name Brin Ash", "level 4", "species dwarf", "figure folk", "style class", "temper brave"]
+	for pw in says:
+		var w := Ops.parse(pw)
+		await _verb_chip_or_say(st, w)
+	Game.reset()
+	await tree.process_frame
+	await tree.process_frame
+	_begin(st)
+	var by_tab := _game_state()
+	var fig: Dictionary = by_tab.roster[0].get("figure", {})
+	ok(not fig.is_empty() and str(fig.get("species")) == "dwarf" and by_tab.roster[0].get("bio", {}).get("behaviour") == "brave" and by_tab.level == 4, "the starter's figure and temper ride in its roster entry")
+	Game.reset()
+	Game.roster = []
+	Game.party = []
+	var rb := StarterBuilder.new()
+	ok(rb.rebuild(JSON.stringify({kind = "starter", say = says})) and rb.refused.is_empty(), "the words recipe replays")
+	Starter.begin(rb.item, rb.item.level)
+	ok(_game_state() == by_tab, "and begins the same Game as the Starter tab's picks")
+	rb.item.free()
+	rb.free()
+	for refused in ["class mage", "side nowhere", "level 21", "stat str 9", "learn heal"]:  # (not a lineup class, not a side, not a level, no verb)
+		var rr := StarterBuilder.new()
+		var ok_: bool = rr.rebuild(JSON.stringify({kind = "starter", say = [refused]}))
+		ok(ok_ and rr.refused.size() == 1, "%s is refused (%s)" % [refused, rr.refused.map(func(r: Dictionary) -> String: return str(r.why))])
+		rr.item.free()
+		rr.free()
+	var was := tree.current_scene
+	var opened := Starter.open(tree)
+	ok(opened.current is StarterBuilder and opened.back_scene == Starter.ENTRY, "Entry's New game opens Soulforge on the Starter tab, Back to Entry")
+	tree.current_scene = was
+	opened.free()
+	s.free()
+	Game.reset()
+	Game.roster = []
+	Game.party = []
+
+
+# Says a line through the tab's own control where it has one (a chip, the name box), else as the tab says a verb.
+func _verb_chip_or_say(st: StarterBuilder, w: Array) -> void:
+	var r := st.say_verb(w[0], w[1])
+	ok(r.ok, "%s %s" % [w[0], " ".join(PackedStringArray(w[1]))])
+	await tree.process_frame

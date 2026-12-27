@@ -58,7 +58,7 @@ func _others() -> Array[UnitBuilder]:
 	var out: Array[UnitBuilder] = []
 	if shell:
 		for p: Variant in shell.pages:
-			if p is UnitBuilder and p != self:
+			if p is UnitBuilder and p != self and p.lead() == lead():  # (the Starter tab holds a unit of its own)
 				out.append(p)
 	return out
 
