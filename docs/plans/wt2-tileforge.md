@@ -26,7 +26,7 @@ new Scripts/Builders/TileField.gd (+uid), Assets/tiles/ref/glow.png; grown Scrip
 - CLI (to S/tilecli2): `god tile Mire purple wet --agent` -> added Terrain/mire.tres + Tiles/mire.png; art loam+sheen, ramps ground `#a020f0`, tags [wet]. `god tile Bog green wet glowy --on-turn-end poison --agent` -> added bog.tres, bog.png (viewed 8x: pale specks with a four-px halo, the tile lighter than unglowing); recipe lines: name Bog, tint green, tag wet, part sheen, glow 1, on_turn_end venom.
 - Tests: tilecompose_test +1 (glow vs ref/glow.png levels 1-3, frames, a transition: 0 px; reads at 1x), tileops_test +4 (colour names, recipe keeps icon once and old replays, a tile of parts alone publishes/replays/Try-its + cards/chips/views, Start from a recipe).
 - Mutation spot-checks (failed, reverted): Godot-name fallback off -> colour test 3 fails; icon filter off -> recipe test 2 fails (23386 bytes, 3 looks); wash 24 -> 0 in both languages -> "reads at 1x" fails (3 lighter, 78 px); wash 0 in Godot only -> parity fails.
-- Suite: start 18669 checks, 0 failed (1833 tests); final below.
+- Suite: start 18669 checks, 0 failed (1833 tests); final 18702 checks, 0 failed (1838 tests). Launch log: only resources-in-use at exit.
 - UI worldforge, 8 sizes: before 2 errors/208 warnings, after 2 errors/227 (same kinds: window = the capture at ultrawide/portrait; tap-small 65 -> 70 and text-small 78 -> 87 at landscape/portrait: the cards and swatches, known 2x portrait F292). The after state says "green wet glowy pebbly" first so the cards show. Shots S/uic-wt2-tf/{before,after}/; wide and portrait looked at: cards, swatched chips, views stacked in the preview column (it scrolls), nothing cut.
 
 ## Undone / next
