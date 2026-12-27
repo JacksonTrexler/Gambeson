@@ -12,6 +12,14 @@ extends Resource
 @export var variation := 16  # macro windows used, 1-16: fewer repeats sooner (1: every cell the same)
 
 
+const EDGE_DEFAULT := "res://Assets/tiles/parts/edge_soft.tres"
+
+
+# Its edge profile: edge, else the soft default.
+func edge_part() -> TilePart:
+	return edge if edge else load(EDGE_DEFAULT)
+
+
 func ground() -> TilePart:
 	for p in parts:
 		if p and p.kind == &"ground":
@@ -34,12 +42,14 @@ func key() -> String:
 	var ids := PackedStringArray()
 	for p in parts:
 		ids.append(String(p.id) if p else "")
+	var slots := PackedStringArray()
+	for s in ramps:
+		slots.append(String(s))
+	slots.sort()  # as Strings: StringNames don't sort by letter
 	var rs := PackedStringArray()
-	var slots := ramps.keys()
-	slots.sort()
 	for s in slots:
-		rs.append("%s=%s" % [s, ramps[s]])
-	return "%s|%s|%s" % [",".join(ids), String(edge.id) if edge else "", ",".join(rs)]
+		rs.append("%s=%s" % [s, ramps[StringName(s)]])
+	return "%s|%s|%s" % [",".join(ids), String(edge_part().id), ",".join(rs)]
 
 
 func animated() -> bool:
