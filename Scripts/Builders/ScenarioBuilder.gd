@@ -368,8 +368,15 @@ func check() -> Array:
 		out.append(ContentCheck.Problem.new("sides", "two sides"))
 	elif s.sides.any(func(x: ArenaSide) -> bool: return x.faction == null):
 		out.append(ContentCheck.Problem.new("sides", "no faction"))
+	if side_in_water(s):
+		out.append(ContentCheck.Problem.new("sides", "side in water", "warn"))  # (a painted height may put one there: a warning, the battle still plays)
 	return out
 
+
+# Whether a side starts on a tile the flood covers (Arena.plan(): a side stands on dry ground unless a painted height says otherwise).
+func side_in_water(s: ArenaSetup) -> bool:
+	var p := plan_of(s)
+	return p.anchors.any(func(a: Vector2i) -> bool: return p.depths.get(a, 0) > 0)
 
 
 # The whole map as a battle draws its ground (a view-only RowsView: the composer, the plan's wash, each side's anchor; wt5-powerlook,

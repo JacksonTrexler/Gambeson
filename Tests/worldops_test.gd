@@ -168,3 +168,16 @@ func test_every_painter_tool_is_a_verb_with_a_ghost_and_one_undo() -> void:
 	bad = o.run(&"lne", ["stone", "1,1", "4,4"])
 	ok(not bad.ok and bad.why == &"unknown" and "line" in bad.near, "a verb that names nothing is refused with the nearest")
 
+
+# A side whose start stands in the flood (a painted height put it there) is a warning on the sides, and not once it is dry.
+func test_a_side_in_water_is_flagged() -> void:
+	var b := ScenarioBuilder.new()
+	b.item = b.blank()
+	b.history = ForgeLog.new()
+	var o := WorldOps.new(b.item, b.history)
+	(b.item as ArenaSetup).flood_level = 2
+	ok(o.say("anchor 1 6,6 height 0 6,6").ok, "a side stood on a tile painted low")
+	var found: Array = b.check().filter(func(p: ContentCheck.Problem) -> bool: return p.word == "side in water")
+	ok(found.size() == 1 and found[0].prop == "sides" and found[0].level == "warn" and "side in water" not in b.problems(), "flagged on the sides, a warning that doesn't stop Try it")
+	ok(o.say("height 4 6,6").ok and b.check().all(func(p: ContentCheck.Problem) -> bool: return p.word != "side in water"), "raised above the flood, it clears")
+	b.free()
