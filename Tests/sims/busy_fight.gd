@@ -19,6 +19,9 @@ extends SceneTree
 # Outcome: it checks every fight sheds blood, no unit sits out a whole fight with a foe
 # standing, and a side is left standing. "OUTCOME ok" or "OUTCOME FAIL: ...". "DIGEST n": a hash of every AI log line and every unit's HP at each fight's end, for a fixed seed: a speed-up
 # that changes no decision leaves it as it was (a perf change compares it before and after; a rule change moves it).
+# ground (windowed only: the Ground layer draws only on a screen): the field is 40 x 30 and painted (ponds, reeds, weeds, rock, rough) as
+# the Meadows' ground is, and the Ground layer is put over it (GroundLayer.over; docs/plans/wt4-scale.md): "GROUND load" is its compose
+# time (no atlas on disk, the composer cold; then from disk), and the frames below are timed with it on, so a fight's frame ms includes it.
 # Frames: headless has none. Run it in a window (drop --headless; a display is needed) and it also awaits a frame after each
 # unit and prints the frame times (ms) between them: an AI turn is one frame's work, so its hitch is that frame's length.
 
@@ -32,6 +35,8 @@ const SHOWN := 0.9  # s a used skill's number shows (Overlay.float_text)
 const STEP := 0.07  # s a tile of walking shows (Overlay.STEP_TIME)
 const FRAME := 1.0 / 60.0  # s a frame takes besides the work in it
 const FIELD := Vector2i(32, 26)
+const PAINTED := Vector2i(40, 30)  # ground: the field's size
+const PATCHES := [&"pond", &"reeds", &"weeds", &"rough", &"stone", &"shallows", &"foliage"]  # ground: the shipped terrains painted in blobs
 const RAT_HP := 4  # a swarm unit's HP (swarm=M)
 const RAT_ROLE := "fighter"
 const GAP := 12
@@ -41,6 +46,7 @@ const ROLES := ["fighter", "ranger", "mage", "cleric", "rogue", "bard", "berserk
 var _debug := false
 var _lead := false
 var _swarm := 0  # swarm=M: Lancin's rats
+var _ground := false  # ground: a painted 40 x 30 field under the Ground layer (windowed)
 var _squads := false  # squads: each side's units in squads of SQUAD (Unit.squad), mixed classes, one plan a turn (AI._herd_plan)
 var _fails: Array[String] = []
 var _digest := 0  # hash of every act's log and each fight's final HP (see the header)
@@ -55,6 +61,7 @@ func _initialize() -> void:
 	Unit.verify_fx = "verify" in args  # every carried effect cache is checked against a fresh find (Unit._carry_fx()): "STALE n" must be 0
 	_lead = "lead" in args
 	_squads = "squads" in args
+	_ground = "ground" in args and _windowed
 	Stats.enabled = "stats=off" not in args
 	var n := 2
 	var rounds := 10
@@ -107,7 +114,10 @@ func _fight(size: int, n: int, rounds: int, skills: int) -> void:
 	var fallen := 0
 	for seed in n:
 		var f: Variant = load(FIELD_SCRIPT).new()
-		await f.open(self, seed, FIELD.x, FIELD.y)
+		var field := PAINTED if _ground else FIELD
+		await f.open(self, seed, field.x, field.y)
+		if _ground:
+			await _paint_ground(f.b, seed)
 		var cols := ceili(size / 5.0) if _swarm == 0 else 6
 		var sides := [[f.lancin, 3], [f.nemes, 3 + GAP + cols]]
 		var head: Unit = null
@@ -238,6 +248,81 @@ func _fight(size: int, n: int, rounds: int, skills: int) -> void:
 	_report("busy-%dv%d side turn (acts + end_turn)" % [_swarm if _swarm else size, size], turns, -1.0)  # no budget: its units are paced 450 ms apart anyway
 	if not frames.is_empty():
 		_report("busy-%dv%d frame (one unit's turn, rendered)" % [_swarm if _swarm else size, size], frames, TURN_BUDGET_MS)
+
+
+# Blobs of the shipped terrains over the grass field (a fixed pattern per seed, never Battle.rng), then the Ground layer over it, timed:
+# cold (no atlas on disk, the composer's caches empty: a first-ever run), composing (caches warm), from disk, and a repaint of one cell.
+func _paint_ground(b: Battle, seed: int) -> void:  # (a coroutine: the prewarm runs over frames)
+	var r := RandomNumberGenerator.new()
+	r.seed = 4000 + seed
+	for i in 22:
+		var t: Terrain = load("res://Terrain/%s.tres" % PATCHES[i % PATCHES.size()])
+		var at := Vector2i(r.randi_range(1, PAINTED.x - 2), r.randi_range(1, PAINTED.y - 2))
+		for dx in range(-2, 3):
+			for dy in range(-2, 3):
+				if dx * dx + dy * dy <= 4 + r.randi() % 3:
+					var c := at + Vector2i(dx, dy)
+					if b.on_map(c):
+						b.paint(c, t)
+	if b.ground:
+		b.ground.free()
+	GroundLayer.disk = false
+	GroundLayer.forget()
+	for cache in [TileCompose._lattice, TileCompose._macro, TileCompose._masks, TileCompose._mask_images, TileCompose._full]:
+		cache.clear()
+	var t0 := Time.get_ticks_usec()
+	var g := GroundLayer.over(b.map, b.heights, b.layers)
+	var cold := (Time.get_ticks_usec() - t0) / 1000.0
+	g.free()
+	GroundLayer.forget()
+	for cache in [TileCompose._lattice, TileCompose._macro, TileCompose._masks, TileCompose._mask_images, TileCompose._full]:
+		cache.clear()
+	GroundLayer.warmed = false  # the idle prewarm (Entry), frames timed, then the first-ever compose again
+	var worst := 0.0
+	var last := Time.get_ticks_usec()
+	var frames := 0
+	GroundLayer.prewarm(self)
+	while not GroundLayer.warmed_done:
+		await process_frame
+		var now := Time.get_ticks_usec()
+		worst = maxf(worst, (now - last) / 1000.0)
+		last = now
+		frames += 1
+	var warm_ms := (Time.get_ticks_usec() - t0) / 1000.0 - cold
+	t0 = Time.get_ticks_usec()
+	g = GroundLayer.over(b.map, b.heights, b.layers)
+	var prewarmed := (Time.get_ticks_usec() - t0) / 1000.0
+	g.free()
+	GroundLayer.forget()
+	t0 = Time.get_ticks_usec()
+	g = GroundLayer.over(b.map, b.heights, b.layers)
+	print("   (again, atlas forgotten, nothing else: %.0f ms)" % ((Time.get_ticks_usec() - t0) / 1000.0))
+	g.free()
+	GroundLayer.forget()
+	t0 = Time.get_ticks_usec()
+	g = GroundLayer.over(b.map, b.heights, b.layers)
+	var warm := (Time.get_ticks_usec() - t0) / 1000.0
+	var n := GroundLayer.slots()
+	g.free()
+	GroundLayer.save_cache()
+	GroundLayer.forget()
+	GroundLayer.disk = true
+	t0 = Time.get_ticks_usec()
+	b.ground = GroundLayer.over(b.map, b.heights, b.layers)
+	b.painted.connect(b.ground.repaint)
+	var disk := (Time.get_ticks_usec() - t0) / 1000.0
+	print("SIM GROUND prewarm %d frames, %.0f ms all told, worst frame (wall) %.0f ms here (target %.0f), most work in a frame %.1f ms here (target %.0f): first-ever compose then %.0f ms here, target %.0f" % [frames, warm_ms, worst, worst * SLOWDOWN, GroundLayer.warm_worst, GroundLayer.warm_worst * SLOWDOWN, prewarmed, prewarmed * SLOWDOWN])
+	var idle := []  # mean ms of 90 idle frames (nothing moves) with the layer shown, then hidden: what drawing it costs a frame
+	for shown in [true, false]:
+		b.ground.visible = shown
+		await process_frame
+		var f0 := Time.get_ticks_usec()
+		for i in 90:
+			await process_frame
+		idle.append((Time.get_ticks_usec() - f0) / 90000.0)
+	b.ground.visible = true
+	print("SIM GROUND idle frame here: layer shown %.2f ms, hidden %.2f ms (vsync-bound: compare, not absolute)" % idle)
+	print("SIM GROUND load %dx%d, %d signatures: first-ever (no cache) here %.0f ms, target %.0f | composing (caches warm) here %.0f, target %.0f | from disk here %.0f, target %.0f (budget 300 ms)" % [PAINTED.x, PAINTED.y, n, cold, cold * SLOWDOWN, warm, warm * SLOWDOWN, disk, disk * SLOWDOWN])
 
 
 # mean / p95 / max in ms here and on the target (x SLOWDOWN), against the budget there.

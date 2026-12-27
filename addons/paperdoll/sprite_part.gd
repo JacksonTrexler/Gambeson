@@ -26,6 +26,10 @@ func image(pose: StringName = &"neutral") -> Image:
 	if not tex:
 		return null
 	var img := tex.get_image()
+	if img == null and tex.resource_path != "":  # a texture whose pixels the renderer can't hand back (seen on long headless runs, review-10)
+		img = Image.load_from_file(tex.resource_path)
+	if img == null:
+		return null
 	if img.get_format() != Image.FORMAT_RGBA8:
 		img.convert(Image.FORMAT_RGBA8)
 	return img
