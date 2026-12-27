@@ -311,7 +311,7 @@ func _paint_ground(b: Battle, seed: int) -> void:  # (a coroutine: the prewarm r
 	b.ground = GroundLayer.over(b.map, b.heights, b.layers)
 	b.painted.connect(b.ground.repaint)
 	var disk := (Time.get_ticks_usec() - t0) / 1000.0
-	print("SIM GROUND prewarm %d frames, %.0f ms all told, worst frame %.0f ms here (target %.0f): first-ever compose then %.0f ms here, target %.0f" % [frames, warm_ms, worst, worst * SLOWDOWN, prewarmed, prewarmed * SLOWDOWN])
+	print("SIM GROUND prewarm %d frames, %.0f ms all told, worst frame (wall) %.0f ms here (target %.0f), most work in a frame %.1f ms here (target %.0f): first-ever compose then %.0f ms here, target %.0f" % [frames, warm_ms, worst, worst * SLOWDOWN, GroundLayer.warm_worst, GroundLayer.warm_worst * SLOWDOWN, prewarmed, prewarmed * SLOWDOWN])
 	var idle := []  # mean ms of 90 idle frames (nothing moves) with the layer shown, then hidden: what drawing it costs a frame
 	for shown in [true, false]:
 		b.ground.visible = shown

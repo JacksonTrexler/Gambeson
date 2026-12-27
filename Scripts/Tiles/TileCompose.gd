@@ -177,28 +177,38 @@ static func put_macro(g: TilePart, out: PackedByteArray) -> void:
 # The 16 dual-grid masks of an edge profile, bits TL=1 TR=2 BL=4 BR=8, each TILE*TILE bytes (1 inside). A px samples
 # x / (TILE - 1), so a mask's edge column is exactly its neighbour's: masks meet with no step.
 static func masks(edge: TilePart) -> Array[PackedByteArray]:
-	var key := "%s/%d/%s/%d/%d" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island]
-	if _masks.has(key):
-		return _masks[key]
-	var out: Array[PackedByteArray] = []
+	return masks_v(edge, 0)
+
+
+# Key of an edge's 16 masks at mask variant mv in the cache.
+static func masks_key(edge: TilePart, mv: int) -> String:
+	if mv <= 0:
+		return "%s/%d/%s/%d/%d" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island]
+	return "%s/%d/%s/%d/%d/v%d" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island, mv]
+
+
+# One of the 16 masks (bits TL=1 TR=2 BL=4 BR=8) of an edge at mask variant mv (0: the plain one); masks_v() is 16 of these,
+# GroundLayer.prewarm() one at a time (about 2.6 ms each).
+static func mask_one(edge: TilePart, mv: int, bits: int) -> PackedByteArray:
 	var n := edge.lumps
-	for bits in 16:
-		var tl := bits & 1
-		var tr := (bits >> 1) & 1
-		var bl := (bits >> 2) & 1
-		var br := (bits >> 3) & 1
-		var m := PackedByteArray()
-		m.resize(TILE * TILE)
-		for y in TILE:
-			var v := float(y) / (TILE - 1)
-			for x in TILE:
-				var u := float(x) / (TILE - 1)
-				var f := (tl * (1.0 - u) + tr * u) * (1.0 - v) + (bl * (1.0 - u) + br * u) * v
-				f += (noise(edge.noise_seed, n, u * n, v * n) - 0.5) * edge.rough * 2.0
-				m[y * TILE + x] = 1 if snap(f) >= 0.5 else 0
-		out.append(despeckle(m, edge.min_island))
-	_masks[key] = out
-	return out
+	var tl := bits & 1
+	var tr := (bits >> 1) & 1
+	var bl := (bits >> 2) & 1
+	var br := (bits >> 3) & 1
+	var vary := float(knobs().get("mask_vary", 0.2))
+	var vs := edge.noise_seed + 7919 * mv
+	var m := PackedByteArray()
+	m.resize(TILE * TILE)
+	for y in TILE:
+		var v := float(y) / (TILE - 1)
+		for x in TILE:
+			var u := float(x) / (TILE - 1)
+			var f := (tl * (1.0 - u) + tr * u) * (1.0 - v) + (bl * (1.0 - u) + br * u) * v
+			f += (noise(edge.noise_seed, n, u * n, v * n) - 0.5) * edge.rough * 2.0
+			if mv > 0:
+				f += (noise(vs, n, u * n, v * n) - 0.5) * vary * 2.0 * (16.0 * u * (1.0 - u) * v * (1.0 - v))
+			m[y * TILE + x] = 1 if snap(f) >= 0.5 else 0
+	return despeckle(m, edge.min_island if mv <= 0 else maxi(edge.min_island, int(knobs().get("mask_min_island", 0))))
 
 
 # Flips every 4-connected patch under `least` px that doesn't touch the border (the border is shared with the neighbour).
@@ -714,33 +724,18 @@ static func frames(look: TileLook) -> int:
 # a bump that is 0 on the tile's border (16 u (1-u) v (1-v)), so every variant's edge px equal variant 0's: any variants meet with no
 # step, and a display cell picks one by its hash (GroundLayer), so a lone cell's silhouette differs place to place.
 static func masks_v(edge: TilePart, mv: int) -> Array[PackedByteArray]:
-	if mv <= 0:
-		return masks(edge)
-	var key := "%s/%d/%s/%d/%d/v%d" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island, mv]
+	var key := masks_key(edge, maxi(mv, 0))
 	if _masks.has(key):
 		return _masks[key]
-	var vary := float(knobs().get("mask_vary", 0.2))
-	var n := edge.lumps
-	var vs := edge.noise_seed + 7919 * mv
 	var out: Array[PackedByteArray] = []
 	for bits in 16:
-		var tl := bits & 1
-		var tr := (bits >> 1) & 1
-		var bl := (bits >> 2) & 1
-		var br := (bits >> 3) & 1
-		var m := PackedByteArray()
-		m.resize(TILE * TILE)
-		for y in TILE:
-			var v := float(y) / (TILE - 1)
-			for x in TILE:
-				var u := float(x) / (TILE - 1)
-				var f := (tl * (1.0 - u) + tr * u) * (1.0 - v) + (bl * (1.0 - u) + br * u) * v
-				f += (noise(edge.noise_seed, n, u * n, v * n) - 0.5) * edge.rough * 2.0
-				f += (noise(vs, n, u * n, v * n) - 0.5) * vary * 2.0 * (16.0 * u * (1.0 - u) * v * (1.0 - v))
-				m[y * TILE + x] = 1 if snap(f) >= 0.5 else 0
-		out.append(despeckle(m, maxi(edge.min_island, int(knobs().get("mask_min_island", 0)))))
+		out.append(mask_one(edge, maxi(mv, 0), bits))
 	_masks[key] = out
 	return out
+
+
+static func put_masks(edge: TilePart, mv: int, out: Array[PackedByteArray]) -> void:
+	_masks[masks_key(edge, mv)] = out
 
 
 # mask_image() of a mask variant.
