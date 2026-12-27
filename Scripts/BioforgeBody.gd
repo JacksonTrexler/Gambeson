@@ -22,13 +22,13 @@ func _init(owner: Bioforge, left: Control, right: Control) -> void:
 	hl.theme_type_variation = &"Muted"
 	left.add_child(hl)
 	var doll_of := func() -> UvDoll: return b.body.doll
-	species_pick = FolkBuildUi.species_picker(doll_of, refresh)
+	species_pick = FolkBuildUi.species_picker(doll_of, refresh, b.say)  # its lines: species, body (BioOps)
 	left.add_child(species_pick)
 	var grid := GridContainer.new()
 	grid.name = "Build"
 	grid.columns = 2
 	left.add_child(grid)
-	boxes = FolkBuildUi.build_boxes(grid, doll_of, refresh, 11)
+	boxes = FolkBuildUi.build_boxes(grid, doll_of, refresh, 11, b.say)
 	var tl := Label.new()
 	tl.text = "Tags (idioms)"
 	tl.theme_type_variation = &"Muted"
@@ -72,7 +72,7 @@ func _init(owner: Bioforge, left: Control, right: Control) -> void:
 	name_edit.name = "NewName"
 	name_edit.placeholder_text = "new animation name"
 	right.add_child(name_edit)
-	for pair: Array in [["Build from idioms", func() -> void: build_from(steps_edit.text, name_edit.text)], ["Save animation", save_anim]]:
+	for pair: Array in [["Build from idioms", func() -> void: build_from(steps_edit.text, name_edit.text)], ["Save animation", func() -> void: b.say("save anim")]]:
 		var btn := Button.new()
 		btn.text = pair[0]
 		btn.pressed.connect(pair[1])
@@ -136,9 +136,9 @@ func build_from(text: String, name: String) -> Array:
 	return b.poses
 
 
-# The frames being edited as an animation of the style, saved in the Bioforge overlay over folk.json (then python3 Util/folk.py bake: a new animation is in every strip).
+# The frames being edited as an animation of the style, saved in the Bioforge overlay over folk.json (then python3 Util/folk.py bake: a new
+# animation is in every strip). The save verb's (`save anim`; its button says it).
 func save_anim() -> void:
-	var frs: Array = b.poses.map(func(p: Dictionary) -> Dictionary: return p.duplicate(true))
 	if b.travels:
-		Bioforge.save_rig_edit({"styles": {b.style: {"anims": {b.anim: {"fps": 12, "loop": false, "frames": frs}}}}}, b.overlay_path)
-	b.status.text = "Saved %s (%d frames) into %s. Run python3 Util/folk.py bake." % [b.anim, frs.size(), b.style]
+		Bioforge.save_rig_edit(BioDoc.anim_save(b.style, b.anim, b.poses), b.overlay_path)
+	b.status.text = "Saved %s (%d frames) into %s. Run python3 Util/folk.py bake." % [b.anim, b.poses.size(), b.style]

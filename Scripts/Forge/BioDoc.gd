@@ -8,7 +8,8 @@ extends RefCounted
 #   frame_k         the frame shown (0-based)
 #   pose:<k>:<j>    joint j of frame k (FolkBody's names: leg_l_shin, eyes, hair = [dir, degree] or null, tags = [idioms] or null)
 #   px:<x>:<y>      a texel of the painting (a Color; clear: Color(0, 0, 0, 0))
-#   modifiers, material_tags, wind, slot, piece: plain properties
+#   modifiers, material_tags, wind, slot, piece, species, build: plain properties
+#   outs            the file actions said (save frame/anim, export anim/sheet), not edits: the screen or the CLI does them, then clears it
 # `dirty` says what changed since the screen last looked (Bioforge._flush), so a stroke of a hundred texels redraws once.
 
 const POSE_KEYS := {"lean": ["lean"], "turn": ["turn"], "shift_x": ["x"], "air": ["air"], "arm_l_upper": ["al", 0], "arm_l_fore": ["al", 1],
@@ -40,6 +41,15 @@ var wind := "none":
 	set(v):
 		wind = v
 		dirty["wind"] = true
+var species := "":  # who the figure is built as ("": its own; FolkBuild species)
+	set(v):
+		species = v
+		dirty["body"] = true
+var build := {}:  # build keys over the figure's (FolkBuildUi.KEYS; a key at its default left out)
+	set(v):
+		build = v
+		dirty["body"] = true
+var outs: Array = []  # [verb, what, animation] a file action each (BioOps save, export), in the order said
 var slot := "torso"  # the slot the last stroke painted (the piece's slot)
 var piece := "painted"  # the painted piece's file name (Assets/uv/pieces/folk/<piece>-ai.png)
 var paint: Image
@@ -97,6 +107,41 @@ func view_for(st: String, ws: String, an: String, fig: String) -> Dictionary:
 	if not A.has(an):
 		an = "idle"
 	return {style = st, wset = ws, anim = an, figure = fig, poses = frames_for(st, ws, an), frame_k = 0}
+
+
+const WANDERER := "res://Assets/uv/folk/figures/a-wanderer-ai.json"
+
+
+# The doll the doc describes: its figure (the wanderer when none), material tags, species (and the species' body) and build. Bioforge's
+# body wears it; the CLI exports from it.
+func doll() -> UvDoll:
+	var d := UvDoll.new()
+	d.figure = figure if figure != "" else WANDERER
+	d.material_tags = material_tags.duplicate(true)
+	apply_body(d)
+	return d
+
+
+# The species and build onto a doll (as FolkBuildUi's species picker sets them: a species takes its body).
+func apply_body(d: UvDoll) -> void:
+	d.species = StringName(species)
+	var own := StringName(UvDoll.new().body)  # a doll's own body (no species: back to it, so an undo is whole)
+	d.body = StringName(String((FolkBuild.R()["species"][species] as Dictionary).get("body", own))) if species != "" else own
+	d.build = build.duplicate()
+
+
+# The figure an export draws: the doll's, in the style and weapon set open.
+func fig() -> Dictionary:
+	var f := doll().spec().duplicate()
+	f["style"] = style
+	if wset != "":
+		f["weapon_set"] = wset
+	return f
+
+
+# The rig edit "Save animation" writes: the frames open as an animation of the style (BioforgeBody.save_anim, the save verb's CLI).
+static func anim_save(st: String, an: String, frames: Array) -> Dictionary:
+	return {"styles": {st: {"anims": {an: {"fps": 12, "loop": false, "frames": frames.map(func(p: Dictionary) -> Dictionary: return p.duplicate(true))}}}}}
 
 
 # --- the paths ForgeLog reads and writes (pose:<k>:<joint>, px:<x>:<y>)

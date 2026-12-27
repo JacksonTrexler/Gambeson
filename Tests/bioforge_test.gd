@@ -174,7 +174,9 @@ func test_controls_and_lines_are_one() -> void:
 				o.item_selected.emit(i)
 				return
 	var state := func(b: Bioforge) -> Array:
-		return [b.doc.view, b.doc.edits(), b.doc.paint.get_data(), b.doc.modifiers, b.doc.material_tags, b.doc.wind, b.body.pose()]
+		return [b.doc.view, b.doc.edits(), b.doc.paint.get_data(), b.doc.modifiers, b.doc.material_tags, b.doc.wind, b.body.pose(), b.doc.species,
+				b.doc.build, b.body._fig().get("species", ""), b.body._fig().get("build", {}), b.body.image().get_data()]
+	var sp: String = FolkBuild.species_names()[1]
 	var mod: String = UvFolk.R()["modifiers"].keys()[0]
 	var rows := [
 		["anim run", func(b: Bioforge) -> void: pick.call(b.anim_pick, "run")],
@@ -189,6 +191,9 @@ func test_controls_and_lines_are_one() -> void:
 		["paint torso armor3 base 6,3", func(b: Bioforge) -> void: b.paint(Vector2i(6, 3))],
 		["erase torso 6,3", func(b: Bioforge) -> void: b.paint(Vector2i(6, 3), true)],
 		["weapon none", func(b: Bioforge) -> void: pick.call(b.set_pick, "")],
+		["species %s" % sp, func(b: Bioforge) -> void: pick.call(b.body_ui.species_pick, sp)],
+		["body arm_w 1", func(b: Bioforge) -> void: (b.body_ui.boxes["arm_w"] as SpinBox).value = 1],
+		["body leg_len 1.2", func(b: Bioforge) -> void: (b.body_ui.boxes["leg_len"] as SpinBox).value = 1.2],
 		["style %s" % UvFolk.styles()[1], func(b: Bioforge) -> void: pick.call(b.style_pick, UvFolk.styles()[1])],
 	]
 	var bad := []
@@ -251,6 +256,36 @@ func test_controls_and_lines_are_one() -> void:
 			"adjectives are one nudge, their offsets added")
 	said.free()
 	used.free()
+
+
+# Save and the exports are lines too (BioOps save, export): a button says its line, nothing is recorded (no edit), and the CLI's lines
+# write the same files under --to's dir (Bioforge.write_outs), nothing in the game's folders.
+func test_file_lines() -> void:
+	var b: Bioforge = load(Bioforge.SCENE).instantiate()
+	b.travels = false
+	tree.root.add_child(b)
+	var n := b.ops.log.cursor
+	var an: String = b.ops.words_for(&"export", 1)[0]
+	var r := b.say("export anim " + an)
+	var shown := b.status.text
+	var r2 := b.say("export anm")
+	ok(r.ok and b.ops.log.cursor == n and shown.contains("_%s.tres" % an) and not r2.ok and "anim" in r2.near,
+			"export anim <name>: that animation's file, no event; a word that names nothing offers the nearest (%s; %s)" % [shown, r2.near])
+	var btn: Button = b.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text == "Export animation")[0]
+	btn.pressed.emit()
+	ok(b.status.text.contains("_%s.tres" % b.anim) and b.ops.log.cursor == n, "the button says the same line (%s)" % b.status.text)
+	b.free()
+	var doc := BioDoc.new()
+	var ops := BioOps.new(doc, ForgeLog.new())
+	for line in ["anim run", "species %s" % FolkBuild.species_names()[1], "body arm_w 1", "export anim " + an, "export sheet", "save anim"]:
+		ops.say(line)
+	ok(ops.refused.is_empty() and doc.outs.size() == 3 and doc.fig().get("species", "") == FolkBuild.species_names()[1], "the CLI's lines: three file actions, the species on the figure exported")
+	var dir := "user://bioforge_out_test"
+	var paths := Bioforge.write_outs(doc, dir + "/", true)
+	var there := Array(paths).filter(func(p: String) -> bool: return p.begins_with(dir) and FileAccess.file_exists(p))
+	ok(there.size() == 3 and doc.outs.is_empty(), "written under --to's dir, the animation, the sheet and the overlay (%s)" % [paths])
+	OS.move_to_trash(ProjectSettings.globalize_path(dir))
+	Bioforge.forget_rig()
 
 
 # The screen's own manners: a Back (and Esc or B) to the Crucible, and the Crucible has the tile that opens it.
