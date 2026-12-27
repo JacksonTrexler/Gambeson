@@ -142,3 +142,39 @@ func test_terrain_without_art_unchanged() -> void:
 	b.paint(Vector2i(2, 2), pond)
 	ok(bare > 20 and b.ground_of(Vector2i(2, 2)) == pond and b.map.tile_set.get_source_count() == sources,
 		"a terrain without art paints as before: the placeholder tinted, no source of its own (%d bare terrains)" % bare)
+
+
+# Glow (wt2-tileforge): no shipped look glows, so Assets/tiles/ref/glow.png (tileforge.py render) is its reference: Glow at levels 1-3 over frames 0-2, and
+# level 1 in a transition over grass. And it has to read at 1x: level 1 lifts the tile's mean light and a good part of its pixels a visible step.
+func test_glow_matches_tileforge_and_reads_at_one_x() -> void:
+	var T := TileCompose.TILE
+	var ref := _png(REF % "glow")
+	ok(ref != null and ref.get_width() == 10 * T, "the glow reference sheet is there")
+	var loam: TilePart = load("res://Assets/tiles/parts/loam.tres")
+	var base := TileLook.new()
+	base.parts.append(loam)
+	var n := 0
+	var lit: Array[TileLook] = []
+	for lv in [1, 2, 3]:
+		var g: TilePart = ForgeLog.deep(load("res://Assets/tiles/parts/glow.tres"))
+		g.glow_level = lv
+		g.id = StringName("glow%d" % lv if lv > 1 else "glow")
+		var lk := TileLook.new()
+		lk.parts.append(loam)
+		lk.parts.append(g)
+		lit.append(lk)
+		for f in 3:
+			n += _differ(ref.get_region(Rect2i(((lv - 1) * 3 + f) * T, 0, T, T)), TileCompose.full(lk, Vector2i.ZERO, 0, f))
+	var grass: TileLook = (load("res://Terrain/grass.tres") as Terrain).art
+	n += _differ(ref.get_region(Rect2i(9 * T, 0, T, T)), TileCompose.compose([lit[0] if 5 >> 0 & 1 else grass, lit[0] if 5 >> 1 & 1 else grass, lit[0] if 5 >> 2 & 1 else grass, lit[0] if 5 >> 3 & 1 else grass], Vector2i.ZERO, 0))
+	ok(n == 0, "TileCompose draws Glow (levels 1-3, the pulse frames, a transition) as tileforge.py does (%d px differ)" % n)
+	var dark := TileCompose.full(base).get_data()
+	var glow := TileCompose.full(lit[0]).get_data()
+	var changed := 0
+	var lift := 0
+	for i in range(0, dark.size(), 4):
+		var d := glow[i] + glow[i + 1] + glow[i + 2] - dark[i] - dark[i + 1] - dark[i + 2]
+		lift += d
+		if d >= 12:
+			changed += 1
+	ok(lift / (T * T) >= 12 and changed >= 200, "glow 1 reads at 1x: the tile is %d lighter on average and %d px a visible step lighter" % [lift / (T * T), changed])

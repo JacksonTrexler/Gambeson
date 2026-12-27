@@ -4,11 +4,13 @@ Worldforge makes ground: a kind of tile, the set pieces that lay it, and whole m
 
 ## Tile
 - **Start from** any tile there is, or blank. The form is the tile's own fields, grouped as in its script: what it costs to enter, its tags, its effects, its trap and its layer.
-- **Words** takes a tile said in plain words: "green wet glowy" tints the ground green, makes it wet (with a sheen) and makes it glow. A colour word picks a ramp (green, brown, grey, blue, teal...), a describing word stands for a few changes (glowy, rocky, mossy, rough, sticky...), and a tag, a part or an effect works by its own name. A word it doesn't know is refused, with the nearest words it does know.
+- **Words** takes a tile said in plain words: "green wet glowy" tints the ground green, makes it wet (with a sheen) and makes it glow. A colour word picks a ramp (green, brown, grey, blue, teal...) or is any colour name or #rrggbb (purple, dark_slate_gray: the ground is dyed that colour), a describing word stands for a few changes (glowy, rocky, mossy, rough, sticky...), and a tag, a part or an effect works by its own name. A word it doesn't know is refused, with the nearest words it does know.
 - **Parts** builds the look from parts: **Ground** (Loam, Turf, Flagstone), **Colour**, **Parts** drawn over it (Pebbles, Tufts, Sheen, Ripple), **Glow** 0 to 3 (a glowing tile is also light), **Edge** (how it meets lower ground) and **Tags**. **On step** and **On turn end** pick an effect put on whoever steps on it or ends a turn on it.
+- Each part has a **card** (a thumbnail of the ground with just that part on it; x takes it away, the ground is swapped by the Ground chips). Colour chips show their tones. A glow's level is its own part.
 - Each chip, the name and the Words box make one event each, so undo takes back one change at a time, whichever way it was made.
 - **Look** is the tile's 32x32 art. **Pen**, **Fill**, **Line** and **Pick** work as in the icon editor; **B**, **G**, **L** and **I** are their keys. A stroke is one event, "Pixel".
-- The preview is a 3x3 swatch with the tile among a neighbour (**Beside** picks which) and beside itself, so an edge that doesn't join shows.
+- The preview is a 3x3 swatch with the tile among a neighbour (**Beside** picks which) and beside itself, so an edge that doesn't join shows. Below it, drawn as a battle draws them: a 6x6 **field** of the tile (a corner of the neighbour at two ends), an **island** of it in the neighbour and the neighbour in it, and the tile at 1x with a unit-sized figure on it, to see if a unit reads there.
+- **Start from** also lists a few named recipes (words to say): picking one says its words, so the recipe is the tile's history, undone a word at a time.
 - **Try it** lays a small patch of it in an arena and plays there.
 
 ## Set piece

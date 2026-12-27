@@ -170,14 +170,17 @@ func plan(verb: StringName, words: Array) -> Dictionary:
 			if p == null:
 				return refuse(&"bad_word", verb, 0, w0)
 			var lk := _look()
+			if p.kind == &"glow":  # (one glow a look, at one level: "part glow" is "glow 1")
+				lk.parts.assign(lk.parts.filter(func(x: TilePart) -> bool: return not x or x.kind != &"glow"))
 			if not lk.parts.any(func(x: TilePart) -> bool: return x and x.id == p.id):
 				lk.parts.append(p)
 			return _art(lk, p.tags, [p.name])
 		&"unpart":
-			if not t.art or not t.art.parts.any(func(x: TilePart) -> bool: return x and String(x.id) == w0 and x.kind != &"ground"):
+			var named := func(x: TilePart) -> bool: return x != null and x.kind != &"ground" and (String(x.id) == w0 or w0 == "glow" and x.kind == &"glow")
+			if not t.art or not t.art.parts.any(named):
 				return refuse(&"bad_word", verb, 0, w0)
 			var lk := _look()
-			lk.parts.assign(lk.parts.filter(func(x: TilePart) -> bool: return not x or String(x.id) != w0))
+			lk.parts.assign(lk.parts.filter(func(x: TilePart) -> bool: return not named.call(x)))
 			return _art(lk, [], [w0.capitalize()])
 		&"tint":
 			var r := TileWords.ramp(w0)
@@ -195,9 +198,10 @@ func plan(verb: StringName, words: Array) -> Dictionary:
 			var tags: Array = []
 			if n > 0:
 				var g: TilePart = TileWords.parts().get("glow")
-				if g.glow_level != n:
+				if g.glow_level != n:  # (a level is its own part: its id says which, so a look's key and the composer's cache tell glow 2 from glow 1)
 					g = ForgeLog.deep(g)
 					g.glow_level = n
+					g.id = StringName("glow%d" % n)
 				lk.parts.append(g)
 				tags = g.tags
 			return _art(lk, tags, [shown(verb, w0)])

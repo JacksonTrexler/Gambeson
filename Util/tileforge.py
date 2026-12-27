@@ -449,13 +449,25 @@ def glow(px, part, window, variant, frame):
     w = 48 + 32 * part["glow_level"] + 24 * min(f, pf - f)
     w = 256 if w > 256 else w
     wi = window[0] + window[1] * MACRO
+    wash = 24 * part["glow_level"] + (w - 48 - 32 * part["glow_level"]) // 6  # the whole tile a touch lighter, so it reads at 1x
+    for y in range(T):
+        for x in range(T):
+            px[y][x] = blend(px[y][x], col, wash)
     for k in range(2 * part["glow_level"]):
         h = h32(part["noise_seed"], variant, wi, 100 + k)
         x = 2 + h % (T - 4)
         y = 2 + (h >> 8) % (T - 4)
-        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-            px[ny][nx] = blend(px[ny][nx], col, w // 2)
-        px[y][x] = blend(px[y][x], col, w)
+        glow_halo(px, x, y, col, w)
+
+
+def glow_halo(px, x, y, col, w):  # one speck's halo (it has to read at 1x): a diamond four px out, each ring weaker (4/5 down to 1/5 of w), the speck brightest
+    for dy in range(-4, 5):
+        for dx in range(-4, 5):
+            d = abs(dx) + abs(dy)
+            if d == 0 or d > 4 or not (0 <= x + dx < T and 0 <= y + dy < T):
+                continue
+            px[y + dy][x + dx] = blend(px[y + dy][x + dx], col, w * (5 - d) // 5)
+    px[y][x] = blend(px[y][x], col, min(w + 64, 256))
 
 
 # ---------- compose ----------
@@ -574,9 +586,29 @@ def base_for(lk, all_looks):  # what a look's transitions sit over in its sheet:
     return all_looks.get("water" if lk["terrain"] == "grass" else "grass") or lk
 
 
+def glow_probe(L):  # no shipped look glows: a loam look with Glow at levels 1-3 (frames 0-2, then level 1 over grass at bits 5) is the reference for the glow draw
+    look = dict(LOOK_DEF)
+    look["edge"] = load_part("res://Assets/tiles/parts/edge_soft.tres")
+    look["ramps"] = {}
+    sheet = Image.new("RGBA", (10 * T, T))
+    for lv in (1, 2, 3):
+        g = dict(load_part("res://Assets/tiles/parts/glow.tres"))
+        g["glow_level"] = lv
+        look["parts"] = [load_part("res://Assets/tiles/parts/loam.tres"), g]
+        look["key"] = "glow_probe"
+        for f in range(3):
+            sheet.paste(image(full(look, (0, 0), 0, f)), (((lv - 1) * 3 + f) * T, 0))
+        if lv == 1:
+            sheet.paste(image(compose([look if 5 >> k & 1 else L["grass"] for k in range(4)], (0, 0), 0)), (9 * T, 0))
+    return sheet
+
+
 def render(only=()):
     L = looks()
     os.makedirs(os.path.join(ROOT, REF_DIR), exist_ok=True)
+    if not only or "glow" in only:
+        glow_probe(L).save(os.path.join(ROOT, REF_DIR, "glow.png"))
+        print("wrote %s/glow.png" % REF_DIR)
     for tid, lk in L.items():
         if only and tid not in only:
             continue
