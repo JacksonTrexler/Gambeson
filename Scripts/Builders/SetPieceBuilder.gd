@@ -27,6 +27,7 @@ var stamp: SetPiece  # what the stamp lays
 var stroke := WorldStroke.new()  # the gesture under way, its shape and brush size
 var painter: RowsView
 var _palettes := {}  # tool -> its palette
+var _spins: Array = []  # the size row's across and down
 var _came_from := ""  # the id of the piece it was copied from
 
 
@@ -143,9 +144,11 @@ func extend_form(f: Form) -> void:
 	size_row.add_child(Form.label("Size", &"Muted"))
 	var across := Form.spin(size_row, MIN.x, MAX.x, func(v: float) -> void: _resize(Vector2i(int(v), (item as SetPiece).locale.footprint().y)))
 	across.set_value_no_signal(now.x)
+	_spins = [across]
 	size_row.add_child(Form.label("by", &"Muted"))
 	var down := Form.spin(size_row, MIN.y, MAX.y, func(v: float) -> void: _resize(Vector2i((item as SetPiece).locale.footprint().x, int(v))))
 	down.set_value_no_signal(now.y)
+	_spins.append(down)
 	box.add_child(size_row)
 	painter = RowsView.new(l)
 	painter.pressed.connect(_press)
@@ -245,6 +248,10 @@ func verb_done(r: Dictionary) -> Dictionary:
 	if painter:
 		painter.locale = (item as SetPiece).locale
 		painter.refit()
+	if _spins.size() == 2 and is_instance_valid(_spins[0]):  # (a size said elsewhere: a recipe, the words, an undo of the verb)
+		var fp := (item as SetPiece).locale.footprint()
+		_spins[0].set_value_no_signal(fp.x)
+		_spins[1].set_value_no_signal(fp.y)
 	return r
 
 
