@@ -36,6 +36,7 @@
 ## As built
 - Commits: ffee29d3, b574e6ca, (merge 41a6160e), tile_qa 0a7d92f8, setup fix 96f0fe33, merge ca7e60ab, dress ref 08140ad9.
 - Perf (M3): duel 40x30 composing 48 ms (was 36; 711 signatures), from disk 23 ms; flooded_ruins 40x30 warm compose 65 ms (944 signatures, 562 Over cells; test asserts < 75); first-ever compose with no disk 347 ms duel (masks_v in GDScript). Per frame: 0 CPU for flood (TileSet animation, no _process; test asserts) and the Overlay heights and flood loops are gone when the Ground layer is on.
+- Suite: start 18669 checks, 0 failed (1833 tests); final (after merging wt2-tileqa + wt2-tileforge) 18746 checks, 0 failed (1844 tests). Launch log: only "11 resources still in use".
 - Tests: dress_test (wet layer -> Sheen and back; Flood on Over, 7 TileSet frames, no _process, depth alpha, drains; light glare 2/1/0 and gone; flooded budget), tilecompose_test.test_variants_and_dresser_parity.
 - Mutations (each failed, reverted): dress() off; Over frames 1; light p=0; GDScript mask vary 2.0->2.1 (34 px parity); art layers dressed again (double-dress + budget 84.7 ms).
 - Digests: w96 Arena.plan per preset identical (duel 3ffc8250..., flooded_ruins 70d0e6db...); soak combat + cast_plan 371 checks 0 failed, digest 1155142943.
