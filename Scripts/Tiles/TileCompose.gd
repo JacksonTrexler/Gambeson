@@ -65,6 +65,8 @@ static func ramps() -> Dictionary:
 
 static func ramp(part: TilePart, slot: StringName, look: TileLook) -> Array:
 	var n := String(part.ramp_for(slot, look.ramps))
+	if n.begins_with("#") and Color.html_is_valid(n):  # a hex said as a tint (TileOps): dyed into a ramp, as folk dyes (PartOps.dye_ramp)
+		return PartOps.dye_ramp(Color.html(n)).map(func(c: Color) -> Array: return [c.r8, c.g8, c.b8])
 	assert(ramps().has(n), "tile part %s: slot %s names ramp %s, in no ramps file" % [part.id, slot, n])
 	return ramps().get(n, [[255, 0, 255]])
 

@@ -82,6 +82,8 @@ func test_gates_hold_for_words() -> void:
 	ok(u.race.name == "Human", "a recipe's `say` meets the same lock (its path's value is not written past it)")
 	r = ops.say("species dwarff")
 	ok(r.why == &"bad_word" and "dwarf" in r.near, "a word that names nothing is refused with the nearest (%s)" % [r.near])
+	r = ops.say("species qqzx")
+	ok(r.why == &"bad_word" and not r.near.is_empty() and r.near.size() <= Ops.NEAR_MAX, "nothing near: some allowed words anyway (%s)" % [r.near])
 	Game.stash.assign([load("res://Items/soulkey.tres")])
 	ok(ops.say("species halfling").ok and u.race.name == "Halfling", "the Soulkey opens it")
 	Game.stash.clear()

@@ -12,7 +12,7 @@ extends RefCounted
 # - run(verb, words) -> {ok: bool, why: StringName, events: Array[Dictionary], near: PackedStringArray, problems: Array}
 #     why: &"" (done), &"unknown" (no such verb), &"bad_word" (a word that names nothing here, or too few words), &"locked" (behind an unlock
 #     or a key), &"no_room" (known, but the thing has no place for it now). A refusal changes nothing and records nothing; `near` holds the
-#     nearest known words (the same list a search box and the CLI show). `problems` is check()'s after a change (ContentCheck style, [] by default).
+#     nearest known words, or some allowed ones when none is near (the same list a search box and the CLI show). `problems` is check()'s after a change (ContentCheck style, [] by default).
 # - say(line): expand(line) first (a subclass's hook: "Bog green wet glowy" may become "tint green", "tag wet", "glow 1"), then each line is run.
 # - Events: a verb that changes anything records ONE ForgeLog event through ForgeLog.group (its title, the verb and its words as said as
 #   `verb`/`w`, every path it wrote with before and after), so it is one undo step and one recipe line (`say`). A verb that changes nothing
@@ -151,14 +151,20 @@ static func nearest(word: String, menu: PackedStringArray) -> PackedStringArray:
 
 # A refusal for word at argument arg: why, and the nearest of what arg may be.
 func refuse(why: StringName, verb: StringName = &"", arg := -1, word := "", said: Array = []) -> Dictionary:
-	return {why = why, near = nearest(word, words_for(verb, arg, said)) if arg >= 0 else PackedStringArray()}
+	return {why = why, near = suggest(word, words_for(verb, arg, said)) if arg >= 0 else PackedStringArray()}
+
+
+# What a refusal offers: the nearest of menu to word, or, when none is close, the first NEAR_MAX of it (an agent always learns what's allowed).
+static func suggest(word: String, menu: PackedStringArray) -> PackedStringArray:
+	var out := nearest(word, menu)
+	return out if not out.is_empty() else menu.slice(0, NEAR_MAX)
 
 
 # The verb's plan with the shared checks first: a known verb, enough words; then the title and the key the event takes.
 func _plan(verb: StringName, words: Array) -> Dictionary:
 	var table := verbs()
 	if not table.has(verb):
-		return {why = &"unknown", near = nearest(String(verb), PackedStringArray(table.keys()))}
+		return {why = &"unknown", near = suggest(String(verb), PackedStringArray(table.keys()))}
 	var spec: Dictionary = table[verb]
 	var args: Array = spec.get("args", [])
 	if words.size() < int(spec.get("min", args.size())):

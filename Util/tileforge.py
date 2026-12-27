@@ -245,6 +245,9 @@ def looks():
 
 def ramp(part, slot, look):
     name = look["ramps"].get(slot, part["slots"].get(slot, ""))
+    if name.startswith("#") and len(name) == 7:  # a hex said as a tint (TileOps): a dye, as TileCompose.ramp
+        from recolor import dye_ramp
+        return dye_ramp(tuple(int(name[i:i + 2], 16) for i in (1, 3, 5)))
     name in RAMPS or die("part %s: slot %s names ramp %r, in no ramps file" % (part["id"], slot, name))
     return RAMPS[name]
 
