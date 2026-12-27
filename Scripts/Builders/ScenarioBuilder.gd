@@ -30,6 +30,7 @@ var painter: RowsView
 var _words_note := ""  # what the Words box last refused, with the nearest words
 var _words_label: Label
 static var res_root := "res://"  # where Add to game writes Arenas/ (god map --to points it at a folder of its own)
+const PREVIEW_CELL := Vector2(2.0, 8.0)  # px a tile in the preview, least and most
 var _plan := {}  # Arena.plan() of the map as it is, for the painter's wash and marks
 var _bare := Locale.new()  # what the painter holds while the map has no ground of its own
 var _palettes := {}  # tool -> the palette shown for it
@@ -381,16 +382,22 @@ func check() -> Array:
 	return out
 
 
+# The whole map as a battle draws its ground (a view-only RowsView: the composer, the plan's wash, each side's anchor; wt5-powerlook,
+# was a pixel a tile). Made again each redraw (the preview box is emptied): its tiles come from the shared atlas, composed once.
 func draw_preview(box: VBoxContainer) -> void:
 	var s: ArenaSetup = item
-	var pic := TextureRect.new()
-	pic.texture = ImageTexture.create_from_image(map_image(s))
-	pic.custom_minimum_size = Vector2(120, 90)
-	pic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	box.add_child(pic)
+	var mini := RowsView.new(s.ground if s.ground else _bare, true)
+	mini.name = &"Map"
+	mini.cell_min = PREVIEW_CELL.x
+	mini.cell_max = PREVIEW_CELL.y
+	mini.under = Arena.GRASS
+	_plan = plan_of(s)
+	mini.shade = _shade
+	mini.span = s.size
+	mini.marks = painter.marks if painter else {}
+	mini.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(mini)
+	mini.refit()
 	for side: ArenaSide in s.sides:
 		var l := Form.label(side.label(), &"")
 		l.add_theme_color_override(&"font_color", side.faction.primary if side.faction else Ui.MUTED)

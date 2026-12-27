@@ -133,14 +133,25 @@ static func noise(seed: int, cells: int, gx: float, gy: float) -> float:
 
 # ---- parts ----
 # The ground part's periodic macro texture: a tone index per px, P x P (P = TILE * MACRO).
+static func macro_key(g: TilePart) -> String:
+	return "%s/%d/%d/%d/%s/%s" % [g.id, g.noise_seed, g.scale, g.octaves, g.gain, g.cuts]
+
+
 static func macro_tones(g: TilePart) -> PackedByteArray:
-	var key := "%s/%d/%d/%d/%s/%s" % [g.id, g.noise_seed, g.scale, g.octaves, g.gain, g.cuts]
+	var key := macro_key(g)
 	if _macro.has(key):
 		return _macro[key]
-	var P := TILE * macro_size()
 	var out := PackedByteArray()
-	out.resize(P * P)
-	for y in P:
+	out.resize(TILE * macro_size() * TILE * macro_size())
+	macro_rows(g, out, 0, TILE * macro_size())
+	_macro[key] = out
+	return out
+
+
+# Rows y0 up to y1 of g's macro tones into out (P x P bytes): macro_tones() in one go, GroundLayer.prewarm() in bands (put_macro() keeps it).
+static func macro_rows(g: TilePart, out: PackedByteArray, y0: int, y1: int) -> void:
+	var P := TILE * macro_size()
+	for y in range(y0, y1):
 		for x in P:
 			var v := 0.0
 			var amp := 1.0
@@ -157,35 +168,47 @@ static func macro_tones(g: TilePart) -> PackedByteArray:
 				if v >= c:
 					k += 1
 			out[y * P + x] = k
-	_macro[key] = out
-	return out
+
+
+static func put_macro(g: TilePart, out: PackedByteArray) -> void:
+	_macro[macro_key(g)] = out
 
 
 # The 16 dual-grid masks of an edge profile, bits TL=1 TR=2 BL=4 BR=8, each TILE*TILE bytes (1 inside). A px samples
 # x / (TILE - 1), so a mask's edge column is exactly its neighbour's: masks meet with no step.
 static func masks(edge: TilePart) -> Array[PackedByteArray]:
-	var key := "%s/%d/%s/%d/%d" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island]
-	if _masks.has(key):
-		return _masks[key]
-	var out: Array[PackedByteArray] = []
+	return masks_v(edge, 0)
+
+
+# Key of an edge's 16 masks at mask variant mv in the cache.
+static func masks_key(edge: TilePart, mv: int) -> String:
+	if mv <= 0:
+		return "%s/%d/%s/%d/%d" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island]
+	return "%s/%d/%s/%d/%d/v%d" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island, mv]
+
+
+# One of the 16 masks (bits TL=1 TR=2 BL=4 BR=8) of an edge at mask variant mv (0: the plain one); masks_v() is 16 of these,
+# GroundLayer.prewarm() one at a time (about 2.6 ms each).
+static func mask_one(edge: TilePart, mv: int, bits: int) -> PackedByteArray:
 	var n := edge.lumps
-	for bits in 16:
-		var tl := bits & 1
-		var tr := (bits >> 1) & 1
-		var bl := (bits >> 2) & 1
-		var br := (bits >> 3) & 1
-		var m := PackedByteArray()
-		m.resize(TILE * TILE)
-		for y in TILE:
-			var v := float(y) / (TILE - 1)
-			for x in TILE:
-				var u := float(x) / (TILE - 1)
-				var f := (tl * (1.0 - u) + tr * u) * (1.0 - v) + (bl * (1.0 - u) + br * u) * v
-				f += (noise(edge.noise_seed, n, u * n, v * n) - 0.5) * edge.rough * 2.0
-				m[y * TILE + x] = 1 if snap(f) >= 0.5 else 0
-		out.append(despeckle(m, edge.min_island))
-	_masks[key] = out
-	return out
+	var tl := bits & 1
+	var tr := (bits >> 1) & 1
+	var bl := (bits >> 2) & 1
+	var br := (bits >> 3) & 1
+	var vary := float(knobs().get("mask_vary", 0.2))
+	var vs := edge.noise_seed + 7919 * mv
+	var m := PackedByteArray()
+	m.resize(TILE * TILE)
+	for y in TILE:
+		var v := float(y) / (TILE - 1)
+		for x in TILE:
+			var u := float(x) / (TILE - 1)
+			var f := (tl * (1.0 - u) + tr * u) * (1.0 - v) + (bl * (1.0 - u) + br * u) * v
+			f += (noise(edge.noise_seed, n, u * n, v * n) - 0.5) * edge.rough * 2.0
+			if mv > 0:
+				f += (noise(vs, n, u * n, v * n) - 0.5) * vary * 2.0 * (16.0 * u * (1.0 - u) * v * (1.0 - v))
+			m[y * TILE + x] = 1 if snap(f) >= 0.5 else 0
+	return despeckle(m, edge.min_island if mv <= 0 else maxi(edge.min_island, int(knobs().get("mask_min_island", 0))))
 
 
 # Flips every 4-connected patch under `least` px that doesn't touch the border (the border is shared with the neighbour).
@@ -701,33 +724,18 @@ static func frames(look: TileLook) -> int:
 # a bump that is 0 on the tile's border (16 u (1-u) v (1-v)), so every variant's edge px equal variant 0's: any variants meet with no
 # step, and a display cell picks one by its hash (GroundLayer), so a lone cell's silhouette differs place to place.
 static func masks_v(edge: TilePart, mv: int) -> Array[PackedByteArray]:
-	if mv <= 0:
-		return masks(edge)
-	var key := "%s/%d/%s/%d/%d/v%d" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island, mv]
+	var key := masks_key(edge, maxi(mv, 0))
 	if _masks.has(key):
 		return _masks[key]
-	var vary := float(knobs().get("mask_vary", 0.2))
-	var n := edge.lumps
-	var vs := edge.noise_seed + 7919 * mv
 	var out: Array[PackedByteArray] = []
 	for bits in 16:
-		var tl := bits & 1
-		var tr := (bits >> 1) & 1
-		var bl := (bits >> 2) & 1
-		var br := (bits >> 3) & 1
-		var m := PackedByteArray()
-		m.resize(TILE * TILE)
-		for y in TILE:
-			var v := float(y) / (TILE - 1)
-			for x in TILE:
-				var u := float(x) / (TILE - 1)
-				var f := (tl * (1.0 - u) + tr * u) * (1.0 - v) + (bl * (1.0 - u) + br * u) * v
-				f += (noise(edge.noise_seed, n, u * n, v * n) - 0.5) * edge.rough * 2.0
-				f += (noise(vs, n, u * n, v * n) - 0.5) * vary * 2.0 * (16.0 * u * (1.0 - u) * v * (1.0 - v))
-				m[y * TILE + x] = 1 if snap(f) >= 0.5 else 0
-		out.append(despeckle(m, maxi(edge.min_island, int(knobs().get("mask_min_island", 0)))))
+		out.append(mask_one(edge, maxi(mv, 0), bits))
 	_masks[key] = out
 	return out
+
+
+static func put_masks(edge: TilePart, mv: int, out: Array[PackedByteArray]) -> void:
+	_masks[masks_key(edge, mv)] = out
 
 
 # mask_image() of a mask variant.
@@ -800,3 +808,46 @@ static func dress_part(id: StringName) -> TilePart:
 		_dress_parts[id] = load(path) if ResourceLoader.exists(path) else null
 		assert(_dress_parts[id] != null, "tiles.d dress: part %s has no Assets/tiles/parts file" % id)
 	return _dress_parts[id]
+
+
+# ---- wt5-powerlook (docs/plans/wt5-powerlook.md): powered tiles read at a glance ----
+# The words a terrain's effects (effects, afflicts, at_end) add to its view tags, so the tag dresser draws their sigil
+# (tiles.d/25-sigils.json): each effect not quiet (its stat in `sigil_quiet`: the ground's look already says it) gives the
+# `sigils` word of its first key '<tag><sign>', '<stat><sign>', '<sign>' (sign: Effect.helps()). One helpful word and one
+# harmful word at most, the first of each. Call it on the terrain a cell shows (a concealed trap's looks_like): no tell.
+static func power_words(t: Terrain) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if t == null or t.effects.is_empty() and t.afflicts.is_empty() and t.at_end.is_empty():  # (most ground: no lookups, look_of runs a cell at a time)
+		return out
+	var table: Dictionary = knobs().get("sigils", {})
+	var quiet: Array = knobs().get("sigil_quiet", [])
+	var signs := {}
+	for group: Array[Effect] in [t.effects, t.afflicts, t.at_end]:
+		for e in group:
+			if e == null or String(e.stat) in quiet:
+				continue
+			var s := "+" if e.helps() > 0 else "-"
+			if signs.has(s):
+				continue
+			var keys: Array = e.tags.map(func(g: StringName) -> String: return String(g) + s)
+			keys.append_array([String(e.stat) + s, s])
+			for k: String in keys:
+				if table.has(k):
+					signs[s] = true
+					out.append(StringName(table[k]))
+					break
+	return out
+
+
+# A terrain's look dressed for `tags` (its view tags: Terrain.tags, or a cell's run-time ones) and its power words.
+static func dress_terrain(t: Terrain, tags: Array) -> TileLook:
+	if t == null or t.art == null:
+		return null
+	if t.effects.is_empty() and t.afflicts.is_empty() and t.at_end.is_empty():
+		return dress(t.art, tags)
+	var words := power_words(t)
+	if words.is_empty():
+		return dress(t.art, tags)
+	var all := tags.duplicate()
+	all.append_array(words)
+	return dress(t.art, all)

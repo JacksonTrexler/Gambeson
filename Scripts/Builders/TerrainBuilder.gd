@@ -299,7 +299,7 @@ func _verb_chips(into: Control, title: String, o: TileOps, verb: StringName, on:
 		if verb == &"tint":  # (a ramp chip: its tones beside the word)
 			e.icon = TileField.swatch(TileWords.ramp(w))
 		entries.append(e)
-	_chips(into, title, entries)
+	Form.chips(into, title, entries)
 
 
 # Chips that say `verb` when off and `undo` when on (a part, a tag).
@@ -308,33 +308,7 @@ func _toggle_chips(into: Control, title: String, o: TileOps, verb: StringName, u
 	for w in o.words_for(verb, 0):
 		var is_on: bool = on.call(w)
 		entries.append({label = o.shown(verb, w), on = is_on, pick = say_verb.bind(undo if is_on else verb, [w])})
-	_chips(into, title, entries)
-
-
-# A row of toggles under a title (LookBuilder's shape): each says its verb when pressed.
-func _chips(into: Control, title: String, entries: Array[Dictionary]) -> void:
-	var row := HBoxContainer.new()
-	row.name = title
-	row.add_theme_constant_override(&"separation", 3)
-	var l := Form.label(title, &"Muted")
-	l.custom_minimum_size.x = 58
-	l.clip_text = true
-	row.add_child(l)
-	var flow := HFlowContainer.new()
-	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	flow.add_theme_constant_override(&"h_separation", 2)
-	flow.add_theme_constant_override(&"v_separation", 1)
-	row.add_child(flow)
-	for e in entries:
-		var b := Button.new()
-		b.name = String(e.label).validate_node_name()
-		b.text = e.label
-		b.toggle_mode = true
-		b.icon = e.get("icon")
-		b.button_pressed = e.on
-		b.pressed.connect(e.pick)
-		flow.add_child(b)
-	into.add_child(row)
+	Form.chips(into, title, entries)
 
 
 # An effect picker: the effects there are by name; picking one says verb with its id (the Effects list rows still take one away).

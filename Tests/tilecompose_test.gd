@@ -172,3 +172,42 @@ func test_glow_matches_tileforge_and_reads_at_one_x() -> void:
 		if d >= 12:
 			changed += 1
 	ok(lift / (T * T) >= 12 and changed >= 200, "glow 1 reads at 1x: the tile is %d lighter on average and %d px a visible step lighter" % [lift / (T * T), changed])
+
+
+# wt5-powerlook: a powered tile's sigil comes from its effects' sign (Effect.helps()) through tiles.d/25-sigils.json, not a
+# per-tile list: helpful, harmful, both (one each), or none (no effect, or a quiet one the ground already shows); the shown
+# look carries the sigil part; a concealed tile shows its cover's, so no tell.
+func test_power_sigils_by_effect_sign() -> void:
+	var on := func(group: StringName, e: Effect) -> Terrain:
+		var t := Terrain.new()
+		t.art = (load("res://Terrain/grass.tres") as Terrain).art
+		t.set(group, [e] as Array[Effect])
+		return t
+	var fx := func(stat: StringName, amount: float) -> Effect:
+		var e := Effect.new()
+		e.stat = stat
+		e.amount = amount
+		return e
+	var rows := [  # terrain, words wanted
+		[load("res://Terrain/shrine.tres"), [&"heal"]],  # regen +0.1
+		[load("res://Terrain/energizing_shrine.tres"), [&"energize"]],  # ap +0.2
+		[on.call(&"afflicts", load("res://Effects/venom.tres")), [&"damage"]],  # poison: more is worse
+		[on.call(&"at_end", load("res://Effects/dazed.tres")), [&"daze"]],  # ap -0.1
+		[on.call(&"effects", fx.call(&"strength", 1.0)), [&"empower"]],  # no key of its own: the sign's
+		[on.call(&"effects", fx.call(&"strength", -1.0)), [&"debuff"]],
+		[load("res://Terrain/stew.tres"), [&"heal", &"damage"]],  # regen, then poison, sleep, haste: one of each sign
+		[load("res://Terrain/foliage.tres"), []],  # concealment: quiet
+		[load("res://Terrain/grass.tres"), []],
+	]
+	var bad := []
+	for r: Array in rows:
+		var got := TileCompose.power_words(r[0])
+		if got != Array(r[1], TYPE_STRING_NAME, "", null):
+			bad.append("%s: %s, not %s" % [(r[0] as Terrain).name, got, r[1]])
+	var ids := func(lk: TileLook) -> Array: return lk.parts.map(func(p: TilePart) -> StringName: return p.id)
+	var shrine := GroundLayer.look_for(load("res://Terrain/shrine.tres"))
+	var trap: Terrain = load("res://Terrain/trap.tres").duplicate()
+	trap.effects = [fx.call(&"regen", -0.1)] as Array[Effect]
+	var hidden := GroundLayer.look_for(trap)
+	ok(bad.is_empty() and &"sigil_plus" in ids.call(shrine) and ids.call(hidden).all(func(i: StringName) -> bool: return not String(i).begins_with("sigil")),
+		"sigils by effect sign: %s; the shrine shows its plus, a concealed trap none" % ("; ".join(bad) if bad else "all %d rows" % rows.size()))

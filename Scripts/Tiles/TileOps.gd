@@ -97,16 +97,27 @@ func words_for(verb: StringName, arg: int, _said: Array = []) -> PackedStringArr
 	match verb:
 		&"ground":
 			return TileWords.part_ids([&"ground"])
-		&"part":
-			return TileWords.part_ids([&"decal", &"sheen", &"liquid", &"prop", &"drawn"])
+		&"part":  # (not a power sigil: the dresser draws one from the tile's effects, so a picked one could lie; tiles.d/25-sigils.json)
+			var sigils := {}
+			for w: String in TileCompose.knobs().get("sigil_helpful", []) + TileCompose.knobs().get("sigil_harmful", []):
+				for pid: String in TileCompose.knobs().get("dress", {}).get(w, []):
+					sigils[pid] = true
+			return PackedStringArray(Array(TileWords.part_ids([&"decal", &"sheen", &"liquid", &"prop", &"drawn"])).filter(func(id: String) -> bool: return not sigils.has(id)))
 		&"unpart":
 			var out := PackedStringArray()
 			for p in (t.art.parts if t.art else []):
 				if p and p.kind != &"ground":
 					out.append(String(p.id))
 			return out
-		&"tint":
-			return PackedStringArray(TileWords.colours().keys())
+		&"tint":  # one chip a ramp, its first word (Grey, not Grey and Gray; the others still said)
+			var seen := {}
+			var out := PackedStringArray()
+			var cs: Dictionary = TileWords.colours()
+			for w: String in cs:
+				if not seen.has(cs[w]):
+					seen[cs[w]] = true
+					out.append(w)
+			return out
 		&"glow":
 			return PackedStringArray(range(GLOW_MAX + 1).map(func(i: int) -> String: return str(i)))
 		&"edge":
