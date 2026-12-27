@@ -70,10 +70,12 @@ func test_style_wired() -> void:
 	ok(FolkCompose.tweak_of(FolkCompose.plain_set(UvFolk.weapon_set(field))) == "onehand"
 			and FolkCompose.tweak_of(FolkCompose.plain_set(UvFolk.weapon_set(_fig("j-cleric-sun-ai")))) == "staff",
 			"the mace casts with the one-handed tweak, the staff with the staff's")
-	# the near hand lifts the symbol in a blessing (onehand tweak), its pose as the frame writes it
+	# the near hand holds the symbol out in a blessing (onehand tweak), before the chest and clear of the head (review-8: raised over
+	# the head, the hand and symbol were drawn on the hair), its pose as the frame writes it
 	var A := UvFolk.armed(UvFolk.anims("cleric"), UvFolk.weapon_set(field))
 	var p := FolkGrip.gripped(field, UvFolk.full("cleric", A["cleric_bless"]["frames"][3]))
-	ok(int(p["al"][0]) > 150 and int(p["ar"][0]) < 30, "the field cleric raises the symbol and keeps the mace down (al %s, ar %s)" % [p["al"], p["ar"]])
+	ok(int(p["al"][0]) >= 45 and int(p["al"][0]) <= 80 and int(p["ar"][0]) < 30,
+			"the field cleric holds the symbol out and keeps the mace down (al %s, ar %s)" % [p["al"], p["ar"]])
 
 
 # Every new animation of the three figures as the game draws it (UvFolk.compose's path) against the strip Util/folk.py composed.
