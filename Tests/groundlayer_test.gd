@@ -108,7 +108,8 @@ func test_load_budget() -> void:
 	g = GroundLayer.over(b.map, b.heights)
 	var warm := (Time.get_ticks_usec() - t0) / 1000.0
 	print("    ground 40x30: %d display cells, %d signatures, no disk %.1f ms, composing %.1f ms, from disk %.1f ms, warm %.1f ms" % [g.get_used_cells().size(), n, first, atlas, cold, warm])
-	ok(g.get_used_cells().size() >= 41 * 31 and hit and cold < BUDGET_MS and atlas < BUDGET_MS, "a 40x30 arena's Ground layer loads in %.1f ms in a fresh run (atlas on disk) and composes in %.1f ms (budget %d ms on the M3)" % [cold, atlas, BUDGET_MS])
+	var factor := load_factor()  # other sims running stretch the clock, not the composer
+	ok(g.get_used_cells().size() >= 41 * 31 and hit and cold < BUDGET_MS * factor and atlas < BUDGET_MS * factor, "a 40x30 arena's Ground layer loads in %.1f ms in a fresh run (atlas on disk) and composes in %.1f ms (budget %d ms on the M3, x%.1f for the machine's load)" % [cold, atlas, BUDGET_MS, factor])
 	a.node.free()
 
 

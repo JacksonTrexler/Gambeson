@@ -11,6 +11,7 @@
 script = ExtResource("TileLook")
 parts = Array[ExtResource("TilePart")]([ExtResource("flagstone")])
 edge = ExtResource("edge_hard")
+ramps = Dictionary[StringName, StringName]({&"ground": &"stone.light"})
 priority = 5
 variation = 16
 

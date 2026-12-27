@@ -18,20 +18,21 @@ Worldforge makes ground: a kind of tile, the set pieces that lay it, and whole m
 - **Called by** are the tags that ask for it, and **Count** is how many copies, least and most. A tag no rule reads lays nothing.
 - **Ground** is the palette: the game's tiles and yours, and the first square clears. **Size** is the tiles across and down.
 - The painter draws the ground as a battle does: tiles blend into each other through their edges (stone melts into grass, water laps its bank), with a faint grid to edit by. It updates as you drag.
-- Tools: **Ground** lays the tile picked; **Stamp** lays another set piece (a piece of pieces) where you click. Shapes: **Brush**, **Line** and **Rect** (press at one end, release at the other), **Fill** (the patch of the same ground under the cursor), and a brush of **1**, **2** or **3** tiles wide.
-- Paint with the mouse (press and drag), or move the cursor with the arrow keys or the d-pad and press **Enter** or **A**. A stroke is one event titled by the piece, with the ground and the size: "Temple": "Stone", "Large" (a shape adds its word: "Line", "Rect", "Brush 2").
-- **Words** takes the same strokes in words: `paint stone 0,0-4,0`, `rect stone 0,1 4,3`, `stamp shrine 3,3`, `size 6 4`, `tags shrine` (`god piece words` lists them). A word it doesn't know is refused, with the nearest it does.
+- Tools: **Ground** lays the tile picked; **Stamp** lays another set piece (a piece of pieces) where you click. Shapes: **Brush**, **Line**, **Rect** and **Outline** (a Rect's border only; press at one end, release at the other), **Fill** (the patch of the same ground under the cursor), and a brush of **1** to **5** tiles wide (the border's thickness on an Outline). The tiles a stroke will lay show as a ghost until it is released; nothing is changed before.
+- Paint with the mouse (press and drag), or move the cursor with the arrow keys or the d-pad and press **Enter** or **A**. A stroke is one event titled by the piece, with the ground and the size: "Temple": "Stone", "Large" (a shape adds its word: "Line", "Rect", "Outline", "Brush 2").
+- **Words** takes the same strokes in words: `paint stone 0,0-4,0`, `rect stone 0,1 4,3`, `rect stone 0,1 4,3 outline brush 2`, `stamp shrine 3,3`, `size 6 4`, `tags shrine` (`god piece words` lists them). A word it doesn't know is refused, with the nearest it does.
 - **Scatter** sows a second ground over a share of the piece's tiles. The preview shows the piece as it lays, over grass.
 - **Try it** lays it in an arena and plays there.
 
 ## Map
 - **Start from** any arena, or blank. **Map** is its size, seed and flood level (water fills every tile lower than the level); **Sides** are who fights; **Pieces** are the tags whose set pieces get laid.
 - **Paint** puts your own ground over what the seed makes. Pick a tool, then paint the map with the mouse (press and drag), or move the cursor with the arrow keys or the d-pad and press **Enter** or **A**. **Fill** gives every tile the brush.
-- **Ground** lays a tile from the palette; the first square clears. **Height** lays a height (0 up); **x** gives the tile back to the seed's own hills. **Anchor** puts the side picked (1, 2 ...) down where it stands; **Ring** sends every side back to its place round the middle. **Stamp** lays a set piece (its ground and heights) where you click.
-- **Brush**, **Line**, **Rect** and **Fill** shape a Ground or Height stroke, and **1**, **2**, **3** is the brush's width.
+- **Ground** lays a tile from the palette; the first square clears. **Height** lays a height (0 up); **x** gives the tile back to the seed's own hills. **Anchor** drags the side picked (1, 2 ...) to where it stands (press, drag, release; a ghost marks the spot); **Ring** sends every side back to its place round the middle. **Stamp** lays a set piece (its ground and heights) where you click.
+- **Brush**, **Line**, **Rect**, **Outline** and **Fill** shape a Ground or Height stroke, and **1** to **5** is the brush's width. A stroke shows as a ghost over the ground until it is released, then is one event: one undo takes it back.
 - The painter is the map's ground as a battle draws it (tiles blended through their edges, a faint grid to edit by). Heights show as a soft wash (darker is lower), water as blue, each side's anchor as a square in its colour, and on the Height tool the painted heights as digits. Painted heights are exact: they ignore the dry ground a side usually stands on, and the flood runs over them.
 - A stroke is one event titled by the map, with the brush: "Moat": "Stone". An anchor is "Anchor": a faction. Pieces your tags call for still lay over painted ground.
-- **Words** takes the same in words: `paint stone 3,4-8,4`, `line stone 2,10 9,14`, `height 3 14,10 brush 2`, `stamp shrine 10,2`, `anchor nemes 20,6`, `size 40 30` (`god map words` lists them).
+- **Words** takes the same in words: `paint stone 3,4-8,4`, `line stone 2,10 9,14 brush 2`, `rect stone 1,1 6,4 outline`, `paint stone 10,10 brush 5`, `height 3 14,10 brush 4`, `stamp shrine 10,2`, `anchor nemes 20,6`, `size 40 30` (`god map words` lists them).
+- A side whose start stands in water gets a warning mark on **Sides** (side in water): a painted height below the flood puts it there, and the map still plays.
 - **Try it** plays the map. **Save** keeps it as your own arena (the Arena screen lists it); **Add to game** writes `Arenas/<id>.tres` in a run from the source.
 
 ## Words from the command line

@@ -2,67 +2,73 @@ class_name WorldStroke
 extends RefCounted
 
 # A painter gesture on the Set piece and Map tabs (RowsView's pressed, dragged, released) as the WorldOps line it says, so a click is a verb like any
-# other (docs/plans/tileparts.md 2.2: the UI is a skin). While the gesture runs it is shown through the same verb with no history (WorldOps on no
-# log); released, the ground goes back to how it began and the verb is said once into the history: one event, one undo step, one recipe line.
-# `shape`: brush (every tile dragged over), line, rect (the press and the last tile are its ends) or fill (the patch round the press); `size` the brush.
+# other (docs/plans/tileparts.md 2.2: the UI is a skin). While the gesture runs the thing is untouched: the tiles the verb would lay are a ghost on the
+# painter (WorldOps.ghost); released, the verb is said once into the history: one event, one undo step, one recipe line.
+# `shape`: brush (every tile dragged over), line, rect or outline (the press and the last tile are its ends) or fill (the patch round the press); `size`
+# the brush, 1 to WorldOps.BRUSH_MAX. The anchor tool drags a side's start (press, drag, release) the same way.
 
-const SHAPES: Array[Array] = [[&"brush", "Brush"], [&"line", "Line"], [&"rect", "Rect"], [&"fill", "Fill"]]
+const SHAPES: Array[Array] = [[&"brush", "Brush"], [&"line", "Line"], [&"rect", "Rect"], [&"outline", "Outline"], [&"fill", "Fill"]]
 
 var shape := &"brush"
 var size := 1
 var cells: Array[Vector2i] = []
 var active := false
-var _before: Variant  # the ground as the gesture began
 var _tool := &"ground"
 var _value := ""
 
 
-# A gesture from `at`: `tool` ground or height, `value` the word it lays (a ground's id, clear, a height, noise).
-func begin(item: Object, tool: StringName, value: String, at: Vector2i) -> void:
-	var o := WorldOps.new(item)
-	_before = ForgeLog.copy(o.ground())
+# A gesture from `at`: `tool` ground, height or anchor, `value` the word it lays (a ground's id, clear, a height, noise; an anchor's side number).
+func begin(item: Object, tool: StringName, value: String, at: Vector2i, painter: RowsView = null, look: Terrain = null) -> void:
 	_tool = tool
 	_value = value
 	cells.assign([at])
 	active = true
-	show_on(item)
+	show_on(item, painter, look)
 
 
-# The gesture reaches `at` (a brush adds it; a line or a box moves its far end there).
-func reach(item: Object, at: Vector2i) -> void:
+# The gesture reaches `at` (a brush adds it; a line, a box or an anchor moves its far end there).
+func reach(item: Object, at: Vector2i, painter: RowsView = null, look: Terrain = null) -> void:
 	if not active:
 		return
-	if shape == &"brush" or _tool == &"height" and shape == &"fill":
+	if _tool != &"anchor" and (shape == &"brush" or _tool == &"height" and shape == &"fill"):
 		if at not in cells:
 			cells.append(at)
 	else:
 		cells.assign([cells[0], at])
-	show_on(item)
+	show_on(item, painter, look)
 
 
 # The line it says now: [verb, words], or [] when it has no tiles.
 func said() -> Array:
-	return WorldOps.stroke(_tool, _value, shape, cells, size)
+	return WorldOps.stroke(_tool, _value, &"brush" if _tool == &"anchor" else shape, cells, size)
 
 
-# The gesture shown on the thing: the ground as it began, then the verb with no history.
-func show_on(item: Object) -> void:
+# The tiles the gesture would lay now (nothing on the thing changes until it is released).
+func ghost(item: Object) -> Array[Vector2i]:
 	var s := said()
-	var o := WorldOps.new(item)
-	ForgeLog.write(item, o.ground_path(), _before)
-	if not s.is_empty():
-		o.run(s[0], s[1])
+	if not active or s.is_empty():
+		return []
+	return WorldOps.new(item).ghost(s[0], s[1])
 
 
-# Done: the ground as it began, then the verb said once into `log` (Ops.run's result; {} when there was no gesture).
-func finish(item: Object, log: ForgeLog) -> Dictionary:
+# The gesture shown on the painter as a ghost over the ground (`look` the ground it lays, none: a wash); cleared when there is none under way.
+func show_on(item: Object, painter: RowsView, look: Terrain = null) -> void:
+	if painter == null:
+		return
+	painter.ghost = ghost(item)
+	painter.ghost_look = look if _tool == &"ground" else null
+	painter.ghost_text = ("x" if _value == WorldOps.NOISE else _value) if _tool == &"height" else ""
+	painter.queue_redraw()
+
+
+# Done: the verb said once into `log` (Ops.run's result; {} when there was no gesture).
+func finish(item: Object, log: ForgeLog, painter: RowsView = null) -> Dictionary:
 	if not active:
 		return {}
-	active = false
 	var s := said()
-	var o := WorldOps.new(item, log)
-	ForgeLog.write(item, o.ground_path(), _before)
-	return o.run(s[0], s[1]) if not s.is_empty() else {}
+	active = false
+	show_on(item, painter)  # (the ghost goes)
+	return WorldOps.new(item, log).run(s[0], s[1]) if not s.is_empty() else {}
 
 
 # The painter's shape and brush chips (shared by the two tabs): a row under the palette.

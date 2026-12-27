@@ -121,6 +121,12 @@ func test_variants_and_dresser_parity() -> void:
 		var d := TileCompose.dress(grass, [StringName(tags[j])])
 		for f in TileCompose.frames(d):
 			px += _differ(ds.get_region(Rect2i(f * T, j * T, T, T)), TileCompose.full(d, Vector2i(1, 2), 1, f))
+	# wt7-tileparts: a cell's variant is the same on every machine: the 32-bit hash tileforge.h32 gives (literals from it), negative cells too.
+	var cells := [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(5, 3), Vector2i(-2, 7), Vector2i(13, -4), Vector2i(40, 29), Vector2i(7, 7)]
+	var want := [132323229, 4158941632, 3590222473, 3493191544, 4172946082, 3594779686, 2490556207, 2379718260]
+	var got := cells.map(func(d: Vector2i) -> int: return TileCompose.h3(0x51ED, d.x, d.y))
+	var picks := cells.all(func(d: Vector2i) -> bool: return GroundLayer.mask_variant(d) == TileCompose.h3(LookTuning.current().ground_seed + 0x51ED, d.x, d.y) % V)
+	ok(got == want and picks, "a cell's mask variant hash is tileforge's, platform-stable (%s)" % [got])
 	ok(V > 1 and n == 0 and border == 0 and px == 0, "mask variants (%d) and the dresser (%d tags) draw as tileforge.py does (%d mask px, %d dressed px differ); variants keep the border (%d px off)" % [V, tags.size(), n, px, border])
 
 
@@ -174,6 +180,43 @@ func test_glow_matches_tileforge_and_reads_at_one_x() -> void:
 	ok(lift / (T * T) >= 12 and changed >= 200, "glow 1 reads at 1x: the tile is %d lighter on average and %d px a visible step lighter" % [lift / (T * T), changed])
 
 
+# wt7-tileparts: the art parts and their sliders draw as tileforge.py does (ref/parts.png, tileforge.PROBE): a decal's one-off at a spot,
+# scaled and shifted; alpha; a drawn part's strokes with a wide pen; a scattered prop; a sprite (a decal's, a prop's) in its ramp by luma; a
+# ground shifted darker. Columns: the full tile, the four corners its own (props), the icon. The shipped pond and flowing water ride the parity test.
+const PROBE := [
+	["pebbles", {density = 0, offset = Vector2i(3, -4), size = 2, shift = 1}],
+	["cracks", {alpha = 0.5, size = 3}],
+	["foam", {density = 0, size = 2, shift = -1, offset = Vector2i(1, 1)}],
+	["lilypads", {density = 3, size = 2, alpha = 0.6}],
+	["riverstones", {density = 0, shift = -1}],
+	["lilypads", {sprite = "res://Assets/tiles/sprites/riverstone.png", pattern = &"", density = 0, size = 3}],
+	["loam", {shift = -1}],
+]
+
+
+func test_part_tunes_match_tileforge() -> void:
+	var T := TileCompose.TILE
+	var ref := _png(REF % "parts")
+	ok(ref != null and ref.get_height() == PROBE.size() * T, "the parts reference sheet is there")
+	var n := 0
+	var lines: Array[String] = []
+	for j in PROBE.size():
+		var p: TilePart = ForgeLog.deep(load("res://Assets/tiles/parts/%s.tres" % PROBE[j][0]))
+		for f: String in PROBE[j][1]:
+			var v: Variant = PROBE[j][1][f]
+			p.set(f, load(v) if f == "sprite" else v)
+		var lk := TileLook.new()
+		if p.kind != &"ground":
+			lk.parts.append(load("res://Assets/tiles/parts/loam.tres"))
+		lk.parts.append(p)
+		var d := _differ(ref.get_region(Rect2i(0, j * T, T, T)), TileCompose.full(lk, Vector2i(1, 2), 1))
+		d += _differ(ref.get_region(Rect2i(T, j * T, T, T)), TileCompose.compose([lk, lk, lk, lk], Vector2i(1, 2), 1))
+		d += _differ(ref.get_region(Rect2i(2 * T, j * T, T, T)), TileCompose.icon_image(lk))
+		n += d
+		lines.append("%s %s: %d" % [PROBE[j][0], PROBE[j][1].keys(), d])
+	ok(n == 0, "the part sliders draw as tileforge.py does on every kind (%s)" % ", ".join(lines))
+
+
 # wt5-powerlook: a powered tile's sigil comes from its effects' sign (Effect.helps()) through tiles.d/25-sigils.json, not a
 # per-tile list: helpful, harmful, both (one each), or none (no effect, or a quiet one the ground already shows); the shown
 # look carries the sigil part; a concealed tile shows its cover's, so no tell.
@@ -211,3 +254,20 @@ func test_power_sigils_by_effect_sign() -> void:
 	var hidden := GroundLayer.look_for(trap)
 	ok(bad.is_empty() and &"sigil_plus" in ids.call(shrine) and ids.call(hidden).all(func(i: StringName) -> bool: return not String(i).begins_with("sigil")),
 		"sigils by effect sign: %s; the shrine shows its plus, a concealed trap none" % ("; ".join(bad) if bad else "all %d rows" % rows.size()))
+
+
+# The Ground page of Help (TileHelp): a legend of every sigil, shape and side from the table, and a line a tile with effects that
+# names its effect and the shape of its mark (Util/help.py check keeps docs/help/generated/ground.md to it).
+func test_help_lists_sigils_and_powered_tiles() -> void:
+	var all := TileHelp.entries()
+	var text := " ".join(all.map(func(e: Array) -> String: return "%s %s" % [e[0], e[2]]))
+	var k := TileCompose.knobs()
+	var missing: Array = []
+	for w: String in k.sigil_helpful + k.sigil_harmful:
+		if "%s = %s" % [k.sigil_shape[w], w] not in text:
+			missing.append(w)
+	var shrine := all.filter(func(e: Array) -> bool: return e[0] == "Shrine")
+	var stew := all.filter(func(e: Array) -> bool: return e[0] == "Magic Stew")
+	ok(missing.is_empty() and "Bottom-right, cream" in text and "Bottom-left, red" in text, "the legend gives every sigil's shape and word, helpful bottom-right cream, harmful bottom-left red (missing %s)" % [missing])
+	ok(shrine.size() == 1 and "Heal" in shrine[0][2] and "mark: plus" in shrine[0][2] and "mark: plus, X" in stew[0][2] and all.any(func(e: Array) -> bool: return e[0] == "Foliage" and "mark" not in e[2]),
+		"a tile's line names its effect and its marks, none for the quiet: %s" % [shrine])
