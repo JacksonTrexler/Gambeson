@@ -198,6 +198,33 @@ func look_of(c: Vector2i) -> TileLook:
 	return TileCompose.dress(t.art, view_tags(c, t))
 
 
+# The art a terrain shows with no map under it (a painter's cell: wt3-painter-preview): look_of's rule for a cell with no layers.
+static func look_for(t: Terrain) -> TileLook:
+	if t == null:
+		return null
+	if t.looks_like != &"" and t.concealment > 0:
+		t = named(t.looks_like, t)
+	return TileCompose.dress(t.art, t.tags) if t.art else null
+
+
+# Display cell d's tile for corner looks (TL TR BL BR) with no map or scene: [atlas texture, its region in px] (the first frame). The shared atlas
+# composes it once and keeps it, so a painter and a battle draw the one tile for one signature (docs/plans/wt3-painter-preview.md).
+func tile_of(looks: Array, d: Vector2i) -> Array:
+	if _saved < 0 and disk:
+		load_cache()
+	_tileset()
+	var s := _sig(looks, d)
+	var at: Array = _slot(s[0], looks, s[1], s[2], s[4])
+	_upload()
+	var T := TileCompose.TILE
+	return [(_tiles.get_source(at[0]) as TileSetAtlasSource).texture, Rect2(Vector2(at[1]) * T, Vector2(T, T))]
+
+
+# The signature tile_of lays for these corner looks at d (`signature` reads a map's).
+func signature_of(looks: Array, d: Vector2i) -> String:
+	return _sig(looks, d)[0]
+
+
 # The tags a world cell's look is dressed by (TileCompose.dress): its terrain's, then each layer's laid on it (a soaking: wet), as
 # Battle.terrain()'s view composes them. Left out: an illusion's and a concealed layer's (they fool or hide from some, not all), and a
 # layer with art of its own (a Flood): it draws itself on Over, and its parts already carry its tags (Ripple is wet), the dresser's own
