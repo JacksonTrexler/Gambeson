@@ -48,6 +48,9 @@ var _speed := 1.0  # how fast walks run (HUD.speed(): the hurry key)
 var _dice := RandomNumberGenerator.new()  # spinning dice, kept off the global RNG
 var fog: Sprite2D  # the fog of war (fog_of_war()): a pixel a tile over the map's used rect, above this, below the units
 var _fog_img: Image
+var _weather_imgs: Array[Image] = []  # ...and the pixels they last showed
+var _weather_rect := Rect2i()
+var _weather_px: Array[Sprite2D] = []  # darkness (black) and haze (white) as cell pictures through the ground's masks, behind this (_weather_pictures)
 var memory: TileMapLayer  # the explored ground out of sight, frozen to the look last seen (fog_of_war()): a copy of the map's cells, over it
 var memory_ground: TileMapLayer  # ...and of the Ground layer's display cells (Battle.ground), clipped to the frozen cells (_memory_clip)
 var memory_over: TileMapLayer  # ...and of its Over layer's (a Flood as last seen), over memory_ground in the same clip
@@ -76,6 +79,8 @@ var _pref_in := 0.0
 
 
 func _process(delta: float) -> void:
+	if hud and hud.battle and hud.command:
+		_weather_pictures(hud.battle)
 	_tick_reticles(delta)
 	queue_redraw()  # selection pulses
 	if top:
@@ -391,12 +396,7 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 	_fog_key = key
 	var now := b.sight_cells(f)
 	if fog == null:
-		fog = Sprite2D.new()
-		fog.name = &"Fog"
-		fog.centered = false
-		fog.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		fog.scale = Vector2(TILE, TILE)
-		fog.material = FogMask.material(0)  # each cell's shade blended into its neighbours' by the ground's edge masks: no square edge (wt2b-art)
+		fog = FogMask.picture(&"Fog")  # each cell's shade blended into its neighbours' by the ground's edge masks: no square edge (wt2b-art)
 		get_parent().add_child(fog)
 		get_parent().move_child(fog, get_index() + 1)
 	fog.show()
@@ -463,12 +463,7 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 		b.ground.show_only(now)
 	if _memory_clip:
 		FogMask.lay(_memory_clip, rect, _frozen)
-	fog.position = b.map.position + Vector2(rect.position) * TILE
-	(fog.material as ShaderMaterial).set_shader_parameter(&"origin", rect.position)
-	if fog.texture is ImageTexture and Vector2i(fog.texture.get_size()) == _fog_img.get_size():
-		fog.texture.update(_fog_img)
-	else:
-		fog.texture = ImageTexture.create_from_image(_fog_img)
+	FogMask.show_picture(fog, b.map.position + Vector2(rect.position) * TILE, rect.position, _fog_img)
 
 
 # Freeze c to the look it has as it leaves sight: the map's cell copied onto memory (only the moves, not the map).
@@ -820,26 +815,69 @@ func _lattice(b: Battle, pulse: float) -> void:
 # as the lattice (_lattice()).
 # The two looks over ground in sight, apart from the fog of war's own (remembered ground is desaturated, never dimmed):
 # darkness (dark zones) darkens it; actual fog (Battle.fog_at(): area rank and fog zones) lays translucent white.
+# The darkness and the haze are two cell pictures through the ground's edge masks (_weather_pictures: a soft edge, never a square), drawn
+# behind this; with no fog of war, the haze of an area-wide fog is one wash over the whole used rect, here.
 func _weather(b: Battle) -> void:
+	if (b.fog_rank > 0 or &"fog" in b.conditions) and not (fog and fog.visible):
+		var r := b.map.get_used_rect()
+		var area := Rect2(_rect(r.position, 0).position, Vector2(r.size) * TILE)
+		draw_rect(area, Color(1, 1, 1, minf(LookTuning.current().haze_shade * b.fog_at(Vector2i(-99999, -99999)) * b.haze, minf(LookTuning.current().haze_max * b.haze, 1.0))))
+
+
+# The cells the weather washes in sight (zones of darkness and fog; with fog of war and an area-wide fog, all the ground in sight) as two pictures,
+# a pixel a cell (alpha: weather_shade), behind this: darkness black, haze white. Hidden when no cell has one.
+func _weather_pictures(b: Battle) -> void:
 	var cells: Dictionary[Vector2i, bool] = {}
 	for z: Battle.Zone in b.zones:
 		if z.kind == &"dark" or z.kind == &"fog":
 			for c: Vector2i in z.levels:
 				cells[c] = true
-	if b.fog_rank > 0 or &"fog" in b.conditions:
-		if fog and fog.visible:
-			for c: Vector2i in _fog_clear:
-				cells[c] = true
-		else:  # no fog of war: one wash over the whole used rect, not a loop over its cells
-			var r := b.map.get_used_rect()
-			var area := Rect2(_rect(r.position, 0).position, Vector2(r.size) * TILE)
-			draw_rect(area, Color(1, 1, 1, minf(LookTuning.current().haze_shade * b.fog_at(Vector2i(-99999, -99999)) * b.haze, minf(LookTuning.current().haze_max * b.haze, 1.0))))
+	if (b.fog_rank > 0 or &"fog" in b.conditions) and fog and fog.visible:
+		for c: Vector2i in _fog_clear:
+			cells[c] = true
+	if cells.is_empty():
+		for sp in _weather_px:
+			sp.hide()
+		return
+	var rect := b.map.get_used_rect()
+	var imgs: Array[Image] = []
+	for i in 2:
+		imgs.append(Image.create(maxi(rect.size.x, 1), maxi(rect.size.y, 1), false, Image.FORMAT_LA8))
+		imgs[i].fill(Color(0, 0, 0, 0))
+	var any := false
 	for c in cells:
-		if not _sighted(c):
+		var p := c - rect.position
+		if not _sighted(c) or p.x < 0 or p.y < 0 or p.x >= rect.size.x or p.y >= rect.size.y:
 			continue
 		var col := weather_shade(b, c)
 		if col.a > 0.0:
-			draw_rect(_rect(c, 0), col)
+			imgs[0 if col.r == 0.0 else 1].set_pixel(p.x, p.y, Color(0, 0, 0, col.a))
+			any = true
+	if _weather_px.is_empty():
+		if not any:
+			return
+		for i in 2:
+			_weather_px.append(FogMask.picture([&"Darkness", &"Haze"][i], [Color.BLACK, Color.WHITE][i]))
+			_weather_px[i].show_behind_parent = true
+			add_child(_weather_px[i])
+	_weather_imgs = imgs
+	_weather_rect = rect
+	for i in 2:
+		_weather_px[i].visible = any
+		if any:
+			FogMask.show_picture(_weather_px[i], b.map.position + Vector2(rect.position) * TILE, rect.position, imgs[i])
+
+
+# The wash a cell has as last drawn (the tests): weather_shade through the pictures, clear where none.
+func weather_at(c: Vector2i) -> Color:
+	var p := c - _weather_rect.position
+	if _weather_px.is_empty() or not _weather_px[0].visible or p.x < 0 or p.y < 0 or p.x >= _weather_rect.size.x or p.y >= _weather_rect.size.y:
+		return Color(0, 0, 0, 0)
+	for i in 2:
+		var a := _weather_imgs[i].get_pixel(p.x, p.y).a
+		if a > 0.0:
+			return Color(float(i), float(i), float(i), a)
+	return Color(0, 0, 0, 0)
 
 
 # The wash over c in sight: black at DARK_SHADE per level of a dark zone (darkness darkens), white at HAZE_SHADE per

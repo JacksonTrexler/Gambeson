@@ -17,3 +17,7 @@ Start: suite 19032 checks.
 - [T1] `TilePart.token()` carries `#<md5 of canvas hex, 8>` so an edited canvas is a new look in key/caches (python too). Test: token differs on a one-px edit.
 - Mutations: GD canvas shift dropped -> probe row 666 px differ; token ignoring canvas -> key check fails.
 - Undone: the Tile tab's Pixel canvas still edits `look`, not a part's `pixels` (no UI writes `pixels` yet).
+4. wt-zone-shading: done. Darkness and haze (`Overlay._weather_pictures`) are two cell pictures (LA8, a pixel a cell, alpha = `weather_shade`; black and white tint) shown through `FogMask.material(0)`, so a zone meets other ground with the ground's edge masks, no per-cell squares. Shared code: `FogMask.picture(name, tint)` + `FogMask.show_picture(sprite, at, first_cell, img)`; the fog of war sprite now uses them too (its setup was the copy). Crops: `S/tilepolish8/{before,after}_crop_{west,north}.png`, full `{before,after}-fit.png` (olentian_incursion, dark zone).
+- [T1] Pictures are `show_behind_parent` children of Overlay (as the wash was drawn there, under reach/marks/units, above the fog? no: under the fog sprite as before). Side effect: the wash now sits under `_heights`/`_layers` draws (leaves, glass) that used to be drawn before it. [T2][taste].
+- [T1] The no-fog-of-war whole-rect haze stays one `draw_rect` (a uniform wash has no edge).
+- Test: `sight_test.test_fog` (weather pictures hold each zone's shade, darkness black / fog white, out-of-sight clear, gone with the zone). Mutation: haze into the dark picture fails it.
