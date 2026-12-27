@@ -30,3 +30,4 @@
 - Mutation spot-checks (each failed, reverted): stroke touching 1 cell not 4; a corner dropped from the signature. (Dropping `dress` did not fail: the duel has no dressed tags.)
 - Perf (M3, non-headless, 40x30, shade fn + marks): first full draw 100 ms; warm redraw after one stroke 1.8-2.4 ms (compose of 4 cells inside it) vs 8 ms budget; the sync alone 0.6 ms.
 - ui_check `worldforge_map`, `worldforge_piece` at 8 sizes: before 2 errors / 393 warnings, after 2 errors / 405 (same errors; +12 tap-small/text-small = the new Words rows, as the Tile tab's). LOOKED at piece (wide, mac) and map (portrait, wide): ground reads as blended grass/stone/water, grid faint, no squares except the anchor marks.
+- Suite: start 18894 checks, 0 failed (1856 tests); final 18901 checks, 0 failed (1859 tests). tile.py/skill.py check ok; launch log only 11 resources in use. ui_check scratch: S/ui-before, S/ui-after.
