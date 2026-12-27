@@ -49,6 +49,15 @@ var _smear: Sprite2D
 var _ghost_sprites: Array[Sprite2D] = []
 static var _shared := {}  # figure text -> {pose key -> cut}: every unit of a look poses each drawing once
 const SHARED_MAX := 64
+static var _cut_total := 0  # cuts all looks keep (FolkLive.cuts_all_max)
+static var _use := 0  # a clock of drawings shown: each cut keeps when it last showed ("used"), the least recent go first
+# The frame's budget for cold work (FolkLive.cut_budget_ms): a new pose cut, an in-between solved. Past it a unit following its sprite
+# keeps what it shows (an in-between its key, if that's drawn) and tries again next frame, at most cut_wait_frames late.
+static var _b_frame := -1
+static var _b_spent := 0  # usec of cold work this frame
+static var _b_count := 0
+var _waited := 0  # frames this tree's wanted drawing has waited on the budget
+var _wait_frame := -1
 var playing := false
 var lit_material: Material  # lighting (folk_light.gd): the lit parts' material (FolkLightRig sets it), the glowing parts' (glow_material)
 var glow_material: Material
@@ -82,7 +91,7 @@ func build(f: Dictionary) -> void:
 	_sig = JSON.stringify(f, "", true)
 	if not _shared.has(_sig):
 		if _shared.size() >= SHARED_MAX:
-			_shared.clear()
+			_drop_all()
 		_shared[_sig] = {"ctx": UvFolk.prepare(f), "cuts": {}, "inbs": {}, "keyj": {}}
 	ctx = _shared[_sig]["ctx"]
 	_cuts = _shared[_sig]["cuts"]
@@ -107,7 +116,54 @@ func build(f: Dictionary) -> void:
 
 # Every shared drawing dropped (the rig changed: Bioforge.forget_rig).
 static func forget() -> void:
+	_drop_all()
+
+
+static func _drop_all() -> void:
 	_shared.clear()
+	_cut_total = 0
+
+
+# May a unit do cold work now (FolkLive.cut_budget_ms): the frame's first always, then while the frame's spent less than the budget, or
+# once its drawing has waited cut_wait_frames.
+static func _budget_ok(waited: int) -> bool:
+	var ms := float(FolkLive.of(&"cut_budget_ms"))
+	if ms <= 0.0:
+		return true
+	_b_tick()
+	return _b_count == 0 or _b_spent < int(ms * 1000.0) or waited >= int(FolkLive.of(&"cut_wait_frames"))
+
+
+static func _b_tick() -> void:
+	var f := Engine.get_process_frames()
+	if f != _b_frame:
+		_b_frame = f
+		_b_spent = 0
+		_b_count = 0
+
+
+static func _spent(t0: int) -> void:
+	_b_tick()
+	_b_spent += Time.get_ticks_usec() - t0
+	_b_count += 1
+
+
+# A look's cuts past FolkLive.cuts_max (or all looks' past cuts_all_max): the least recently shown half of them dropped.
+func _trim() -> void:
+	if _cuts.size() >= int(FolkLive.of(&"cuts_max")):
+		_cut_total -= _halve(_cuts)
+	if _cut_total >= int(FolkLive.of(&"cuts_all_max")):
+		for sg: String in _shared:
+			_cut_total -= _halve(_shared[sg]["cuts"])
+
+
+static func _halve(cuts: Dictionary) -> int:
+	var ks: Array = cuts.keys()
+	ks.sort_custom(func(a: String, b: String) -> bool: return int(cuts[a].get("used", 0)) < int(cuts[b].get("used", 0)))
+	var n := ks.size() / 2
+	for i in n:
+		cuts.erase(ks[i])
+	return n
 
 
 static func _depth(n: String) -> int:
@@ -124,6 +180,11 @@ func joint(n: String) -> Node2D:
 
 # Show one pose. sub: look, eyes, grip, gleam, weapon (as UvFolk.frame's sub-frame keys).
 func pose(p: Dictionary, sub := {}) -> void:
+	_put(_merged(p), sub, false)
+
+
+# The pose with what lies over every pose: the figure's own keys under it, the held keys and injuries over it.
+func _merged(p: Dictionary) -> Dictionary:
 	var own: Variant = fig.get("pose_keys")  # the figure's own face and stance keys under every pose (a gaunt knight's sunken eyes: lid, bags); an emote's win
 	if own is Dictionary and not (own as Dictionary).is_empty():
 		var q: Dictionary = (own as Dictionary).duplicate(true)
@@ -135,18 +196,30 @@ func pose(p: Dictionary, sub := {}) -> void:
 	if not injury.is_empty():
 		p = p.duplicate(true)
 		p.merge(injury, true)
+	return p
+
+
+# Show a merged pose, cut once a look. budget: a cold cut waits on the frame's budget; cached_only: only a pose cut already. False: not
+# shown, nothing changed.
+func _put(p: Dictionary, sub: Dictionary, budget: bool, cached_only := false) -> bool:
 	var key := JSON.stringify([p, sub], "", true)
 	if not _cuts.has(key):
-		if _cuts.size() >= 4096:
-			_cuts.clear()
+		if cached_only or (budget and not _budget_ok(_waited)):
+			return false
+		var t0 := Time.get_ticks_usec()
+		_trim()
 		var c := FolkTreePose.cut(fig, ctx, p, sub)
 		for L: Dictionary in c["layers"]:
 			_texture(L)
 		_cuts[key] = c
+		_cut_total += 1
+		_spent(t0)
 	var prev := current
 	current = _cuts[key]
+	_use += 1
+	current["used"] = _use
 	if is_same(prev, current) and _shown_isolated == isolated:
-		return  # the same drawing (an in-between that hasn't reached the next whole pixel): nothing on show changes
+		return true  # the same drawing (an in-between that hasn't reached the next whole pixel): nothing on show changes
 	_show()
 	var fp := FolkCombat.fast(fast_parts, sub)  # a flourish's spin smears the main item, tagged or not (docs/folk/combat.md)
 	if not (fp.is_empty() and ghost_parts.is_empty()) and not is_same(prev, current):
@@ -154,6 +227,7 @@ func pose(p: Dictionary, sub := {}) -> void:
 	elif fp.is_empty() and _smear:
 		smear_px = {}
 		_smear.visible = false
+	return true
 
 
 # The runtime motion tags on the new drawing (docs/folk/runtime.md): fast_motion's smear on the parts that moved fast since the last one
@@ -416,16 +490,25 @@ func sync_host() -> void:
 		step = 0
 	var key := "%s|%d|%d/%d|%s|%s|%s|%s" % [an, i, step, steps, host.flip_h, host.offset, host.centered, fx.hash()]
 	if key != _host_key:
-		_host_key = key
 		var sub: Dictionary = fr[i]
-		var p := _key_pose(sub)
+		var kp := _key_pose(sub)
+		var p: Variant = kp
 		if step > 0:
 			var q := _key_pose(fr[j])
-			if q != p:
-				p = _inbetween(fr[i], fr[j], p, q, step, steps)
-		pose(UvFolk.pose_plus(p, fx) if not fx.is_empty() else p, sub)
-		if step == 0 and fx.is_empty():
-			_fill_clock(i)
+			if q != kp:
+				p = _inbetween(fr[i], fr[j], kp, q, step, steps, true)
+		var shown := p != null and _put(_merged(UvFolk.pose_plus(p, fx) if not fx.is_empty() else p), sub, true)
+		if shown:
+			_host_key = key
+			_waited = 0
+			if step == 0 and fx.is_empty():
+				_fill_clock(i)
+		else:  # past the frame's budget: an in-between shows its key while it waits (if drawn), else what's on show stays
+			if Engine.get_process_frames() != _wait_frame:
+				_wait_frame = Engine.get_process_frames()
+				_waited += 1
+			if step > 0 and FolkLive.of(&"inbetweens_wait"):
+				_put(_merged(UvFolk.pose_plus(kp, fx) if not fx.is_empty() else kp), sub, true, true)
 		var cell := int(UvFolk.R()["cell"])
 		var fw := cell + 2 * host_pad
 		var left := (-fw / 2.0 if host.centered else 0.0) + host.offset.x
@@ -436,12 +519,17 @@ func sync_host() -> void:
 
 
 # FolkTreePose.inbetween of two key poses, once a look (the joints' whole-pixel solve is the costly part of a frame that's drawn already).
-func _inbetween(si: Dictionary, sj: Dictionary, p: Dictionary, q: Dictionary, step: int, steps: int) -> Dictionary:
+# budget: a cold solve waits on the frame's budget (null: not now).
+func _inbetween(si: Dictionary, sj: Dictionary, p: Dictionary, q: Dictionary, step: int, steps: int, budget := false) -> Variant:
 	var k := JSON.stringify([si, sj, step, steps], "", true)
 	if not _inbs.has(k):
-		if _inbs.size() >= 4096:
+		if budget and not _budget_ok(_waited):
+			return null
+		var t0 := Time.get_ticks_usec()
+		if _inbs.size() >= int(FolkLive.of(&"inbs_max")):
 			_inbs.clear()
 		_inbs[k] = FolkTreePose.inbetween(fig, p, q, float(step) / float(steps), _keyj)
+		_spent(t0)
 	return _inbs[k]
 
 
@@ -491,6 +579,11 @@ func _texture(L: Dictionary) -> void:
 	var px: Dictionary = L["px"]
 	if px.is_empty():
 		return
+	var made: Variant = L.get("tex_of")  # a dressed bone's pixels another cut drew already (FolkTreePose.cut): its texture too
+	if made is Dictionary and (made as Dictionary).has("tex"):
+		L["tex"] = made["tex"]
+		L["at"] = made["at"]
+		return
 	var lo := Vector2i(1 << 20, 1 << 20)
 	var hi := -lo
 	for k: Vector2i in px:
@@ -501,6 +594,9 @@ func _texture(L: Dictionary) -> void:
 		img.set_pixelv(k - lo, px[k])
 	L["tex"] = ImageTexture.create_from_image(img)
 	L["at"] = lo
+	if made is Dictionary:
+		made["tex"] = L["tex"]
+		made["at"] = lo
 
 
 func _show() -> void:

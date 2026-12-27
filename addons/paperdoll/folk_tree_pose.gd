@@ -257,8 +257,11 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		var node: String = BONE[ch][1]
 		if (bone[5] & UvFolk.SKIRT) != 0:
 			nm = "skirt"
-		var sk := var_to_str([bone, turn_i, skt])
+		var sid := [bone, turn_i, skt]
+		var sk := sid.hash()
 		var dressed: Variant = skins.get(sk)
+		if dressed != null and dressed[6] != sid:
+			dressed = null  # (another bone's hash: drawn anew, kept in its place)
 		if dressed == null:
 			var texels := skin_bone(bone, Bd, turn_i, skv, skt)
 			var bown := {}
@@ -275,11 +278,11 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 						collar[k] = px[k]
 			if skins.size() >= int(FolkLive.of(&"skins_max")):
 				skins.clear()
-			dressed = [px, bown, rk, collar]
+			dressed = [px, bown, rk, collar, {}, {}, sid]  # then the tree's texture of each, made once (FolkTree._texture: tex_of); the bone
 			skins[sk] = dressed
-		layers.append(_layer(nm, node, dressed[0], dressed[2], {"trunk": ch == "t" or ch == "b" or ch == "s", "gloves": (bone[5] & 15) == UvFigure.GLOVES, "own": dressed[1]}))
+		layers.append(_layer(nm, node, dressed[0], dressed[2], {"trunk": ch == "t" or ch == "b" or ch == "s", "gloves": (bone[5] & 15) == UvFigure.GLOVES, "own": dressed[1], "tex_of": dressed[4]}))
 		if ch == "t":  # the torso sandwich: its collar (top texel row) goes over the neck
-			layers.append(_layer("torso_front", "torso", dressed[3], dressed[2], {"trunk": true, "own": dressed[1]}))
+			layers.append(_layer("torso_front", "torso", dressed[3], dressed[2], {"trunk": true, "own": dressed[1], "tex_of": dressed[5]}))
 	_attach(fig, ctx, joints, layers)  # small parts riding a joint (a wing at each heel of winged boots)
 	# move the collar over the neck: it was put right after the torso's back
 	for i in layers.size():
