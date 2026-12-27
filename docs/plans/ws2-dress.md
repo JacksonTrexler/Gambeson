@@ -53,4 +53,5 @@ garment: hat robe
 ## Done / next
 - Baseline 18646 checks, 0 failed (1827 tests) (after `--import`).
 - Targeted `soul forge look stage ops`: 588 checks, 0 failed (85 tests). unit.py check ok, skill.py check ok (known_tags refreshed), launch log clean.
+- Final full suite: 18666 checks, 0 failed (1828 tests) (a first run had 1 fail, ideas_test.test_ideas_budget's timing slice under 4 parallel godot runs; passes alone and on rerun).
 - Undone: `hold` with FolkItems untested here (PR 18 unmerged); A2 setter swap (A2 absent); dresser thumbnails cost ~15-40 ms a slot cached on M3 (first draw ~100 ms); `god soul words garb` lists only the first argument (later ones hang on it).
