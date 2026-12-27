@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="Terrain" format=3]
+[ext_resource type="Texture2D" path="res://Tiles/warding_star.png" id="look_1"]
+
+[ext_resource type="Script" path="res://Scripts/Effect.gd" id="1_hsydp"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="2_ghn2e"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/starfloor.tres" id="3_c2avf"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/gleam.tres" id="4_kgfw2"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/stardrift.tres" id="5_7flhj"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="6_pydd7"]
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="7_xg2g2"]
+[ext_resource type="Script" path="res://Scripts/Terrain.gd" id="8_lmu13"]
+
+[sub_resource type="Resource" id="Resource_fby7g"]
+script = ExtResource("2_ghn2e")
+id = &"glow2"
+name = "Glow ??"
+kind = &"glow"
+tags = Array[StringName]([&"light"])
+noise_seed = 67
+glow_level = 2
+
+[sub_resource type="Resource" id="Resource_drujy"]
+script = ExtResource("6_pydd7")
+parts = Array[ExtResource("2_ghn2e")]([ExtResource("3_c2avf"), SubResource("Resource_fby7g"), ExtResource("4_kgfw2"), ExtResource("5_7flhj")])
+ramps = Dictionary[StringName, StringName]({
+&"ground": &"star.pane"
+})
+
+[sub_resource type="Resource" id="Resource_ghcqp"]
+script = ExtResource("1_hsydp")
+stat = "defense"
+per_rank = true
+name = "Off Balance"
+
+[resource]
+look = ExtResource("look_1")
+script = ExtResource("8_lmu13")
+name = "Warding Star ??"
+art = SubResource("Resource_drujy")
+tags = Array[StringName]([&"light"])
+at_end = Array[ExtResource("1_hsydp")]([SubResource("Resource_ghcqp")])
+metadata/gid = "e044be2c5e0e03927fb9c6e18ba0b75c"

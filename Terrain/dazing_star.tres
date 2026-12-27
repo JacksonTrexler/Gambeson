@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="Terrain" format=3]
+[ext_resource type="Texture2D" path="res://Tiles/dazing_star.png" id="look_1"]
+
+[ext_resource type="Script" path="res://Scripts/Effect.gd" id="1_wggoe"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="2_jdi1h"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/starfloor.tres" id="3_u7usw"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/glow.tres" id="4_h8il4"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/stardrift.tres" id="5_mos5o"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/simmer.tres" id="6_s0dvo"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="7_c35p4"]
+[ext_resource type="Resource" path="res://Effects/dazed.tres" id="8_mnq81"]
+[ext_resource type="Script" path="res://Scripts/Terrain.gd" id="9_165p1"]
+
+[sub_resource type="Resource" id="Resource_js8u6"]
+script = ExtResource("7_c35p4")
+parts = Array[ExtResource("2_jdi1h")]([ExtResource("3_u7usw"), ExtResource("4_h8il4"), ExtResource("5_mos5o"), ExtResource("6_s0dvo")])
+ramps = Dictionary[StringName, StringName]({
+&"ground": &"star.way"
+})
+
+[resource]
+look = ExtResource("look_1")
+script = ExtResource("9_165p1")
+name = "Dazing Star ??"
+art = SubResource("Resource_js8u6")
+tags = Array[StringName]([&"light"])
+at_end = Array[ExtResource("1_wggoe")]([ExtResource("8_mnq81")])
+metadata/gid = "018d66bfb840ffed6c51c961a1a3fa87"

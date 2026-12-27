@@ -1,0 +1,1341 @@
+{
+	"events": [
+		{
+			"a": "Warding Star ??",
+			"k": "name",
+			"p": "name",
+			"say": "name Warding Star ??",
+			"t": "Name",
+			"v": [
+				"Warding Star ??"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": null,
+					"parts": {
+						"arr": [
+							{
+								"gid": "001753abad34386b212b6d36f669f53e",
+								"res": "res://Assets/tiles/parts/starfloor.tres"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 0,
+					"ramps": {
+						"dict": [],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"g": [
+				[
+					"art",
+					{
+						"obj": "Resource",
+						"props": {
+							"alpha": {
+								"f": 1.0
+							},
+							"edge": null,
+							"parts": {
+								"arr": [
+									{
+										"gid": "001753abad34386b212b6d36f669f53e",
+										"res": "res://Assets/tiles/parts/starfloor.tres"
+									}
+								],
+								"of": [
+									24,
+									"Resource",
+									"res://Scripts/Tiles/TilePart.gd"
+								]
+							},
+							"priority": 0,
+							"ramps": {
+								"dict": [],
+								"types": [
+									[
+										21,
+										"",
+										""
+									],
+									[
+										21,
+										"",
+										""
+									]
+								]
+							},
+							"variation": 16
+						},
+						"script": "res://Scripts/Tiles/TileLook.gd"
+					}
+				]
+			],
+			"k": "ground",
+			"p": "art",
+			"say": "ground starfloor",
+			"t": "Ground",
+			"v": [
+				"Starfloor ??"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": null,
+					"parts": {
+						"arr": [
+							{
+								"gid": "001753abad34386b212b6d36f669f53e",
+								"res": "res://Assets/tiles/parts/starfloor.tres"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 0,
+					"ramps": {
+						"dict": [
+							[
+								{
+									"sn": "ground"
+								},
+								{
+									"sn": "star.pane"
+								}
+							]
+						],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"g": [
+				[
+					"art",
+					{
+						"obj": "Resource",
+						"props": {
+							"alpha": {
+								"f": 1.0
+							},
+							"edge": null,
+							"parts": {
+								"arr": [
+									{
+										"gid": "001753abad34386b212b6d36f669f53e",
+										"res": "res://Assets/tiles/parts/starfloor.tres"
+									}
+								],
+								"of": [
+									24,
+									"Resource",
+									"res://Scripts/Tiles/TilePart.gd"
+								]
+							},
+							"priority": 0,
+							"ramps": {
+								"dict": [
+									[
+										{
+											"sn": "ground"
+										},
+										{
+											"sn": "star.pane"
+										}
+									]
+								],
+								"types": [
+									[
+										21,
+										"",
+										""
+									],
+									[
+										21,
+										"",
+										""
+									]
+								]
+							},
+							"variation": 16
+						},
+						"script": "res://Scripts/Tiles/TileLook.gd"
+					}
+				]
+			],
+			"k": "tint",
+			"p": "art",
+			"say": "tint star.pane",
+			"t": "Tint",
+			"v": [
+				"Star.pane"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": null,
+					"parts": {
+						"arr": [
+							{
+								"gid": "001753abad34386b212b6d36f669f53e",
+								"res": "res://Assets/tiles/parts/starfloor.tres"
+							},
+							{
+								"obj": "Resource",
+								"props": {
+									"angle": 45,
+									"colour": {
+										"col": [
+											0.941176474094391,
+											0.901960790157318,
+											0.588235318660736,
+											1.0
+										]
+									},
+									"cuts": {
+										"arr": [
+											0.28,
+											0.5,
+											0.75
+										],
+										"of": [
+											3,
+											"",
+											""
+										]
+									},
+									"density": 3,
+									"face": 1,
+									"fps": {
+										"f": 6.0
+									},
+									"frames": 7,
+									"gain": 0.5,
+									"generator": {
+										"sn": "dot"
+									},
+									"glow_level": 2,
+									"halo": 0,
+									"id": {
+										"sn": "glow2"
+									},
+									"kind": {
+										"sn": "glow"
+									},
+									"lumps": 4,
+									"min_island": 3,
+									"name": "Glow ??",
+									"noise_seed": 67,
+									"octaves": 2,
+									"offset": {
+										"v2i": [
+											0,
+											0
+										]
+									},
+									"pattern": {
+										"sn": ""
+									},
+									"period": 8,
+									"pixels": null,
+									"pulse_frames": 3,
+									"rim": 40,
+									"rough": 0.22,
+									"scale": 8,
+									"shadow": 0.6,
+									"slots": {
+										"dict": [],
+										"types": [
+											[
+												21,
+												"",
+												""
+											],
+											[
+												21,
+												"",
+												""
+											]
+										]
+									},
+									"sprite": null,
+									"sprites": {
+										"arr": [],
+										"of": [
+											24,
+											"Texture2D",
+											""
+										]
+									},
+									"strength": 0.5,
+									"tags": {
+										"arr": [
+											{
+												"sn": "light"
+											}
+										],
+										"of": [
+											21,
+											"",
+											""
+										]
+									},
+									"width": 2
+								},
+								"script": "res://Scripts/Tiles/TilePart.gd"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 0,
+					"ramps": {
+						"dict": [
+							[
+								{
+									"sn": "ground"
+								},
+								{
+									"sn": "star.pane"
+								}
+							]
+						],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"g": [
+				[
+					"art",
+					{
+						"obj": "Resource",
+						"props": {
+							"alpha": {
+								"f": 1.0
+							},
+							"edge": null,
+							"parts": {
+								"arr": [
+									{
+										"gid": "001753abad34386b212b6d36f669f53e",
+										"res": "res://Assets/tiles/parts/starfloor.tres"
+									},
+									{
+										"obj": "Resource",
+										"props": {
+											"angle": 45,
+											"colour": {
+												"col": [
+													0.941176474094391,
+													0.901960790157318,
+													0.588235318660736,
+													1.0
+												]
+											},
+											"cuts": {
+												"arr": [
+													0.28,
+													0.5,
+													0.75
+												],
+												"of": [
+													3,
+													"",
+													""
+												]
+											},
+											"density": 3,
+											"face": 1,
+											"fps": {
+												"f": 6.0
+											},
+											"frames": 7,
+											"gain": 0.5,
+											"generator": {
+												"sn": "dot"
+											},
+											"glow_level": 2,
+											"halo": 0,
+											"id": {
+												"sn": "glow2"
+											},
+											"kind": {
+												"sn": "glow"
+											},
+											"lumps": 4,
+											"min_island": 3,
+											"name": "Glow ??",
+											"noise_seed": 67,
+											"octaves": 2,
+											"offset": {
+												"v2i": [
+													0,
+													0
+												]
+											},
+											"pattern": {
+												"sn": ""
+											},
+											"period": 8,
+											"pixels": null,
+											"pulse_frames": 3,
+											"rim": 40,
+											"rough": 0.22,
+											"scale": 8,
+											"shadow": 0.6,
+											"slots": {
+												"dict": [],
+												"types": [
+													[
+														21,
+														"",
+														""
+													],
+													[
+														21,
+														"",
+														""
+													]
+												]
+											},
+											"sprite": null,
+											"sprites": {
+												"arr": [],
+												"of": [
+													24,
+													"Texture2D",
+													""
+												]
+											},
+											"strength": 0.5,
+											"tags": {
+												"arr": [
+													{
+														"sn": "light"
+													}
+												],
+												"of": [
+													21,
+													"",
+													""
+												]
+											},
+											"width": 2
+										},
+										"script": "res://Scripts/Tiles/TilePart.gd"
+									}
+								],
+								"of": [
+									24,
+									"Resource",
+									"res://Scripts/Tiles/TilePart.gd"
+								]
+							},
+							"priority": 0,
+							"ramps": {
+								"dict": [
+									[
+										{
+											"sn": "ground"
+										},
+										{
+											"sn": "star.pane"
+										}
+									]
+								],
+								"types": [
+									[
+										21,
+										"",
+										""
+									],
+									[
+										21,
+										"",
+										""
+									]
+								]
+							},
+							"variation": 16
+						},
+						"script": "res://Scripts/Tiles/TileLook.gd"
+					}
+				],
+				[
+					"tags",
+					{
+						"arr": [
+							{
+								"sn": "light"
+							}
+						],
+						"of": [
+							21,
+							"",
+							""
+						]
+					}
+				]
+			],
+			"k": "glow",
+			"p": "art",
+			"say": "glow 2",
+			"t": "Glow",
+			"v": [
+				"2"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": null,
+					"parts": {
+						"arr": [
+							{
+								"gid": "001753abad34386b212b6d36f669f53e",
+								"res": "res://Assets/tiles/parts/starfloor.tres"
+							},
+							{
+								"obj": "Resource",
+								"props": {
+									"angle": 45,
+									"colour": {
+										"col": [
+											0.941176474094391,
+											0.901960790157318,
+											0.588235318660736,
+											1.0
+										]
+									},
+									"cuts": {
+										"arr": [
+											0.28,
+											0.5,
+											0.75
+										],
+										"of": [
+											3,
+											"",
+											""
+										]
+									},
+									"density": 3,
+									"face": 1,
+									"fps": {
+										"f": 6.0
+									},
+									"frames": 7,
+									"gain": 0.5,
+									"generator": {
+										"sn": "dot"
+									},
+									"glow_level": 2,
+									"halo": 0,
+									"id": {
+										"sn": "glow2"
+									},
+									"kind": {
+										"sn": "glow"
+									},
+									"lumps": 4,
+									"min_island": 3,
+									"name": "Glow ??",
+									"noise_seed": 67,
+									"octaves": 2,
+									"offset": {
+										"v2i": [
+											0,
+											0
+										]
+									},
+									"pattern": {
+										"sn": ""
+									},
+									"period": 8,
+									"pixels": null,
+									"pulse_frames": 3,
+									"rim": 40,
+									"rough": 0.22,
+									"scale": 8,
+									"shadow": 0.6,
+									"slots": {
+										"dict": [],
+										"types": [
+											[
+												21,
+												"",
+												""
+											],
+											[
+												21,
+												"",
+												""
+											]
+										]
+									},
+									"sprite": null,
+									"sprites": {
+										"arr": [],
+										"of": [
+											24,
+											"Texture2D",
+											""
+										]
+									},
+									"strength": 0.5,
+									"tags": {
+										"arr": [
+											{
+												"sn": "light"
+											}
+										],
+										"of": [
+											21,
+											"",
+											""
+										]
+									},
+									"width": 2
+								},
+								"script": "res://Scripts/Tiles/TilePart.gd"
+							},
+							{
+								"gid": "8e3817d4f6df9eea1f8624e11831c82e",
+								"res": "res://Assets/tiles/parts/gleam.tres"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 0,
+					"ramps": {
+						"dict": [
+							[
+								{
+									"sn": "ground"
+								},
+								{
+									"sn": "star.pane"
+								}
+							]
+						],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"g": [
+				[
+					"art",
+					{
+						"obj": "Resource",
+						"props": {
+							"alpha": {
+								"f": 1.0
+							},
+							"edge": null,
+							"parts": {
+								"arr": [
+									{
+										"gid": "001753abad34386b212b6d36f669f53e",
+										"res": "res://Assets/tiles/parts/starfloor.tres"
+									},
+									{
+										"obj": "Resource",
+										"props": {
+											"angle": 45,
+											"colour": {
+												"col": [
+													0.941176474094391,
+													0.901960790157318,
+													0.588235318660736,
+													1.0
+												]
+											},
+											"cuts": {
+												"arr": [
+													0.28,
+													0.5,
+													0.75
+												],
+												"of": [
+													3,
+													"",
+													""
+												]
+											},
+											"density": 3,
+											"face": 1,
+											"fps": {
+												"f": 6.0
+											},
+											"frames": 7,
+											"gain": 0.5,
+											"generator": {
+												"sn": "dot"
+											},
+											"glow_level": 2,
+											"halo": 0,
+											"id": {
+												"sn": "glow2"
+											},
+											"kind": {
+												"sn": "glow"
+											},
+											"lumps": 4,
+											"min_island": 3,
+											"name": "Glow ??",
+											"noise_seed": 67,
+											"octaves": 2,
+											"offset": {
+												"v2i": [
+													0,
+													0
+												]
+											},
+											"pattern": {
+												"sn": ""
+											},
+											"period": 8,
+											"pixels": null,
+											"pulse_frames": 3,
+											"rim": 40,
+											"rough": 0.22,
+											"scale": 8,
+											"shadow": 0.6,
+											"slots": {
+												"dict": [],
+												"types": [
+													[
+														21,
+														"",
+														""
+													],
+													[
+														21,
+														"",
+														""
+													]
+												]
+											},
+											"sprite": null,
+											"sprites": {
+												"arr": [],
+												"of": [
+													24,
+													"Texture2D",
+													""
+												]
+											},
+											"strength": 0.5,
+											"tags": {
+												"arr": [
+													{
+														"sn": "light"
+													}
+												],
+												"of": [
+													21,
+													"",
+													""
+												]
+											},
+											"width": 2
+										},
+										"script": "res://Scripts/Tiles/TilePart.gd"
+									},
+									{
+										"gid": "8e3817d4f6df9eea1f8624e11831c82e",
+										"res": "res://Assets/tiles/parts/gleam.tres"
+									}
+								],
+								"of": [
+									24,
+									"Resource",
+									"res://Scripts/Tiles/TilePart.gd"
+								]
+							},
+							"priority": 0,
+							"ramps": {
+								"dict": [
+									[
+										{
+											"sn": "ground"
+										},
+										{
+											"sn": "star.pane"
+										}
+									]
+								],
+								"types": [
+									[
+										21,
+										"",
+										""
+									],
+									[
+										21,
+										"",
+										""
+									]
+								]
+							},
+							"variation": 16
+						},
+						"script": "res://Scripts/Tiles/TileLook.gd"
+					}
+				]
+			],
+			"k": "part gleam",
+			"p": "art",
+			"say": "part gleam",
+			"t": "Part Gleam",
+			"v": [
+				"Gleam ??"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": null,
+					"parts": {
+						"arr": [
+							{
+								"gid": "001753abad34386b212b6d36f669f53e",
+								"res": "res://Assets/tiles/parts/starfloor.tres"
+							},
+							{
+								"obj": "Resource",
+								"props": {
+									"angle": 45,
+									"colour": {
+										"col": [
+											0.941176474094391,
+											0.901960790157318,
+											0.588235318660736,
+											1.0
+										]
+									},
+									"cuts": {
+										"arr": [
+											0.28,
+											0.5,
+											0.75
+										],
+										"of": [
+											3,
+											"",
+											""
+										]
+									},
+									"density": 3,
+									"face": 1,
+									"fps": {
+										"f": 6.0
+									},
+									"frames": 7,
+									"gain": 0.5,
+									"generator": {
+										"sn": "dot"
+									},
+									"glow_level": 2,
+									"halo": 0,
+									"id": {
+										"sn": "glow2"
+									},
+									"kind": {
+										"sn": "glow"
+									},
+									"lumps": 4,
+									"min_island": 3,
+									"name": "Glow ??",
+									"noise_seed": 67,
+									"octaves": 2,
+									"offset": {
+										"v2i": [
+											0,
+											0
+										]
+									},
+									"pattern": {
+										"sn": ""
+									},
+									"period": 8,
+									"pixels": null,
+									"pulse_frames": 3,
+									"rim": 40,
+									"rough": 0.22,
+									"scale": 8,
+									"shadow": 0.6,
+									"slots": {
+										"dict": [],
+										"types": [
+											[
+												21,
+												"",
+												""
+											],
+											[
+												21,
+												"",
+												""
+											]
+										]
+									},
+									"sprite": null,
+									"sprites": {
+										"arr": [],
+										"of": [
+											24,
+											"Texture2D",
+											""
+										]
+									},
+									"strength": 0.5,
+									"tags": {
+										"arr": [
+											{
+												"sn": "light"
+											}
+										],
+										"of": [
+											21,
+											"",
+											""
+										]
+									},
+									"width": 2
+								},
+								"script": "res://Scripts/Tiles/TilePart.gd"
+							},
+							{
+								"gid": "8e3817d4f6df9eea1f8624e11831c82e",
+								"res": "res://Assets/tiles/parts/gleam.tres"
+							},
+							{
+								"gid": "72d3aebff48ba6ea64ceb2d5c552c4ab",
+								"res": "res://Assets/tiles/parts/stardrift.tres"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 0,
+					"ramps": {
+						"dict": [
+							[
+								{
+									"sn": "ground"
+								},
+								{
+									"sn": "star.pane"
+								}
+							]
+						],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"g": [
+				[
+					"art",
+					{
+						"obj": "Resource",
+						"props": {
+							"alpha": {
+								"f": 1.0
+							},
+							"edge": null,
+							"parts": {
+								"arr": [
+									{
+										"gid": "001753abad34386b212b6d36f669f53e",
+										"res": "res://Assets/tiles/parts/starfloor.tres"
+									},
+									{
+										"obj": "Resource",
+										"props": {
+											"angle": 45,
+											"colour": {
+												"col": [
+													0.941176474094391,
+													0.901960790157318,
+													0.588235318660736,
+													1.0
+												]
+											},
+											"cuts": {
+												"arr": [
+													0.28,
+													0.5,
+													0.75
+												],
+												"of": [
+													3,
+													"",
+													""
+												]
+											},
+											"density": 3,
+											"face": 1,
+											"fps": {
+												"f": 6.0
+											},
+											"frames": 7,
+											"gain": 0.5,
+											"generator": {
+												"sn": "dot"
+											},
+											"glow_level": 2,
+											"halo": 0,
+											"id": {
+												"sn": "glow2"
+											},
+											"kind": {
+												"sn": "glow"
+											},
+											"lumps": 4,
+											"min_island": 3,
+											"name": "Glow ??",
+											"noise_seed": 67,
+											"octaves": 2,
+											"offset": {
+												"v2i": [
+													0,
+													0
+												]
+											},
+											"pattern": {
+												"sn": ""
+											},
+											"period": 8,
+											"pixels": null,
+											"pulse_frames": 3,
+											"rim": 40,
+											"rough": 0.22,
+											"scale": 8,
+											"shadow": 0.6,
+											"slots": {
+												"dict": [],
+												"types": [
+													[
+														21,
+														"",
+														""
+													],
+													[
+														21,
+														"",
+														""
+													]
+												]
+											},
+											"sprite": null,
+											"sprites": {
+												"arr": [],
+												"of": [
+													24,
+													"Texture2D",
+													""
+												]
+											},
+											"strength": 0.5,
+											"tags": {
+												"arr": [
+													{
+														"sn": "light"
+													}
+												],
+												"of": [
+													21,
+													"",
+													""
+												]
+											},
+											"width": 2
+										},
+										"script": "res://Scripts/Tiles/TilePart.gd"
+									},
+									{
+										"gid": "8e3817d4f6df9eea1f8624e11831c82e",
+										"res": "res://Assets/tiles/parts/gleam.tres"
+									},
+									{
+										"gid": "72d3aebff48ba6ea64ceb2d5c552c4ab",
+										"res": "res://Assets/tiles/parts/stardrift.tres"
+									}
+								],
+								"of": [
+									24,
+									"Resource",
+									"res://Scripts/Tiles/TilePart.gd"
+								]
+							},
+							"priority": 0,
+							"ramps": {
+								"dict": [
+									[
+										{
+											"sn": "ground"
+										},
+										{
+											"sn": "star.pane"
+										}
+									]
+								],
+								"types": [
+									[
+										21,
+										"",
+										""
+									],
+									[
+										21,
+										"",
+										""
+									]
+								]
+							},
+							"variation": 16
+						},
+						"script": "res://Scripts/Tiles/TileLook.gd"
+					}
+				],
+				[
+					"look",
+					{
+						"h": 32,
+						"img": "dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/7XX3/+119//dp+x/3afsf92n7H/dp+x/3afsf92n7H/gKWu/4qrrP+Apa7/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf+119//tdff/3afsf92n7H/dp+x/3afsf92n7H/dp+x/4Clrv+Kq6z/lbGp/4qrrP+Apa7/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/gKWu/3afsf92n7H/tdff/7XX3/92n7H/dp+x/3afsf92n7H/dp+x/3afsf+62Nj/iqus/5Wxqf+gt6f/lbGp/4qrrP+Apa7/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/4Clrv+Kq6z/gKWu/7XX3/+119//dp+x/3afsf92n7H/dp+x/3afsf92n7H/utjY/7/Z0v+Vsan/oLen/8nPnv+gt6f/lbGp/4qrrP+Apa7/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf+Apa7/iqus/5Wxqf+/2dL/utjY/3afsf92n7H/dp+x/3afsf92n7H/dp+x/7XX3/+119//gKWu/4qrrP+Vsan/oLen/5Wxqf+Kq6z/gKWu/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/gKWu/4qrrP+Vsan/oLen/5Wxqf+Kq6z/gKWu/3afsf92n7H/dp+x/3afsf+119//dp+x/3afsf92n7H/gKWu/4qrrP+Vsan/iqus/4Clrv92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/4Clrv+Kq6z/lbGp/6C3p//Jz57/oLen/5Wxqf+Kq6z/gKWu/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/gKWu/4qrrP+Apa7/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/4Clrv+Kq6z/lbGp/6C3p/+Vsan/iqus/4Clrv92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/gKWu/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/4Clrv+Kq6z/lbGp/4qrrP+fk+D/dp+x/3afsf92n7H/n5Pg/3afsf92n7H/dp+x/3afsf92n7H/dp+x/5+T4P92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/4Clrv+Kq6z/gKWu/9TM//92n7H/dp+x/3afsf/UzP//dp+x/3afsf92n7H/dp+x/3afsf92n7H/1Mz//3afsf92n7H/dp+x/3afsf92n7H/dp+x/7XX3/92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/5+T4P/UzP///////9TM//+fk+D/1Mz////////UzP//n5Pg/3afsf92n7H/n5Pg/9TM////////1Mz//5+T4P92n7H/dp+x/3afsf+119//tdff/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf/UzP//dp+x/3afsf92n7H/1Mz//3afsf92n7H/dp+x/3afsf92n7H/dp+x/9TM//92n7H/dp+x/3afsf92n7H/tdff/7XX3/92n7H/YIaX/2CGl/9ghpf/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/5+T4P92n7H/dp+x/3afsf+fk+D/dp+x/3afsf92n7H/dp+x/3afsf92n7H/n5Pg/3afsf92n7H/dp+x/7XX3/+119//dp+x/3afsf9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf+119//tdff/3afsf92n7H/dp+x/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/5+T4P92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/tdff/7XX3/92n7H/dp+x/3afsf92n7H/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/3afsf92n7H/dp+x/3afsf92n7H/1Mz//3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf+119//dp+x/3afsf9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/3afsf92n7H/n5Pg/9TM////////1Mz//5+T4P92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/92n7H/dp+x/9TM//92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/2CGl/9ghpf/YIaX/2CGl/92n7H/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/92n7H/n5Pg/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf9ghpf/YIaX/2CGl/9ghpf/dp+x/3afsf9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/n5Pg/3afsf92n7H/dp+x/3afsf92n7H/dp+x/3afsf92n7H/YIaX/2CGl/9ghpf/YIaX/3afsf92n7H/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl//UzP//YIaX/3afsf92n7H/dp+x/3afsf92n7H/YIaX/2CGl/9ghpf/YIaX/2CGl/92n7H/dp+x/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/+fk+D/1Mz////////UzP//n5Pg/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/dp+x/3afsf9ghpf/YIaX/2CGl/9TdIT/U3SE/1N0hP9TdIT/U3SE/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/1Mz//2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/3afsf+Apa7/YIaX/2yOlv9ghpf/YIaX/1N0hP9TdIT/U3SE/1N0hP9TdIT/U3SE/1N0hP9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/+fk+D/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/92n7H/gKWu/3iWlv93lZb/eJaW/2yOlv9ghpf/U3SE/1N0hP9TdIT/U3SE/1N0hP9TdIT/U3SE/1N0hP9TdIT/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/92n7H/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/dp+x/4Clrv94lpb/jqWW/4yjlv+OpZb/eJaW/2yOlv9TdIT/U3SE/1N0hP9TdIT/U3SE/1N0hP9TdIT/U3SE/1N0hP9TdIT/YIaX/2CGl/9ghpf/YIaX/2CGl/92n7H/dp+x/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/3afsf+Apa7/eJaW/46llv+hsZb/obGW/6Kxlv+OpZb/iqus/1N0hP9TdIT/U3SE/1N0hP9TdIT/U3SE/1N0hP9TdIT/U3SE/1N0hP9TdIT/U3SE/2CGl/9ghpf/dp+x/3afsf9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/92n7H/gKWu/3iWlv+OpZb/obGW/87Plv+yvJb/zs+W/62/pP+ctaf/U3SE/1N0hP9TdIT/U3SE/1N0hP9TdIT/U3SE/1N0hP9TdIT/U3SE/1N0hP9TdIT/U3SE/3afsf92n7H/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/dp+x/3afsf9ghpf/bI6W/3iWlv+OpZb/obGW/6Gxlv+tv6T/x9vG/4qrrP9TdIT/U3SE/1N0hP9TdIT/U3SE/1N0hP9TdIT/U3SE/1N0hP9TdIT/U3SE/1N0hP9ghpf/dp+x/2CGl/9ghpf/YIaX/2CGl/9ghpf/YIaX/3afsf92n7H/YIaX/2CGl/9ghpf/bI6W/3iWlv+OpZb/m7Wo/8fbxv+Kq6z/gKWu/1N0hP9TdIT/U3SE/1N0hP9TdIT/U3SE/1N0hP9TdIT/U3SE/1N0hP9TdIT/YIaX/2CGl/9TdIT/YIaX/2CGl/9ghpf/YIaX/2CGl/92n7H/dp+x/2CGl/9ghpf/YIaX/2CGl/9ghpf/bI6W/4qrrP++2dL/iqus/4Clrv92n7H/U3SE/1N0hP9TdIT/U3SE/1N0hP9TdIT/U3SE/1N0hP9TdIT/U3SE/2CGl/9ghpf/U3SE/1N0hP9ghpf/YIaX/2CGl/9ghpf/dp+x/3afsf9ghpf/YIaX/2CGl/9ghpf/YIaX/2CGl/92n7H/gKWu/3afsf+Apa7/dp+x/3afsf9TdIT/U3SE/1N0hP9TdIT/U3SE/1N0hP9TdIT/U3SE/1N0hP9ghpf/YIaX/1N0hP9TdIT/U3SE/1N0hP9ghpf/YIaX/3afsf92n7H/YIaX/2CGl/9ghpf/YIaX/2CGl/9ghpf/dp+x/3afsf9ghpf/dp+x/3afsf92n7H/dp+x/w==",
+						"w": 32
+					}
+				]
+			],
+			"k": "part stardrift",
+			"p": "art",
+			"say": "part stardrift",
+			"t": "Part Stardrift",
+			"v": [
+				"Stardrift ??"
+			]
+		},
+		{
+			"a": {
+				"arr": [
+					{
+						"obj": "Resource",
+						"props": {
+							"above_hp": {
+								"f": 0.0
+							},
+							"amount": {
+								"f": 1.0
+							},
+							"arc": false,
+							"armored": false,
+							"bears": {
+								"arr": [],
+								"of": [
+									21,
+									"",
+									""
+								]
+							},
+							"by_mod": {
+								"sn": ""
+							},
+							"checks": {
+								"arr": [],
+								"of": [
+									21,
+									"",
+									""
+								]
+							},
+							"dice": {
+								"v2i": [
+									0,
+									0
+								]
+							},
+							"dice_mod": {
+								"sn": ""
+							},
+							"ease": 1,
+							"first_use": false,
+							"kind": {
+								"sn": ""
+							},
+							"min_rank": 0,
+							"name": "Off Balance",
+							"only_on": {
+								"arr": [],
+								"of": [
+									21,
+									"",
+									""
+								]
+							},
+							"op": "add",
+							"per": 10,
+							"per_mod": {
+								"sn": ""
+							},
+							"per_rank": true,
+							"per_stat": {
+								"sn": ""
+							},
+							"rested": false,
+							"skills": {
+								"arr": [],
+								"of": [
+									24,
+									"Resource",
+									"res://Scripts/Skill.gd"
+								]
+							},
+							"stat": "defense",
+							"tags": {
+								"arr": [],
+								"of": [
+									21,
+									"",
+									""
+								]
+							},
+							"turns": 0,
+							"tweak": null,
+							"unless_on": {
+								"arr": [],
+								"of": [
+									21,
+									"",
+									""
+								]
+							},
+							"wound": false
+						},
+						"script": "res://Scripts/Effect.gd"
+					}
+				],
+				"of": [
+					24,
+					"Resource",
+					"res://Scripts/Effect.gd"
+				]
+			},
+			"k": "on_turn_end off_balance",
+			"p": "at_end",
+			"say": "on_turn_end off_balance 1",
+			"t": "On turn end Off Balance",
+			"v": [
+				"Off Balance"
+			]
+		}
+	],
+	"kind": "terrain"
+}

@@ -1,0 +1,650 @@
+{
+	"events": [
+		{
+			"a": "Searing Star ??",
+			"k": "name",
+			"p": "name",
+			"say": "name Searing Star ??",
+			"t": "Name",
+			"v": [
+				"Searing Star ??"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": null,
+					"parts": {
+						"arr": [
+							{
+								"gid": "0276f616d639aced2564115617127a51",
+								"res": "res://Assets/tiles/parts/starfloor.tres"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 0,
+					"ramps": {
+						"dict": [],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"g": [
+				[
+					"art",
+					{
+						"obj": "Resource",
+						"props": {
+							"alpha": {
+								"f": 1.0
+							},
+							"edge": null,
+							"parts": {
+								"arr": [
+									{
+										"gid": "0276f616d639aced2564115617127a51",
+										"res": "res://Assets/tiles/parts/starfloor.tres"
+									}
+								],
+								"of": [
+									24,
+									"Resource",
+									"res://Scripts/Tiles/TilePart.gd"
+								]
+							},
+							"priority": 0,
+							"ramps": {
+								"dict": [],
+								"types": [
+									[
+										21,
+										"",
+										""
+									],
+									[
+										21,
+										"",
+										""
+									]
+								]
+							},
+							"variation": 16
+						},
+						"script": "res://Scripts/Tiles/TileLook.gd"
+					}
+				]
+			],
+			"k": "ground",
+			"p": "art",
+			"say": "ground starfloor",
+			"t": "Ground",
+			"v": [
+				"Starfloor ??"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": null,
+					"parts": {
+						"arr": [
+							{
+								"gid": "0276f616d639aced2564115617127a51",
+								"res": "res://Assets/tiles/parts/starfloor.tres"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 0,
+					"ramps": {
+						"dict": [
+							[
+								{
+									"sn": "ground"
+								},
+								{
+									"sn": "cloth.crimson"
+								}
+							]
+						],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"g": [
+				[
+					"art",
+					{
+						"obj": "Resource",
+						"props": {
+							"alpha": {
+								"f": 1.0
+							},
+							"edge": null,
+							"parts": {
+								"arr": [
+									{
+										"gid": "0276f616d639aced2564115617127a51",
+										"res": "res://Assets/tiles/parts/starfloor.tres"
+									}
+								],
+								"of": [
+									24,
+									"Resource",
+									"res://Scripts/Tiles/TilePart.gd"
+								]
+							},
+							"priority": 0,
+							"ramps": {
+								"dict": [
+									[
+										{
+											"sn": "ground"
+										},
+										{
+											"sn": "cloth.crimson"
+										}
+									]
+								],
+								"types": [
+									[
+										21,
+										"",
+										""
+									],
+									[
+										21,
+										"",
+										""
+									]
+								]
+							},
+							"variation": 16
+						},
+						"script": "res://Scripts/Tiles/TileLook.gd"
+					}
+				]
+			],
+			"k": "tint",
+			"p": "art",
+			"say": "tint cloth.crimson",
+			"t": "Tint",
+			"v": [
+				"Cloth.crimson"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": null,
+					"parts": {
+						"arr": [
+							{
+								"gid": "0276f616d639aced2564115617127a51",
+								"res": "res://Assets/tiles/parts/starfloor.tres"
+							},
+							{
+								"gid": "79950b89ea86c1a7f5110de48a5fbb16",
+								"res": "res://Assets/tiles/parts/glow.tres"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 0,
+					"ramps": {
+						"dict": [
+							[
+								{
+									"sn": "ground"
+								},
+								{
+									"sn": "cloth.crimson"
+								}
+							]
+						],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"g": [
+				[
+					"art",
+					{
+						"obj": "Resource",
+						"props": {
+							"alpha": {
+								"f": 1.0
+							},
+							"edge": null,
+							"parts": {
+								"arr": [
+									{
+										"gid": "0276f616d639aced2564115617127a51",
+										"res": "res://Assets/tiles/parts/starfloor.tres"
+									},
+									{
+										"gid": "79950b89ea86c1a7f5110de48a5fbb16",
+										"res": "res://Assets/tiles/parts/glow.tres"
+									}
+								],
+								"of": [
+									24,
+									"Resource",
+									"res://Scripts/Tiles/TilePart.gd"
+								]
+							},
+							"priority": 0,
+							"ramps": {
+								"dict": [
+									[
+										{
+											"sn": "ground"
+										},
+										{
+											"sn": "cloth.crimson"
+										}
+									]
+								],
+								"types": [
+									[
+										21,
+										"",
+										""
+									],
+									[
+										21,
+										"",
+										""
+									]
+								]
+							},
+							"variation": 16
+						},
+						"script": "res://Scripts/Tiles/TileLook.gd"
+					}
+				],
+				[
+					"tags",
+					{
+						"arr": [
+							{
+								"sn": "light"
+							}
+						],
+						"of": [
+							21,
+							"",
+							""
+						]
+					}
+				]
+			],
+			"k": "glow",
+			"p": "art",
+			"say": "glow 1",
+			"t": "Glow",
+			"v": [
+				"1"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": null,
+					"parts": {
+						"arr": [
+							{
+								"gid": "0276f616d639aced2564115617127a51",
+								"res": "res://Assets/tiles/parts/starfloor.tres"
+							},
+							{
+								"gid": "79950b89ea86c1a7f5110de48a5fbb16",
+								"res": "res://Assets/tiles/parts/glow.tres"
+							},
+							{
+								"gid": "92ded1acd1df48177b8fea41eafa2181",
+								"res": "res://Assets/tiles/parts/spikes.tres"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 0,
+					"ramps": {
+						"dict": [
+							[
+								{
+									"sn": "ground"
+								},
+								{
+									"sn": "cloth.crimson"
+								}
+							]
+						],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"g": [
+				[
+					"art",
+					{
+						"obj": "Resource",
+						"props": {
+							"alpha": {
+								"f": 1.0
+							},
+							"edge": null,
+							"parts": {
+								"arr": [
+									{
+										"gid": "0276f616d639aced2564115617127a51",
+										"res": "res://Assets/tiles/parts/starfloor.tres"
+									},
+									{
+										"gid": "79950b89ea86c1a7f5110de48a5fbb16",
+										"res": "res://Assets/tiles/parts/glow.tres"
+									},
+									{
+										"gid": "92ded1acd1df48177b8fea41eafa2181",
+										"res": "res://Assets/tiles/parts/spikes.tres"
+									}
+								],
+								"of": [
+									24,
+									"Resource",
+									"res://Scripts/Tiles/TilePart.gd"
+								]
+							},
+							"priority": 0,
+							"ramps": {
+								"dict": [
+									[
+										{
+											"sn": "ground"
+										},
+										{
+											"sn": "cloth.crimson"
+										}
+									]
+								],
+								"types": [
+									[
+										21,
+										"",
+										""
+									],
+									[
+										21,
+										"",
+										""
+									]
+								]
+							},
+							"variation": 16
+						},
+						"script": "res://Scripts/Tiles/TileLook.gd"
+					}
+				]
+			],
+			"k": "part spikes",
+			"p": "art",
+			"say": "part spikes",
+			"t": "Part Spikes",
+			"v": [
+				"Spikes ??"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": null,
+					"parts": {
+						"arr": [
+							{
+								"gid": "0276f616d639aced2564115617127a51",
+								"res": "res://Assets/tiles/parts/starfloor.tres"
+							},
+							{
+								"gid": "79950b89ea86c1a7f5110de48a5fbb16",
+								"res": "res://Assets/tiles/parts/glow.tres"
+							},
+							{
+								"gid": "92ded1acd1df48177b8fea41eafa2181",
+								"res": "res://Assets/tiles/parts/spikes.tres"
+							},
+							{
+								"gid": "1cd14f582da8c4d3eaa9273e2b81d96b",
+								"res": "res://Assets/tiles/parts/cracks.tres"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 0,
+					"ramps": {
+						"dict": [
+							[
+								{
+									"sn": "ground"
+								},
+								{
+									"sn": "cloth.crimson"
+								}
+							]
+						],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"g": [
+				[
+					"art",
+					{
+						"obj": "Resource",
+						"props": {
+							"alpha": {
+								"f": 1.0
+							},
+							"edge": null,
+							"parts": {
+								"arr": [
+									{
+										"gid": "0276f616d639aced2564115617127a51",
+										"res": "res://Assets/tiles/parts/starfloor.tres"
+									},
+									{
+										"gid": "79950b89ea86c1a7f5110de48a5fbb16",
+										"res": "res://Assets/tiles/parts/glow.tres"
+									},
+									{
+										"gid": "92ded1acd1df48177b8fea41eafa2181",
+										"res": "res://Assets/tiles/parts/spikes.tres"
+									},
+									{
+										"gid": "1cd14f582da8c4d3eaa9273e2b81d96b",
+										"res": "res://Assets/tiles/parts/cracks.tres"
+									}
+								],
+								"of": [
+									24,
+									"Resource",
+									"res://Scripts/Tiles/TilePart.gd"
+								]
+							},
+							"priority": 0,
+							"ramps": {
+								"dict": [
+									[
+										{
+											"sn": "ground"
+										},
+										{
+											"sn": "cloth.crimson"
+										}
+									]
+								],
+								"types": [
+									[
+										21,
+										"",
+										""
+									],
+									[
+										21,
+										"",
+										""
+									]
+								]
+							},
+							"variation": 16
+						},
+						"script": "res://Scripts/Tiles/TileLook.gd"
+					}
+				],
+				[
+					"look",
+					{
+						"h": 32,
+						"img": "hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/i0lH/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv8LCBb/IhhA/4tJR/+SU0z/i0lH/4U/Qv8LCBb/IhhA/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv8LCBb/CwgW/yIYQP+SU0z/i0lH/4U/Qv8LCBb/CwgW/yIYQP+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/i0lH/5JTTP+ZXlH/CwgW/5leUf+SU0z/i0lH/4U/Qv+FP0L/CwgW/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4tJR/+SU0z/mV5R/59oV//BnHH/n2hX/5leUf+SU0z/i0lH/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/wsIFv8iGED/mV5R/59oV/+ZXlH/klNM/4tJR/+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/wsIFv8LCBb/IhhA/5JTTP+LSUf/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/+Dg6v8LCBb/i0lH/4U/Qv+FP0L/hT9C/+Dg6v+FP0L/hT9C/4U/Qv+FP0L/hT9C/+Dg6v+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+amqj/4ODq/5qaqP+FP0L/hT9C/4U/Qv+amqj/4ODq/5qaqP+FP0L/hT9C/4U/Qv+amqj/4ODq/5qaqP+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/2pqeP+amqj/amp4/4U/Qv+FP0L/hT9C/2pqeP+amqj/amp4/4U/Qv+FP0L/hT9C/2pqeP+amqj/amp4/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/eTc5/3k3Of95Nzn/hT9C/4U/Qv+FP0L/hT9C/4U/Qv86OkT/amp4/2pqeP9qanj/OjpE/4U/Qv86OkT/amp4/2pqeP9qanj/OjpE/4U/Qv86OkT/amp4/2pqeP9qanj/OjpE/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/hT9C/4U/Qv+FP0L/hT9C/4U/Qv/g4Or/hT9C/4U/Qv+FP0L/hT9C/4U/Qv/g4Or/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/4U/Qv+FP0L/mpqo/+Dg6v+amqj/hT9C/4U/Qv+FP0L/mpqo/+Dg6v+amqj/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/4U/Qv9qanj/mpqo/2pqeP+FP0L/hT9C/4U/Qv9qanj/mpqo/2pqeP+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/OjpE/2pqeP9qanj/amp4/zo6RP+FP0L/OjpE/2pqeP9qanj/amp4/zo6RP+FP0L/hT9C/4U/Qv+FP0L/hT9C/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/IhhA/wsIFv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/hT9C/4U/Qv95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/4ODq/wsIFv8LCBb/eTc5/3k3Of95Nzn/4ODq/4U/Qv+FP0L/hT9C/4U/Qv+FP0L/4ODq/4U/Qv+FP0L/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/5qaqP/g4Or/mpqo/3k3Of95Nzn/eTc5/5qaqP/g4Or/mpqo/4U/Qv+FP0L/hT9C/5qaqP/g4Or/mpqo/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/yIYQP8LCBb/amp4/5qaqP9qanj/eTc5/3k3Of95Nzn/amp4/5qaqP9qanj/eTc5/3k3Of95Nzn/amp4/5qaqP9qanj/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of9oLSz/aC0s/2gtLP9oLSz/aC0s/yIYQP8LCBb/CwgW/zo6RP9qanj/amp4/2pqeP86OkT/eTc5/zo6RP9qanj/amp4/2pqeP86OkT/eTc5/zo6RP9qanj/amp4/2pqeP86OkT/eTc5/3k3Of95Nzn/eTc5/4BBPv95Nzn/eTc5/2gtLP9oLSz/aC0s/2gtLP9oLSz/CwgW/2gtLP95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of+AQT7/h0xE/4BBPv95Nzn/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/gEE+/4dMRP+PV0r/h0xE/4BBPv9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/4BBPv+HTET/j1dK/5ZiUP+PV0r/h0xE/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of+AQT7/h0xE/49XSv+WYlD/u5lt/5ZiUP+PV0r/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of+AQT7/h0xE/49XSv+WYlD/mV5R/5JTTP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of+AQT7/h0xE/5leUf+SU0z/i0lH/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of+LSUf/klNM/4tJR/+FP0L/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/4U/Qv+LSUf/hT9C/4U/Qv9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP9oLSz/aC0s/2gtLP95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/eTc5/3k3Of95Nzn/hT9C/4U/Qv+FP0L/hT9C/w==",
+						"w": 32
+					}
+				]
+			],
+			"k": "part cracks",
+			"p": "art",
+			"say": "part cracks",
+			"t": "Part Cracks",
+			"v": [
+				"Cracks ??"
+			]
+		},
+		{
+			"a": {
+				"arr": [
+					{
+						"gid": "283421f76f7969e7d19f1d254bb49d2d",
+						"res": "res://Effects/venom.tres"
+					}
+				],
+				"of": [
+					24,
+					"Resource",
+					"res://Scripts/Effect.gd"
+				]
+			},
+			"k": "on_turn_end venom",
+			"p": "at_end",
+			"say": "on_turn_end venom",
+			"t": "On turn end Venom",
+			"v": [
+				"Venom"
+			]
+		}
+	],
+	"kind": "terrain"
+}

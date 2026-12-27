@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="Terrain" format=3]
+[ext_resource type="Texture2D" path="res://Tiles/energizing_star.png" id="look_1"]
+
+[ext_resource type="Script" path="res://Scripts/Effect.gd" id="1_am1l4"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="2_ch5vr"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/starfloor.tres" id="3_t75k7"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/starmotes.tres" id="4_trej1"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/gleam.tres" id="5_ee5wj"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="6_a74d6"]
+[ext_resource type="Resource" path="res://Effects/charge_ap.tres" id="7_0spm2"]
+[ext_resource type="Script" path="res://Scripts/Terrain.gd" id="8_fhmxk"]
+
+[sub_resource type="Resource" id="Resource_mfrkx"]
+script = ExtResource("2_ch5vr")
+id = &"glow2"
+name = "Glow ??"
+kind = &"glow"
+tags = Array[StringName]([&"light"])
+noise_seed = 67
+glow_level = 2
+
+[sub_resource type="Resource" id="Resource_lektw"]
+script = ExtResource("6_a74d6")
+parts = Array[ExtResource("2_ch5vr")]([ExtResource("3_t75k7"), SubResource("Resource_mfrkx"), ExtResource("4_trej1"), ExtResource("5_ee5wj")])
+ramps = Dictionary[StringName, StringName]({
+&"ground": &"star.pale"
+})
+
+[resource]
+look = ExtResource("look_1")
+script = ExtResource("8_fhmxk")
+name = "Energizing Star ??"
+art = SubResource("Resource_lektw")
+tags = Array[StringName]([&"light"])
+at_end = Array[ExtResource("1_am1l4")]([ExtResource("7_0spm2")])
+metadata/gid = "7635989ee63ec9775252c23869756366"
