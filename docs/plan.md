@@ -367,6 +367,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | wt2-dress and wt2b-art: the tag dresser, `Over ??`, cliffs and wash on the dual grid, art for every terrain, the fog edge (?940, ?941) | `dress_test.gd`, `tilecompose_test.gd`, `groundlayer_test.gd` |
 | — | wt3: `WorldOps ??` and `god map`/`god piece`, the Scenario tab through `ScenarioOps ??` (?942, ?943) | `worldops_test.gd`, `worldforge_test.gd`, `journeyforge_test.gd` |
 | — | wt4: the Journeys board, saved journey and `JourneyOps ??`, world bundles (?944, ?945) | `journeyforge_test.gd`, `home_test.gd`, `bundle_test.gd` |
+| — | wt3-painter-preview and wt4-scale: painters draw the composed ground; Meadows chunks streamed, the idle prewarm (?946, ?947) | `painter_test.gd`, `groundlayer_test.gd` |
 | — | Cloud batch follow-ups: sweep reads `Skill.lasts()`, blessing mutations, Help numbers from tuning and a scrolling page list (?909, ?910) | `sweep_test.gd`, `gods_test.gd`, `glossary_test.gd`, `focus_walk_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |

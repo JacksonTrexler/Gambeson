@@ -774,3 +774,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **The Scenario tab through `ScenarioOps ??` (wt3-scenario)**. (?943)
 - [x] **Journey picker on Home, the shipped Wet Road ??, the saved journey, `JourneyOps ??` (wt4-journeys)**. (?944)
 - [x] **World bundles: export and import as one `.gworld` file (wt4-share)**. (?945)
+- [x] **The painters draw the composed ground (wt3-painter-preview)**. (?946)
+- [x] **Meadows chunks and the first-ever compose on the Ground layer; the busy-fight timing line (wt4-scale)**. (?947)
