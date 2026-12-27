@@ -234,6 +234,8 @@ def check(_a=None):
         problems += art_problems()
         if tf.check(quiet=True):
             problems.append("tileforge check: problems above (python3 Util/tileforge.py check)")
+        import tile_qa as tq  # the artifact gate (docs/tile-qa.md): findings above Util/tile_qa_baseline.json
+        problems += ["tile_qa %s %s: %s (python3 Util/tile_qa.py sheet out.png)" % (f["code"], f["terrain"], f["msg"]) for f in tq.gate(tq.run())]
     for p in files("Terrain", ".tres"):
         tid = p[len("Terrain/"):-5]
         text = read(p)
