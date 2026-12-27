@@ -45,7 +45,7 @@ have `held` (the charge as an 8-frame loop, a prayer or a heal kept up).
 | animation | bare hands | staff | mace or hammer (with a symbol) |
 |---|---|---|---|
 | cleric_pray | to one knee, the hands together, a soft light on them | the staff planted at the side, the near hand at the chest | the same, the weapon planted |
-| cleric_bless | the far hand raised (a flash), then held out: motes fall on the one before it | the staff raised, then tipped forward | the symbol held up over the head, then out before the chest |
+| cleric_bless | the far hand raised (a flash), then held out: motes fall on the one before it | the staff raised, then tipped forward | the symbol held out before the chest, a flash beside it, then light from it (not over the head: the near hand can't clear it, review-8) |
 | cleric_heal | both hands laid out, a gentle gold light (`buff` tint) between them | the near hand out, the staff at the side | the symbol out, the weapon at the side |
 | cleric_smite | the fist raised behind the head, lit, brought down | the staff, lit at its head | the weapon, lit at its head |
 | cleric_curse | the near hand drawn back gathering a pulsing dark orb (`void`), then cast at the foe, shadow wisps on the hand | as bare | as bare, the symbol kept under the chin |
