@@ -111,18 +111,15 @@ func add_tag(n: String) -> void:
 	set_tags(tags)
 
 
-# The frame's own tags (null: folk.json frame_tags again).
+# The frame's own tags (null: folk.json frame_tags again): the tags verb.
 func set_tags(tags: Variant) -> void:
-	if b.frame_k >= b.poses.size():
-		return
-	var p: Dictionary = b.poses[b.frame_k]
 	if tags == null:
-		p.erase("tags")
-	else:
-		p["tags"] = tags
-	b.body.tags = tags
-	b.body._dirty()
-	sync()
+		b.say("tags default")
+		return
+	var words := (tags as Array).map(func(t: Variant) -> String:
+		var ts := FolkIdiom.tag(t)
+		return String(ts[0]) if float(ts[1]) == 1.0 else "%s:%s" % [ts[0], ts[1]])
+	b.say("tags " + (" ".join(PackedStringArray(words)) if not words.is_empty() else "none"))
 
 
 # A new animation from the frame showing and idiom steps (comma separated), stepped through in the editor as any other.
@@ -131,22 +128,12 @@ func build_from(text: String, name: String) -> Array:
 	if steps.is_empty() or b.poses.is_empty():
 		b.status.text = "Name idioms to build from: " + ", ".join(FolkIdiom.names())
 		return []
-	var st := UvFolk.stand(b.style)
-	var frames := FolkIdiom.build(b.poses[b.frame_k], steps, st).map(func(f: Dictionary) -> Dictionary: return UvFolk.full(b.style, f))
-	b.anim = name.strip_edges() if name.strip_edges() != "" else "built"
-	b.poses = frames
-	b.body.anim = b.anim
-	Bioforge._clear(b.frame_row)
-	for i in frames.size():
-		var btn := Button.new()
-		btn.text = str(i + 1)
-		btn.toggle_mode = true
-		btn.theme_type_variation = &"SmallButton"
-		btn.pressed.connect(b.show_frame.bind(i))
-		b.frame_row.add_child(btn)
-	b.show_frame(0)
-	b.status.text = "Built %s: %d frames from idioms (Save animation keeps it)" % [b.anim, frames.size()]
-	return frames
+	var n := name.strip_edges().to_snake_case() if name.strip_edges() != "" else "built"
+	var r := b.say("build %s %s" % [n, " ".join(PackedStringArray(steps.map(func(s: String) -> String: return s.replace(" ", ""))))])  # the build verb
+	if not r.ok:
+		return []
+	b.status.text = "Built %s: %d frames from idioms (Save animation keeps it)" % [b.anim, b.poses.size()]
+	return b.poses
 
 
 # The frames being edited as an animation of the style, saved in the Bioforge overlay over folk.json (then python3 Util/folk.py bake: a new animation is in every strip).
