@@ -93,10 +93,10 @@ func slot_list() -> PackedStringArray:
 		if hands and s in ["weapon", "offhand"]:
 			continue
 		out.append(s)
-	if not _ops.words_for(&"hair", 0).is_empty() and _ops.folk() and "hair" not in out:
+	if _ops.folk() and "hair" not in out:
 		out.append("hair")
-	for g in _ops.words_for(&"garb", 0):
-		out.append(g)
+	if _ops.folk():
+		out.append_array(_ops.words_for(&"garb", 0))
 	if hands:
 		out.append_array(PackedStringArray(HANDS.keys()))
 	return out

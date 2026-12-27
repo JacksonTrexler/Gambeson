@@ -325,13 +325,14 @@ func _beard(length: String) -> Dictionary:
 # --- Dress (wave 2): pieces, hair, garb and hand items, each made on a copy of the doll by the Tavern's own mutators (the legacy shim below);
 # the copy's changed fields are the writes, so the doll itself only changes through Ops.run.
 
+# (hair's and garb's menus are the tables' whatever the figure, for an agent asking first; wear's are the figure's rig's, hold's FolkItems')
 func _dress_words(verb: StringName, arg: int, said: Array) -> PackedStringArray:
-	var d: Variant = unit().doll
-	if not d is UvDoll:
-		return PackedStringArray()
+	var d: Variant = unit().doll if unit().doll is UvDoll else UvDoll.new()
 	var w0 := str(said[0]).to_lower() if said.size() > 0 else ""
 	match verb:
 		&"wear":
+			if not unit().doll is UvDoll:
+				return PackedStringArray()
 			if arg == 0:
 				return _wear_slots(d)
 			var out := PackedStringArray() if w0 in Tavern.KEEP else PackedStringArray(["none"])
@@ -341,8 +342,8 @@ func _dress_words(verb: StringName, arg: int, said: Array) -> PackedStringArray:
 		&"hair":
 			return (PackedStringArray(["none"]) + PackedStringArray(Tavern.HAIR_STYLES)) if arg == 0 else PartData.ramp_names("hair")
 		&"garb":
-			if folk() == null or (arg > 0 and not GARB_KINDS.has(w0)):
-				return PackedStringArray() if arg > 0 else PackedStringArray(GARB_KINDS.keys()) if folk() else PackedStringArray()
+			if arg > 0 and not GARB_KINDS.has(w0):
+				return PackedStringArray()
 			if arg == 0:
 				return PackedStringArray(GARB_KINDS.keys())
 			if arg == 1:
@@ -657,5 +658,7 @@ func _tintables() -> PackedStringArray:
 
 
 static func _spec_garb(d: UvDoll) -> Dictionary:
+	if d.figure == "":
+		return {}
 	var g: Variant = UvFigure.json(UvFigure.res(d.figure)).get("garb", {})
 	return g if g is Dictionary else {}
