@@ -225,7 +225,7 @@ func look_of(c: Vector2i) -> TileLook:
 		t = named(t.looks_like, t)
 	if t.art == null:
 		return null
-	return TileCompose.dress(t.art, view_tags(c, t))
+	return TileCompose.dress_terrain(t, view_tags(c, t))
 
 
 # The art a terrain shows with no map under it (a painter's cell: wt3-painter-preview): look_of's rule for a cell with no layers.
@@ -234,7 +234,7 @@ static func look_for(t: Terrain) -> TileLook:
 		return null
 	if t.looks_like != &"" and t.concealment > 0:
 		t = named(t.looks_like, t)
-	return TileCompose.dress(t.art, t.tags) if t.art else null
+	return TileCompose.dress_terrain(t, t.tags)
 
 
 # Display cell d's tile for corner looks (TL TR BL BR) with no map or scene: [atlas texture, its region in px] (the first frame). The shared atlas
@@ -664,12 +664,12 @@ static func prewarm(tree: SceneTree, budget_ms := -1.0) -> void:
 	var base: TileLook = null
 	var grass := named(&"Grass")
 	if grass and grass.art:
-		base = TileCompose.dress(grass.art, grass.tags)
+		base = TileCompose.dress_terrain(grass, grass.tags)
 	from = await _breathe(tree, from, slice)
 	shipped.sort_custom(func(a: Terrain, b: Terrain): return (a.name != &"Grass") < (b.name != &"Grass"))
 	var done := {}  # look key -> true: terrains share looks
 	for t: Terrain in shipped:
-		var lk := TileCompose.dress(t.art, t.tags)
+		var lk := TileCompose.dress_terrain(t, t.tags)
 		if done.has(lk.key()):
 			continue
 		done[lk.key()] = true

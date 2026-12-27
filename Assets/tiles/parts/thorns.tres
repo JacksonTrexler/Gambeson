@@ -9,5 +9,5 @@ name = "Thorns ??"
 kind = &"decal"
 slots = Dictionary[StringName, StringName]({&"plant": &"plant.bramble"})
 generator = &"thorn"
-density = 6
+density = 8
 noise_seed = 139

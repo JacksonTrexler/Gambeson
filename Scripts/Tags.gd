@@ -35,9 +35,9 @@ const COLOR := {
 	# what units are
 	&"monster": Color("#a0705a"), &"beast": Color("#b08a5a"), &"construct": Color("#a7b1bd"), &"fish": Color("#7ab8c8"),
 	&"boss": Color("#c04a6a"), &"aquatic": Color("#68aee8"), &"rotting": Color("#8a9a5a"), &"tall": Color("#b8c0cc"),
-	# stats
-	&"str": Color("#e0705a"), &"dex": Color("#8fdc8c"), &"con": Color("#d9935e"), &"int": Color("#6f9be0"),
-	&"wis": Color("#9fd6c8"), &"cha": Color("#e08fc8"),
+	# stats: Hue's (color() asks Hue.stat_color(), so Settings > Visual and Tuning/hue.tres win); kept here, the same, for the tools that read this table
+	&"str": Color("#ff8a1f"), &"dex": Color("#f2d43a"), &"con": Color("#5fd068"), &"int": Color("#3fb8e8"),
+	&"wis": Color("#6f7dff"), &"cha": Color("#d06be0"),
 	# what a skill is for
 	&"offensive": Color("#ff9e8a"), &"defensive": Color("#74b4e8"), &"supportive": Color("#8fdc8c"),
 	&"beneficial": Color("#6fdc8c"), &"detrimental": Color("#ff6b5e"), &"damage": Color("#ff9e8a"),
@@ -278,8 +278,12 @@ const PLAIN: Array[StringName] = [&"metal", &"iron", &"cloth", &"padded", &"mail
 const BROAD: Array[StringName] = [&"martial", &"magical", &"specialist", &"physical"]
 
 
-# A tag's colour: its own, else its parent's (a slash is physical's), else NEUTRAL.
+# A tag's colour: a stat's from Hue (its short tag or full name: the one source of stat colours, the hexagon's, a reticle's, a
+# summary's), else its own, else its parent's (a slash is physical's), else NEUTRAL.
 static func color(word: StringName) -> Color:
+	var st := Hue.stat_of(word)
+	if st != &"":
+		return Hue.stat_color(st)
 	if word in COLOR:
 		return COLOR[word]
 	if word in PARENT and PARENT[word] in COLOR:

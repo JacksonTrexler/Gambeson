@@ -808,3 +808,46 @@ static func dress_part(id: StringName) -> TilePart:
 		_dress_parts[id] = load(path) if ResourceLoader.exists(path) else null
 		assert(_dress_parts[id] != null, "tiles.d dress: part %s has no Assets/tiles/parts file" % id)
 	return _dress_parts[id]
+
+
+# ---- wt5-powerlook (docs/plans/wt5-powerlook.md): powered tiles read at a glance ----
+# The words a terrain's effects (effects, afflicts, at_end) add to its view tags, so the tag dresser draws their sigil
+# (tiles.d/25-sigils.json): each effect not quiet (its stat in `sigil_quiet`: the ground's look already says it) gives the
+# `sigils` word of its first key '<tag><sign>', '<stat><sign>', '<sign>' (sign: Effect.helps()). One helpful word and one
+# harmful word at most, the first of each. Call it on the terrain a cell shows (a concealed trap's looks_like): no tell.
+static func power_words(t: Terrain) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if t == null or t.effects.is_empty() and t.afflicts.is_empty() and t.at_end.is_empty():  # (most ground: no lookups, look_of runs a cell at a time)
+		return out
+	var table: Dictionary = knobs().get("sigils", {})
+	var quiet: Array = knobs().get("sigil_quiet", [])
+	var signs := {}
+	for group: Array[Effect] in [t.effects, t.afflicts, t.at_end]:
+		for e in group:
+			if e == null or String(e.stat) in quiet:
+				continue
+			var s := "+" if e.helps() > 0 else "-"
+			if signs.has(s):
+				continue
+			var keys: Array = e.tags.map(func(g: StringName) -> String: return String(g) + s)
+			keys.append_array([String(e.stat) + s, s])
+			for k: String in keys:
+				if table.has(k):
+					signs[s] = true
+					out.append(StringName(table[k]))
+					break
+	return out
+
+
+# A terrain's look dressed for `tags` (its view tags: Terrain.tags, or a cell's run-time ones) and its power words.
+static func dress_terrain(t: Terrain, tags: Array) -> TileLook:
+	if t == null or t.art == null:
+		return null
+	if t.effects.is_empty() and t.afflicts.is_empty() and t.at_end.is_empty():
+		return dress(t.art, tags)
+	var words := power_words(t)
+	if words.is_empty():
+		return dress(t.art, tags)
+	var all := tags.duplicate()
+	all.append_array(words)
+	return dress(t.art, all)

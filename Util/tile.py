@@ -138,7 +138,9 @@ def part(a):
         k, _, v = kv.partition("=")
         k in tf.PART_DEF or die("--set %s: TilePart.gd has no such field (%s)" % (k, ", ".join(sorted(tf.PART_DEF))))
         was = tf.PART_DEF[k]
-        if isinstance(was, list):
+        if re.fullmatch(r"Vector2i?\(.*\)", v):  # a constructor as written: offset=Vector2i(10, 10)
+            d.props.append("%s = %s" % (k, v))
+        elif isinstance(was, list):
             d.props.append("%s = Array[float]([%s])" % (k, ", ".join(repr(float(x)) for x in v.split(","))))
         elif isinstance(was, bool):
             d.props.append("%s = %s" % (k, "true" if v in ("1", "true") else "false"))

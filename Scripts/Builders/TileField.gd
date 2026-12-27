@@ -75,7 +75,7 @@ static func make(v: StringName, tile: Terrain, other: Terrain) -> Image:
 # One display tile of the four corner terrains (TL, TR, BL, BR): composed when each has art, else the first corner's look, flat.
 static func _display(cs: Array, i: int, j: int) -> Image:
 	var M := TileCompose.macro_size()
-	var looks: Array = cs.map(func(t: Terrain) -> Variant: return t.art if t and t.art else null)
+	var looks: Array = cs.map(func(t: Terrain) -> Variant: return TileCompose.dress_terrain(t, t.tags) if t and t.art else null)  # dressed as a battle shows it (its sigils too)
 	if not looks.has(null):
 		return TileCompose.compose(looks, Vector2i(i % M, j % M), (i * 5 + j * 3) & 15)
 	return _full(cs[0])

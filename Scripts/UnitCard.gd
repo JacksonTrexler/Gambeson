@@ -159,7 +159,7 @@ func _judged(card: Dictionary) -> Control:
 	if tier == Judgement.TRIAD:
 		hex.set_triad(card.triad)
 	else:
-		hex.set_stats(card.stats)
+		hex.set_stats(card.stats, card.get("shifts", {}))
 	return hex
 
 
@@ -632,7 +632,7 @@ class Lens extends RefCounted:
 			UnitCard.primed_chips(u, chips)
 			UnitCard.bond_chips(u, chips)
 			var unsure := Perception.hp_unsure(battle, u, u)
-			var rows := [["HP", Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), Unit.HP_COLOR]]  # as it makes itself out (Numbed, a suspected illusion)
+			var rows := [["HP", Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), Hue.bar(Unit.HP_COLOR, Hue.states_of(u, &"hp"))]]  # as it makes itself out (Numbed, a suspected illusion); its colour by what raises or cuts its max (Hue)
 			for r in u.held_reserves():  # what it runs on first, then a second it holds (Focus)
 				rows.append([u.view(r).short(), u.store(r), u.pools()[r], u.view(r).color])
 			if u.holds_energy(u.energy):
@@ -715,7 +715,7 @@ class Lens extends RefCounted:
 			UnitCard.heart_chips(u, chips)
 		var rows := []
 		if r.hp != null:
-			rows.append(["HP", r.hp, r.max_hp, Unit.HP_COLOR])
+			rows.append(["HP", r.hp, r.max_hp, Hue.bar(Unit.HP_COLOR, Hue.states_of(u, &"hp") if not r.effects.is_empty() else [])])  # what raises or cuts its max shows once its effects are made out
 		elif r.healthy != null:
 			rows.append(["HP", "Healthy" if r.healthy else "Bloodied", null, Unit.HP_COLOR if r.healthy else FOE])
 		else:

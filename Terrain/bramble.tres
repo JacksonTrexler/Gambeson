@@ -12,7 +12,7 @@
 script = ExtResource("TileLook")
 parts = Array[ExtResource("TilePart")]([ExtResource("loam"), ExtResource("thorns")])
 edge = ExtResource("edge_soft")
-ramps = Dictionary[StringName, StringName]({&"ground": &"plant.moss"})
+ramps = Dictionary[StringName, StringName]({&"ground": &"plant.briar"})
 priority = 4
 variation = 16
 

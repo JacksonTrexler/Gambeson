@@ -4807,6 +4807,7 @@ func _refresh_bar() -> void:
 		if locked:
 			slot.tooltip_text += "\n" + _why_locked(u)
 		slot.set_exhausted(u.exhaustion.of(s, _quick_next(u, i, s)) if u and s and sense == 2 and not s.passive else 0.0)  # (the selected slot shows what its re-tap would cost)
+		_hue_slot(slot, u, s, r)
 		slot.set_meta(SlotColumns.RUN, u.span(s).size() if u and s else 1)  # a skill spanning several slots is one tall button: kept in a column
 	bar.update_minimum_size()  # (what they say of themselves changes how it wraps)
 
@@ -4877,6 +4878,7 @@ func _refresh_traits(u: Unit) -> void:
 		t.set_badge(_charges(u, s))
 		t.set_lent(u.lent_by(s) if sense == 2 else "")
 		t.set_off(off)
+		_hue_slot(t, u, s, r)
 		if u.traits_suppressed():
 			t.tooltip_text = "Suppressed\n" + t.tooltip_text
 	trait_bar.update_minimum_size()
@@ -4892,6 +4894,17 @@ func _use_band(k: int) -> void:
 func _click_slot(i: int) -> void:
 	_by_key = false
 	use_slot(i)
+
+
+# A slot's stat fill and states (SkillSlot.set_hue()): how much of what s does u's stats bring, as the player's side foresees it from the
+# scores it makes out (the leader knows its own whole: Judgement.own(); an ally as its read judges it, r.judged; nothing judged, no fill),
+# and what is on the skill (Hue.skill_states()).
+func _hue_slot(slot: SkillSlot, u: Unit, s: Skill, r: Read) -> void:
+	if u == null or s == null:
+		slot.set_hue({}, {}, [] as Array[StringName])
+		return
+	var seen: Dictionary = Judgement.own(u).stats if u == command.leader or r == null else (r.judged.stats if r.judged else {})
+	slot.set_hue(Hue.impact(s, u.rank(s), seen), seen, Hue.skill_states(u, s))
 
 
 # How much of u's skill s the player's side makes out (r: its read of u): 2 all of it (the leader's
