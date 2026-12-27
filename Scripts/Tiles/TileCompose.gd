@@ -817,7 +817,7 @@ static func dress_part(id: StringName) -> TilePart:
 # harmful word at most, the first of each. Call it on the terrain a cell shows (a concealed trap's looks_like): no tell.
 static func power_words(t: Terrain) -> Array[StringName]:
 	var out: Array[StringName] = []
-	if t == null:
+	if t == null or t.effects.is_empty() and t.afflicts.is_empty() and t.at_end.is_empty():  # (most ground: no lookups, look_of runs a cell at a time)
 		return out
 	var table: Dictionary = knobs().get("sigils", {})
 	var quiet: Array = knobs().get("sigil_quiet", [])
@@ -843,6 +843,8 @@ static func power_words(t: Terrain) -> Array[StringName]:
 static func dress_terrain(t: Terrain, tags: Array) -> TileLook:
 	if t == null or t.art == null:
 		return null
+	if t.effects.is_empty() and t.afflicts.is_empty() and t.at_end.is_empty():
+		return dress(t.art, tags)
 	var words := power_words(t)
 	if words.is_empty():
 		return dress(t.art, tags)
