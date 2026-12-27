@@ -51,6 +51,7 @@ var _washes := {}  # height - height_flat -> its whole-cell wash slot, for this 
 var _looks := {}  # world cell -> look_of(), for one flush (each is a corner of 4 display cells)
 var _overs := {}  # world cell -> over_of(), likewise
 var _queued := false
+var _drain: Node  # the Drain at work, while a queue() is
 var _fp := {}  # TileLook -> its fingerprint, for this layer's life
 var _keys := {}  # TileLook -> its key(), likewise
 
@@ -142,14 +143,21 @@ func queue(cells: Array) -> void:
 	for c: Vector2i in cells:
 		for t in TOUCH:
 			_pending[c + t] = true
-	set_process(true)
+	if _drain == null and not _pending.is_empty():
+		_drain = Drain.new()
+		_drain.layer = self
+		add_child(_drain)
 
 
-func _process(_dt: float) -> void:
-	if _pending.is_empty():
-		set_process(false)
-		return
-	flush(LookTuning.current().ground_slice_ms)
+# A child that runs only while a queue() is being drained (the layer itself has no _process: a battle with nothing queued costs no CPU a frame).
+class Drain extends Node:
+	var layer: GroundLayer
+
+	func _process(_dt: float) -> void:
+		layer.flush(LookTuning.current().ground_slice_ms)
+		if layer._pending.is_empty():
+			layer._drain = null
+			queue_free()
 
 
 # Recomposes every pending display cell now; with `budget` (ms), as many as fit in it (at least one), the rest left pending (queue()'s).
