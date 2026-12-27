@@ -11,8 +11,11 @@ extends SceneTree
 # kind `starter`: the words make a new game's starter (StarterOps) and Begin starts it (Starter.begin: Game, the save), no scene entered.
 # Tiles (TileOps, docs/plans/tileparts.md 2.2): kind `tile` is terrain; `-- tile <name> <words...> [--on-step W] [--on-turn-end W]` (god tile) says
 # TileOps.lines_for() of them: "name Bog", "green wet glowy", "on_turn_end poison".
+# Worlds (WorldOps, docs/plans/tileparts.md 2.2): kind `map` is scenario (an ArenaSetup, the Map tab), `piece` is setpiece; `-- map <name> <words...>`
+# (god map Moat paint stone 3,4-8,4 stamp shrine 10,2) says WorldOps.lines_for(): "name Moat", then the verbs, a line each.
 
-var builders := {"skill": SkillBuilder, "effect": EffectBuilder, "item": ItemBuilder, "terrain": TerrainBuilder, "unit": UnitBuilder, "setpiece": SetPieceBuilder, "journey": JourneyBuilder, "starter": StarterBuilder}
+var builders := {"skill": SkillBuilder, "effect": EffectBuilder, "item": ItemBuilder, "terrain": TerrainBuilder, "unit": UnitBuilder, "setpiece": SetPieceBuilder, "journey": JourneyBuilder, "starter": StarterBuilder, "scenario": ScenarioBuilder}
+const ALIASES := {"map": "scenario", "piece": "setpiece"}  # god map / god piece, god build map|piece
 
 
 func _initialize() -> void:
@@ -21,9 +24,13 @@ func _initialize() -> void:
 
 func _build(args: PackedStringArray) -> int:
 	var kind := args[0] if args.size() > 0 else ""
-	var said: Array = []  # god tile's name and words, before its first --flag
-	if kind == "tile":
-		kind = "terrain"
+	var said: Array = []  # god tile's (god map's, god piece's) name and words, before its first --flag
+	var world := false  # said are a map's or a piece's (WorldOps), not a tile's
+	if kind in ALIASES:
+		world = true
+		kind = ALIASES[kind]
+	if kind == "tile" or (world and args.size() > 1 and not args[1].begins_with("--")):
+		kind = "terrain" if kind == "tile" else kind
 		var rest := PackedStringArray([kind])
 		var i := 1
 		while i < args.size() and not args[i].begins_with("--"):
@@ -39,7 +46,10 @@ func _build(args: PackedStringArray) -> int:
 	if opt.has("words"):
 		return _words(b, str(opt.words) if opt.words is String else "")
 	var says: Array = opt.get("say", [])
-	if not said.is_empty() or opt.has("on-step") or opt.has("on-turn-end"):
+	if world and not said.is_empty():
+		var nw := WorldOps.split_name(said)
+		says = Array(WorldOps.lines_for(nw[0], nw[1])) + says
+	elif not said.is_empty() or opt.has("on-step") or opt.has("on-turn-end"):
 		says = Array(TileOps.lines_for(str(said[0]) if not said.is_empty() else "", said.slice(1), str(opt.get("on-step", "")), str(opt.get("on-turn-end", "")))) + says
 	if says.is_empty() and (not opt.has("recipe") or not FileAccess.file_exists(str(opt.recipe))):
 		printerr("god build %s --recipe <file> | --say \"<verb> <words>\": no such recipe" % kind)
@@ -50,6 +60,7 @@ func _build(args: PackedStringArray) -> int:
 		IconBuilder.res_root = ForgeEditor.root
 		TerrainBuilder.res_root = ForgeEditor.root
 		SetPieceBuilder.res_root = ForgeEditor.root
+		ScenarioBuilder.res_root = ForgeEditor.root
 	var text := FileAccess.get_file_as_string(str(opt.recipe)) if opt.has("recipe") else JSON.stringify({kind = kind, say = says})
 	if opt.has("from"):  # a unit to start from (its whole state the first event, as the forge's Start from), then the words
 		var from: Variant = load(str(opt.from))

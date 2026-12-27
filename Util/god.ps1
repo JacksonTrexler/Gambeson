@@ -8,6 +8,7 @@
 #   god build <kind> --recipe <file>  replay a recipe headless and add the thing to the game (skill, effect, item, terrain, unit, setpiece, journey; --agent, --role R, --tree T --after S, --to <dir>)
 #   god build <kind>          a builder: skill, unit, scenario, ui or icon (Scenes/Builders/; icon: the pixel editor on a skill picked), or crucible (the hub of the forges)
 #   god tile Bog green wet glowy [--on-turn-end poison] [--on-step W] [--agent] [--to <dir>]  a tile said in words (TileOps), then Add to game; god tile words [verb]: the verbs
+#   god map Moat paint stone 3,4-8,4 stamp shrine 10,2 [--agent] [--to <dir>]  a map said in verbs (WorldOps); god piece the same for a set piece; god map|piece words [verb]
 #   god sound                 the Sound Lab: audition, shape, review and export sounds (Scenes/SoundLab/)
 #
 # Everything after the command goes straight to Godot (see `godot --help`); args after ++ go to the game.
@@ -39,7 +40,7 @@ function Test-Stale {
         Where-Object { $_.FullName.Substring($root.Length) -notmatch $skip -and $_.LastWriteTime -gt $since } | Select-Object -First 1)
 }
 function Invoke-Import { & $godot --headless --path $root --import @args; if ($LASTEXITCODE -eq 0) { New-Item $stamp -ItemType File -Force | Out-Null } }
-if ($cmd -in 'run', 'debug', 'build', 'sound', 'tile' -and (Test-Stale)) { Write-Host 'god: re-importing (files changed since the last import)'; Invoke-Import *> $null }
+if ($cmd -in 'run', 'debug', 'build', 'sound', 'tile', 'map', 'piece' -and (Test-Stale)) { Write-Host 'god: re-importing (files changed since the last import)'; Invoke-Import *> $null }
 
 switch ($cmd) {
     'run'    { & $godot --path $root @rest }
@@ -53,6 +54,10 @@ switch ($cmd) {
     'tile'   {
         if ($rest[0] -eq 'words') { & $godot --headless --path $root -s res://Util/recipe.gd -- terrain --words @($rest | Select-Object -Skip 1); exit $LASTEXITCODE }
         & $godot --headless --path $root -s res://Util/recipe.gd -- tile @rest; exit $LASTEXITCODE
+    }
+    { $_ -in 'map', 'piece' } {
+        if ($rest[0] -eq 'words') { & $godot --headless --path $root -s res://Util/recipe.gd -- $cmd --words @($rest | Select-Object -Skip 1); exit $LASTEXITCODE }
+        & $godot --headless --path $root -s res://Util/recipe.gd -- $cmd @rest; exit $LASTEXITCODE
     }
     'sound'  { & $godot --path $root --scene res://Scenes/SoundLab/sound_lab.tscn @rest }
     'debug'  { & $godot --path $root -d @rest }

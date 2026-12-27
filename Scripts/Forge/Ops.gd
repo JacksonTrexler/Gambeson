@@ -21,7 +21,8 @@ extends RefCounted
 # - words_for(verb, arg, said) -> what argument `arg` may be now (a chip row, the CLI's `god soul words`); shown(verb, word) -> how a chip reads it.
 #
 # A subclass overrides verbs() (the table: {verb: {args = ["arg", ...], title = "Title", key = 0, rest = false, doc = "few words"}}; `key`: how
-# many leading words name the slot, so "tint robe" and "tint hair" are two recipe lines), plan(verb, words) (the gate and the writes, never
+# many leading words name the slot, so "tint robe" and "tint hair" are two recipe lines; `each`: every saying is its own recipe line, a stroke;
+# `shared`: the title as given, several slots may hold it: ForgeLog.group), plan(verb, words) (the gate and the writes, never
 # touching the target: {why, writes = [[path, after], ...], shown = [words], title = ""}), words_for, shown, words_of and, if it wants, expand
 # and check. Paths are ForgeLog's ("doll/body" writes the doll's body), so undo, rewind and replay need nothing new.
 
@@ -101,7 +102,8 @@ func run(verb: StringName, words: Array) -> Dictionary:
 		done.append([w[0], before, w[1]])
 	var events: Array = []
 	if not done.is_empty() and log:
-		events.append(log.group(p.title, verb, words, done, p.get("shown", []), p.key))
+		var spec: Dictionary = verbs()[verb]
+		events.append(log.group(p.title, verb, words, done, p.get("shown", []), p.key, -1, spec.get("each", false), spec.get("shared", false)))
 	return {ok = true, why = &"", events = events, near = PackedStringArray(), problems = check() if not done.is_empty() else []}
 
 
