@@ -50,6 +50,8 @@ static func pack() -> Dictionary:
 		out.knowledge = Knowledge.pack()
 	if not Game.library.is_empty():
 		out.library = Game.library
+	if not Journey.pack().is_empty():
+		out.journey = Journey.pack()  # the journey being played and its next step (an older save has none: no journey)
 	return out
 
 
@@ -115,6 +117,7 @@ static func unpack(d: Dictionary) -> void:
 	Knowledge.unpack(d.get("knowledge"))  # a file from before it: nothing known
 	var lib: Variant = d.get("library")
 	Game.library = lib if lib is Dictionary else {}  # a file from before it: sealed, no builds
+	Journey.unpack(d.get("journey"))
 
 
 # A version 1 file (no roster): its hero, with its level, XP, hearts, outfit, bar and lapses, as the roster's one entry.
@@ -221,4 +224,5 @@ static func erase() -> void:
 	for p in [PATH, PATH + ".bad", PATH + ".tmp"]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	Journey.unpack(null)
 	Game.reset()

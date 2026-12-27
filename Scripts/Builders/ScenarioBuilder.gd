@@ -6,12 +6,14 @@ extends Builder
 # each a faction and who it fields: a count drawn from the unit pool by tags, class units at a level, and units named outright (any unit scene, the
 # unit builder's drafts too). Paint lays hand-made ground over what the seed generates (L11, ArenaSetup.ground): a ground from the terrain palette, a
 # height a tile (the noise's own where none is painted), and where each side stands (ArenaSide.anchor); the flood is the form's level, shown on the
-# painter as water. A stroke is one event titled by the map, the brush its value ("Duel": "Stone"). The preview is the whole map, from Arena.plan()
+# painter as water. Every paint control says a WorldOps verb (docs/plans/tileparts.md 2.2: the tab is a skin; `god map` says the same lines): a stroke
+# (brush, line, box, fill; brush sizes 1-3), a set piece stamped, a side's anchor, the size (crops the ground) is one event, a stroke titled by the
+# map, the brush its value ("Duel": "Stone"). The preview is the whole map, from Arena.plan()
 # (the heights, water and each side's anchor a battle of that seed gets, the painted ground tinted in). Save keeps it as the player's own preset
 # (user://arenas), Add to game writes Arenas/<id>.tres; both show on the Arena screen. Try it plays it. How-to: docs/help/worldforge.md.
 
 const TAB_NAME := "Map"  # (ForgeShell.tab_name)
-const TOOLS: Array[Array] = [[&"ground", "Ground"], [&"height", "Height"], [&"anchor", "Anchor"]]
+const TOOLS: Array[Array] = [[&"ground", "Ground"], [&"height", "Height"], [&"anchor", "Anchor"], [&"stamp", "Stamp"]]
 const CELL_MIN := 4.0  # px a tile, least and most: a map is many tiles across
 const CELL_MAX := 14.0
 const WATER := Color(0.22, 0.42, 0.66)
@@ -22,12 +24,16 @@ var tool := &"ground"
 var brush: Terrain  # the ground the ground tool lays (none: it clears)
 var level := 3  # the height the height tool lays (-1: it clears)
 var side := 0  # whose anchor the anchor tool places
+var stamp: SetPiece  # what the stamp tool lays
+var stroke := WorldStroke.new()  # the gesture under way, its shape and brush size
 var painter: RowsView
-var _before: Variant  # the ground as the stroke began
-var _stroking := false
+var _words_note := ""  # what the Words box last refused, with the nearest words
+var _words_label: Label
+static var res_root := "res://"  # where Add to game writes Arenas/ (god map --to points it at a folder of its own)
 var _plan := {}  # Arena.plan() of the map as it is, for the painter's wash and marks
 var _bare := Locale.new()  # what the painter holds while the map has no ground of its own
 var _palettes := {}  # tool -> the palette shown for it
+var _shapes: HFlowContainer  # the brush's shape and size chips
 var _sides_box: HFlowContainer
 static var _tones := {}  # terrain name -> its average colour (the preview's tint)
 
@@ -66,7 +72,7 @@ func adopt(o: Object) -> Object:
 
 
 func form_options() -> Dictionary:
-	return {only = ["# Map", &"size", &"seed", &"flood_level", "# Sides", &"sides"], open = ["Map", "Sides"]}
+	return {only = ["# Map", &"size", &"seed", &"flood_level", "# Sides", &"sides"], open = ["Map", "Sides"], ops = {size = &"size"}, via = _via}
 
 
 func extend_form(f: Form) -> void:
@@ -86,18 +92,26 @@ func extend_form(f: Form) -> void:
 	row.add_child(fill)
 	paint.add_child(row)
 	_palettes.clear()
-	var pals := {ground = _flow(), height = _flow(), anchor = _flow()}
+	var pals := {ground = _flow(), height = _flow(), anchor = _flow(), stamp = _flow()}
 	var swatches := ButtonGroup.new()
 	for t in [null] + SetPieceBuilder.grounds():
 		pals.ground.add_child(SetPieceBuilder.swatch(t, swatches, func() -> void: brush = t, t == brush))
 	var levels := ButtonGroup.new()
 	for h in range(-1, ArenaTuning.current().max_height + 1):
 		pals.height.add_child(_chip(HEIGHT_KEY if h < 0 else str(h), "Noise" if h < 0 else "Height %d" % h, levels, h == level, func() -> void: level = h))
+	var stamps := ButtonGroup.new()
+	for p in SetPieces.current().all():
+		if p.locale and p.locale.name != "":
+			var b := _chip(p.locale.name, "", stamps, p == stamp, func() -> void: stamp = p)
+			b.custom_minimum_size.x = 0.0
+			pals.stamp.add_child(b)
 	_sides_box = pals.anchor
 	_fill_sides()
 	for t in pals:
 		_palettes[StringName(t)] = pals[t]
 		paint.add_child(pals[t])
+	_shapes = stroke.controls(_chip)
+	paint.add_child(_shapes)
 	_show_palette()
 	painter = RowsView.new(s.ground if s.ground else _bare)
 	painter.cell_min = CELL_MIN
@@ -125,6 +139,7 @@ func extend_form(f: Form) -> void:
 				s.modifiers.erase(t)
 			_changed(&"modifiers"))
 		flow.add_child(cb)
+	_words_label = WordsBox.card(f, 2, "paint stone 3,4-8,4", say_words, _words_note)
 
 
 func _flow() -> HFlowContainer:
@@ -136,15 +151,7 @@ func _flow() -> HFlowContainer:
 
 # A toggle in a palette row.
 func _chip(text: String, tip: String, group: ButtonGroup, on: bool, pick: Callable) -> Button:
-	var b := Button.new()
-	b.toggle_mode = true
-	b.button_group = group
-	b.text = text
-	b.tooltip_text = tip
-	b.custom_minimum_size = Vector2(SetPieceBuilder.SWATCH, SetPieceBuilder.SWATCH)
-	b.set_pressed_no_signal(on)
-	b.pressed.connect(pick)
-	return b
+	return SetPieceBuilder.chip(text, tip, group, on, pick)
 
 
 func _use_tool(t: StringName) -> void:
@@ -156,6 +163,8 @@ func _use_tool(t: StringName) -> void:
 func _show_palette() -> void:
 	for t in _palettes:
 		_palettes[t].visible = t == tool
+	if _shapes:
+		_shapes.visible = tool in [&"ground", &"height"]
 
 
 # One button a side, in its faction's colour, and the one that sends every side back to the ring.
@@ -222,112 +231,118 @@ func _shade(c: Vector2i) -> Color:
 
 
 func _press(cell: Vector2i) -> void:
-	if tool == &"anchor":
-		_anchor(cell)
-		return
-	_before = ForgeLog.copy((item as ArenaSetup).ground)
-	_stroking = true
-	_put(cell)
+	match tool:
+		&"anchor":
+			_anchor(cell)
+		&"stamp":
+			if stamp:
+				say_verb(&"stamp", [WorldOps.piece_id(stamp), _cw(cell)])
+		_:
+			stroke.begin(item, tool, _value(), cell)
+			_shown()
 
 
 func _put(cell: Vector2i) -> void:
-	var s: ArenaSetup = item
-	if not _stroking or not Rect2i(Vector2i.ZERO, s.size).has_point(cell):
-		return
-	if _lay(_own(), cell):
-		if tool == &"height":
-			_paint_view()
-		painter.queue_redraw()
-
-
-# `cell` of `l` as the brush has it; whether it could be (a ground with no key character left can't).
-func _lay(l: Locale, cell: Vector2i) -> bool:
-	if tool == &"height":
-		Locale.put(l.heights, cell.x, cell.y, " " if level < 0 else Locale.DIGITS[mini(level, Locale.DIGITS.length() - 1)])
-		return true
-	var ch := " " if brush == null else SetPieceBuilder.key_for(l, brush)
-	if ch == "":
-		return false
-	Locale.put(l.rows, cell.x, cell.y, ch)
-	return true
-
-
-# The map's own ground, made when it has none.
-func _own() -> Locale:
-	var s: ArenaSetup = item
-	if s.ground == null:
-		s.ground = Locale.new()
-	s.ground.area = Rect2i(Vector2i.ZERO, s.size)
-	painter.locale = s.ground
-	return s.ground
+	if stroke.active:
+		stroke.reach(item, cell)
+		_shown()
 
 
 func _release() -> void:
-	if not _stroking:
-		return
-	_stroking = false
-	_finish()
+	if stroke.active:
+		verb_done(stroke.finish(item, history))
 
 
-# The stroke is done: the key without what no row uses, no ground at all when nothing is painted, one event if anything changed.
-func _finish() -> void:
-	var s: ArenaSetup = item
-	if s.ground:
-		SetPieceBuilder.tidy(s.ground)
-		if s.ground.key.is_empty() and "".join(s.ground.heights).strip_edges() == "":
-			s.ground = null
-	_paint_view()
-	if ForgeLog.same(_before, s.ground):
-		return
-	history.seal()
-	history.record("ground", _before, s.ground, _event_title(), [_brush_word()])
-	history.seal()
-	_recorded()
+# The word the brush lays: a ground's (clear) or a height (noise).
+func _value() -> String:
+	if tool == &"height":
+		return WorldOps.NOISE if level < 0 else str(level)
+	return WorldOps.word_of(brush)
 
 
-# Every tile as the brush has it.
+static func _cw(c: Vector2i) -> String:
+	return "%d,%d" % [c.x, c.y]
+
+
+# The gesture as it is, on the painter.
+func _shown() -> void:
+	if tool == &"height":
+		_paint_view()
+	elif painter:
+		painter.locale = (item as ArenaSetup).ground if (item as ArenaSetup).ground else _bare
+		painter.queue_redraw()
+
+
+# Every tile as the brush has it (`paint <ground> all`, `height <h> all`).
 func _fill() -> void:
-	if tool == &"anchor":
-		return
-	var s: ArenaSetup = item
-	_before = ForgeLog.copy(s.ground)
-	var l := _own()
-	for y in s.size.y:
-		for x in s.size.x:
-			_lay(l, Vector2i(x, y))
-	_finish()
+	if tool in [&"ground", &"height"]:
+		say_verb(&"height" if tool == &"height" else &"paint", [_value(), "all"])
 
 
 # Side `side` stands round `cell`: one event on the sides, titled Anchor, valued by the faction.
 func _anchor(cell: Vector2i) -> void:
-	var s: ArenaSetup = item
-	if side >= s.sides.size() or not Rect2i(Vector2i.ZERO, s.size).has_point(cell):
-		return
-	var was: Array = ForgeLog.copy(s.sides)
-	s.sides[side].anchor = cell
-	_sides_event(was, [s.sides[side].faction.name if s.sides[side].faction else "Side %d" % (side + 1)])
+	say_verb(&"anchor", [str(side + 1), _cw(cell)])
 
 
 func _ring() -> void:
-	var s: ArenaSetup = item
-	var was: Array = ForgeLog.copy(s.sides)
-	for x in s.sides:
-		x.anchor = Vector2i(-1, -1)
-	_sides_event(was, ["Ring"])
+	say_verb(&"anchor", [WorldOps.RING])
 
 
-func _sides_event(was: Array, words: Array) -> void:
-	if ForgeLog.same(was, (item as ArenaSetup).sides):
+# --- Verbs (WorldOps): every paint control says one
+
+func ops_for(o: Object, h: ForgeLog) -> Ops:
+	return WorldOps.new(o, h)
+
+
+func ops() -> WorldOps:
+	return ops_for(item, history)
+
+
+# The name box says the name verb; typing a key at a time folds into one event (ForgeLog.fold_last).
+func set_item_name(t: String) -> void:
+	if item == null or t == item_name():
 		return
-	history.seal()
-	history.record("sides", was, (item as ArenaSetup).sides, "Anchor", words)
-	history.seal()
+	if history == null:
+		(item as ArenaSetup).name = t
+		return
+	if ops().run(&"name", Array(t.split(" ", false))).ok and not history.events.is_empty():
+		history.fold_last()
+	if form:
+		form.snapshot()
+
+
+func say_verb(verb: StringName, words: Array) -> Dictionary:
+	return verb_done(ops().run(verb, words))
+
+
+# The Words box: a line said (verbs, as god map takes them); what it refused stays in the box's note with the nearest words.
+func say_words(text: String) -> Dictionary:
+	var o := ops()
+	var r := o.say(text)
+	if not r.events.is_empty():
+		verb_done({ok = true, events = r.events})
+	_words_note = WordsBox.note_of(o)
+	if _words_label:
+		_words_label.text = _words_note
+		_words_label.visible = _words_note != ""
+	return r
+
+
+func _via(verb: StringName, value: Variant) -> Dictionary:
+	return verb_done(ops().run_value(verb, value))
+
+
+# A verb's event made: the painter, the forms and the preview as the map is now.
+func verb_done(r: Dictionary) -> Dictionary:
 	_paint_view()
-	_recorded()
+	if r.get("ok", false) and not r.events.is_empty():
+		_recorded()
+	return r
 
 
 func _recorded() -> void:
-	form.snapshot()  # (the form's copy of the map is the stroke's now)
+	if form:
+		form.snapshot()  # (the form's copy of the map is the verb's now)
 	placed()
 	_autosave_soon()
 	_redraw()
@@ -432,7 +447,7 @@ func save_draft() -> String:
 
 
 func add_to_project() -> String:
-	return Builder.write(item, "res://Arenas", (item as ArenaSetup).id())
+	return Builder.write(item, res_root + "Arenas", (item as ArenaSetup).id())
 
 
 func try_it() -> void:

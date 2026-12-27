@@ -1,0 +1,847 @@
+#!/usr/bin/env python3
+"""Tileforge reference renderer (docs/plans/tileparts.md 2.1, 2.4): tile parts -> pixels. Scripts/Tiles/TileCompose.gd is its
+runtime twin, held at 0 px parity by Tests/tilecompose_test.gd against the reference sheets this writes.
+
+  python3 Util/tileforge.py render [terrain ...]     # Tiles/<id>.png (the 1x icon) + Assets/tiles/ref/<id>.png per terrain with art
+  python3 Util/tileforge.py check                    # every icon and reference sheet is what the parts draw now; masks seam (exit 1)
+  python3 Util/tileforge.py sheet <out.png> [--scale 4]   # contact sheet: masks per edge, each look's 16 transitions, a field, 1x tiles
+  python3 Util/tileforge.py field <out.png> [--scale 2]   # a sample map drawn through the dual grid
+
+Data: Assets/tiles/parts/<id>.tres (TilePart), a Terrain's `art` (TileLook, inline), Assets/tiles/tiles.json (+ tiles.d/*.json by
+name order) for knobs, Assets/tiles/ramps.json (then Assets/parts/ramps.json) for ramps "family.name". Defaults come from
+TilePart.gd / TileLook.gd themselves, so the two sides never disagree on an unset field.
+
+Platform stability: all maths is +, -, *, / on doubles (exact IEEE everywhere) and integer hashes; no trig, no libm, no Python
+random. Every noise value that feeds a threshold goes through snap() (1e-6 grid, then 1e-9 toward zero; folk.snap's rule), and
+TILE_JITTER=<x> nudges each first: a +-1e-12 run must change no pixel (`check` with the variable set).
+"""
+import argparse, glob, json, math, os, re, sys
+
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tres import ROOT, die, read, sections
+
+SNAP = 1e6
+INSIDE = 1e-9
+JITTER = float(os.environ.get("TILE_JITTER", "0") or 0)
+M32 = 0xFFFFFFFF
+REF_DIR = "Assets/tiles/ref"
+
+
+def snap(x):
+    q = math.floor((x + JITTER) * SNAP + 0.5) / SNAP
+    return q - INSIDE if q > 0 else (q + INSIDE if q < 0 else q)
+
+
+def h32(*xs):  # FNV-1a over 32-bit words, then a murmur-style finish; TileCompose.h32 is the same, op for op
+    h = 2166136261
+    for x in xs:
+        h = ((h ^ (x & M32)) * 16777619) & M32
+    h ^= h >> 15
+    h = (h * 0x2C1B3C6D) & M32
+    h ^= h >> 12
+    h = (h * 0x297A2D39) & M32
+    h ^= h >> 15
+    return h
+
+
+def unit(h):
+    return h / 4294967296.0
+
+
+def noise(seed, cells, gx, gy):  # periodic value noise: lattice `cells` wide, gx, gy in lattice units (0..cells), smoothstep blend
+    i = int(math.floor(gx))
+    j = int(math.floor(gy))
+    fx = gx - i
+    fy = gy - j
+    i0, i1, j0, j1 = i % cells, (i + 1) % cells, j % cells, (j + 1) % cells
+    sx = fx * fx * (3.0 - 2.0 * fx)
+    sy = fy * fy * (3.0 - 2.0 * fy)
+    a = unit(h32(seed, i0, j0))
+    b = unit(h32(seed, i1, j0))
+    c = unit(h32(seed, i0, j1))
+    d = unit(h32(seed, i1, j1))
+    return (a * (1.0 - sx) + b * sx) * (1.0 - sy) + (c * (1.0 - sx) + d * sx) * sy
+
+
+# ---------- data ----------
+def _merge(a, b):
+    for k, v in b.items():
+        a[k] = _merge(a.get(k, {}), v) if isinstance(v, dict) and isinstance(a.get(k), dict) else v
+    return a
+
+
+def knobs():
+    d = json.load(open(os.path.join(ROOT, "Assets/tiles/tiles.json")))
+    for f in sorted(glob.glob(os.path.join(ROOT, "Assets/tiles/tiles.d/*.json"))):
+        _merge(d, json.load(open(f)))
+    return d
+
+
+K = knobs()
+T = int(K["tile"])
+MACRO = int(K["macro"])
+
+
+def ramps():
+    out = {}
+    for f in ("Assets/parts/ramps.json", "Assets/tiles/ramps.json"):  # tile families last, so they win a clash
+        for fam, rs in json.load(open(os.path.join(ROOT, f)))["materials"].items():
+            for name, tones in rs.items():
+                out["%s.%s" % (fam, name)] = [tuple(int(t.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)) for t in tones]
+    return out
+
+
+RAMPS = ramps()
+
+
+class Lit:  # a tiny reader for Godot's text values: what .tres files and `@export var x := <value>` hold
+    TOK = re.compile(r'\s*(&?"(?:[^"\\]|\\.)*"|-?\d+\.\d*(?:e[-+]?\d+)?|-?\d+(?:e[-+]?\d+)?|[A-Za-z_][\w]*|[\[\](){},:])')
+
+    def __init__(self, s):
+        self.t = [m.group(1) for m in self.TOK.finditer(s)]
+        self.i = 0
+
+    def peek(self):
+        return self.t[self.i] if self.i < len(self.t) else None
+
+    def take(self, want=None):
+        tok = self.t[self.i]
+        self.i += 1
+        if want is not None and tok != want:
+            raise ValueError("expected %s, got %s" % (want, tok))
+        return tok
+
+    def value(self):
+        tok = self.take()
+        if tok.startswith('"') or tok.startswith('&"'):
+            return json.loads(tok.lstrip("&"))
+        if tok == "[":
+            out = []
+            while self.peek() != "]":
+                out.append(self.value())
+                if self.peek() == ",":
+                    self.take()
+            self.take("]")
+            return out
+        if tok == "{":
+            out = {}
+            while self.peek() != "}":
+                k = self.value()
+                self.take(":")
+                out[k] = self.value()
+                if self.peek() == ",":
+                    self.take()
+            self.take("}")
+            return out
+        if tok in ("true", "false"):
+            return tok == "true"
+        if tok == "null":
+            return None
+        if re.match(r"-?\d", tok):
+            return float(tok) if re.search(r"[.e]", tok) else int(tok)
+        if tok in ("Array", "Dictionary") and self.peek() == "[":  # typed: Array[T]([...]), Dictionary[K, V]({...})
+            depth = 0
+            while True:
+                x = self.take()
+                depth += x == "["
+                depth -= x == "]"
+                if depth == 0:
+                    break
+            self.take("(")
+            v = self.value()
+            self.take(")")
+            return v
+        if self.peek() == "(":  # a constructor: Color(...), Vector2i(...), ExtResource("id"), Color8(...)
+            self.take("(")
+            args = []
+            while self.peek() != ")":
+                args.append(self.value())
+                if self.peek() == ",":
+                    self.take()
+            self.take(")")
+            if tok in ("ExtResource", "SubResource"):
+                return (tok, args[0])
+            if tok == "Color8":
+                return tuple(args) + (255,) * (4 - len(args))
+            if tok == "Color":
+                return tuple(int(math.floor(c * 255.0 + 0.5)) for c in args) + (255,) * (4 - len(args))
+            return tuple(args)
+        return tok
+
+
+def lit(s):
+    return Lit(s).value()
+
+
+def defaults(script):  # @export var x := value / : Type = value, as the class itself sets them
+    out = {}
+    for name, val in re.findall(r"^@export(?:_\w+\([^)]*\))? var (\w+)\s*(?::[^=\n]*)?:?=\s*(.+?)(?:\s+#.*)?$", read(script), re.M):
+        try:
+            out[name] = lit(val)
+        except (ValueError, IndexError):
+            pass
+    return out
+
+
+PART_DEF = defaults("Scripts/Tiles/TilePart.gd")
+LOOK_DEF = defaults("Scripts/Tiles/TileLook.gd")
+
+
+def _props(sec):
+    return {k: lit(v) for k, v in sec["props"].items() if k != "script" and k != "metadata/_custom_type_script"}
+
+
+_PARTS = {}
+
+
+def load_part(path):  # res:// path -> dict of every setting
+    if path not in _PARTS:
+        secs = sections(read(path.replace("res://", "")))
+        res = next(s for s in secs if s["kind"] == "resource")
+        p = dict(PART_DEF)
+        p.update(_props(res))
+        _PARTS[path] = p
+    return _PARTS[path]
+
+
+def load_look(terrain_path):  # Terrain/<id>.tres -> its art as a dict (parts resolved), or None
+    secs = sections(read(terrain_path))
+    ext = {s["attrs"]["id"]: s["attrs"].get("path") for s in secs if s["kind"] == "ext_resource"}
+    sub = {s["attrs"]["id"]: s for s in secs if s["kind"] == "sub_resource"}
+    res = next(s for s in secs if s["kind"] == "resource")
+    if "art" not in res["props"]:
+        return None
+
+    def deref(ref):
+        kind, rid = ref
+        if kind == "ExtResource":
+            return load_part(ext[rid])
+        p = dict(PART_DEF)
+        p.update(_props(sub[rid]))
+        return p
+
+    art = lit(res["props"]["art"])
+    look = dict(LOOK_DEF)
+    look.update(_props(sub[art[1]]) if art[0] == "SubResource" else {})
+    look["parts"] = [deref(r) for r in look.get("parts", [])]
+    look["edge"] = deref(look["edge"]) if look.get("edge") else load_part("res://Assets/tiles/parts/edge_soft.tres")
+    look["ramps"] = look.get("ramps") or {}
+    look["key"] = "%s|%s|%s" % (",".join(p["id"] for p in look["parts"]), look["edge"]["id"],
+                                ",".join("%s=%s" % (s, look["ramps"][s]) for s in sorted(look["ramps"])))
+    look["terrain"] = os.path.basename(terrain_path)[:-5]
+    return look
+
+
+def looks():
+    out = {}
+    for p in sorted(glob.glob(os.path.join(ROOT, "Terrain/*.tres"))):
+        lk = load_look(os.path.relpath(p, ROOT))
+        if lk:
+            out[lk["terrain"]] = lk
+    return out
+
+
+def ramp(part, slot, look):
+    name = look["ramps"].get(slot, part["slots"].get(slot, ""))
+    if name.startswith("#") and len(name) == 7:  # a hex said as a tint (TileOps): a dye, as TileCompose.ramp
+        from recolor import dye_ramp
+        return dye_ramp(tuple(int(name[i:i + 2], 16) for i in (1, 3, 5)))
+    name in RAMPS or die("part %s: slot %s names ramp %r, in no ramps file" % (part["id"], slot, name))
+    return RAMPS[name]
+
+
+# ---------- parts ----------
+_MACRO = {}
+
+
+def macro_tones(g):  # the ground part's periodic macro texture: tone index per px, P x P (P = T * MACRO)
+    key = (g["id"], g["noise_seed"], g["scale"], g["octaves"], g["gain"], tuple(g["cuts"]))
+    if key in _MACRO:
+        return _MACRO[key]
+    P = T * MACRO
+    out = [[0] * P for _ in range(P)]
+    for y in range(P):
+        for x in range(P):
+            v = 0.0
+            amp = 1.0
+            tot = 0.0
+            cells = g["scale"]
+            for o in range(g["octaves"]):
+                v += amp * noise(g["noise_seed"] + o * 101, cells, (x + 0.5) * cells / P, (y + 0.5) * cells / P)
+                tot += amp
+                amp *= g["gain"]
+                cells *= 2
+            v = snap(v / tot)
+            k = 0
+            for c in g["cuts"]:
+                if v >= c:
+                    k += 1
+            out[y][x] = k
+    _MACRO[key] = out
+    return out
+
+
+_MASKS = {}
+
+
+def masks(e):  # 16 masks, bits TL=1 TR=2 BL=4 BR=8; px sampled at x / (T - 1) so a mask's edge column IS its neighbour's
+    key = (e["id"], e["noise_seed"], e["rough"], e["lumps"], e["min_island"])
+    if key in _MASKS:
+        return _MASKS[key]
+    out = []
+    n = e["lumps"]
+    for bits in range(16):
+        tl, tr, bl, br = [(bits >> i) & 1 for i in range(4)]
+        m = [[0] * T for _ in range(T)]
+        for y in range(T):
+            v = y / (T - 1)
+            for x in range(T):
+                u = x / (T - 1)
+                f = (tl * (1.0 - u) + tr * u) * (1.0 - v) + (bl * (1.0 - u) + br * u) * v
+                f += (noise(e["noise_seed"], n, u * n, v * n) - 0.5) * e["rough"] * 2.0
+                m[y][x] = 1 if snap(f) >= 0.5 else 0
+        out.append(despeckle(m, e["min_island"]))
+    _MASKS[key] = out
+    return out
+
+
+def masks_v(e, mv):  # mask variant mv (0: masks()): a second noise inside, weighted by a bump 0 on the border; TileCompose.masks_v
+    if mv <= 0:
+        return masks(e)
+    key = (e["id"], e["noise_seed"], e["rough"], e["lumps"], e["min_island"], "v", mv)
+    if key in _MASKS:
+        return _MASKS[key]
+    vary = float(K.get("mask_vary", 0.2))
+    n = e["lumps"]
+    vs = e["noise_seed"] + 7919 * mv
+    out = []
+    for bits in range(16):
+        tl, tr, bl, br = [(bits >> i) & 1 for i in range(4)]
+        m = [[0] * T for _ in range(T)]
+        for y in range(T):
+            v = y / (T - 1)
+            for x in range(T):
+                u = x / (T - 1)
+                f = (tl * (1.0 - u) + tr * u) * (1.0 - v) + (bl * (1.0 - u) + br * u) * v
+                f += (noise(e["noise_seed"], n, u * n, v * n) - 0.5) * e["rough"] * 2.0
+                f += (noise(vs, n, u * n, v * n) - 0.5) * vary * 2.0 * (16.0 * u * (1.0 - u) * v * (1.0 - v))
+                m[y][x] = 1 if snap(f) >= 0.5 else 0
+        out.append(despeckle(m, max(e["min_island"], int(K.get("mask_min_island", 0)))))
+    _MASKS[key] = out
+    return out
+
+
+def mask_variants():
+    return max(1, int(K.get("mask_variants", 1)))
+
+
+def dress(look, tags):  # the tag dresser (tiles.d/20-dress.json "dress"): TileCompose.dress, op for op
+    table = K.get("dress", {})
+    have = {t for p in look["parts"] + [look["edge"]] for t in p["tags"]}
+    ids = {p["id"] for p in look["parts"]}
+    add = []
+    for t in tags:
+        if t not in table or t in have:
+            continue
+        for pid in table[t]:
+            p = load_part("res://Assets/tiles/parts/%s.tres" % pid)
+            if p["id"] not in ids:
+                ids.add(p["id"])
+                add.append(p)
+    if not add:
+        return look
+    parts = list(look["parts"]) + [p for p in add if p["kind"] != "glow"]
+    glows = [p for p in parts if p["kind"] == "glow"]
+    parts = [p for p in parts if p["kind"] != "glow"] + glows + [p for p in add if p["kind"] == "glow"]
+    d = dict(look)
+    d["parts"] = parts
+    d["key"] = "%s|%s|%s" % (",".join(p["id"] for p in parts), look["edge"]["id"], ",".join("%s=%s" % (s, look["ramps"][s]) for s in sorted(look["ramps"])))
+    return d
+
+
+def despeckle(m, least):  # flip every 4-connected patch under `least` px that doesn't touch the border (the border is shared)
+    seen = [[False] * T for _ in range(T)]
+    flips = []
+    for y0 in range(T):
+        for x0 in range(T):
+            if seen[y0][x0]:
+                continue
+            val = m[y0][x0]
+            stack = [(x0, y0)]
+            seen[y0][x0] = True
+            patch = []
+            edge = False
+            while stack:
+                x, y = stack.pop()
+                patch.append((x, y))
+                edge = edge or x == 0 or y == 0 or x == T - 1 or y == T - 1
+                for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if 0 <= nx < T and 0 <= ny < T and not seen[ny][nx] and m[ny][nx] == val:
+                        seen[ny][nx] = True
+                        stack.append((nx, ny))
+            if not edge and len(patch) < least:
+                flips += patch
+    for x, y in flips:
+        m[y][x] ^= 1
+    return m
+
+
+def streak_dir(angle):  # integer steps across streaks: no trig
+    return {0: (0, 1), 45: (1, 1), 90: (1, 0), 135: (1, -1)}.get(angle % 180) or die("streak angle %s: a multiple of 45" % angle)
+
+
+def streaks(tones, part, window, frame, top, lift):  # sheen / liquid: raise tones along diagonal streaks, in world px (periodic)
+    dx, dy = streak_dir(part["angle"])
+    per = part["period"]
+    P = T * MACRO
+    shift = frame * per // part["frames"] if part["kind"] == "liquid" else 0
+    cells = part["scale"]
+    for y in range(T):
+        Y = window[1] * T + y
+        for x in range(T):
+            X = window[0] * T + x
+            s = (X * dx + Y * dy + shift) % per
+            if s >= part["width"]:
+                continue
+            gx = ((X + shift) % P + 0.5) * cells / P
+            n = snap(noise(part["noise_seed"], cells, gx, (Y + 0.5) * cells / P))
+            if n < 1.0 - part["strength"]:
+                continue
+            k = tones[y][x] + (lift if s == 0 else 1)
+            tones[y][x] = k if k < top else top
+
+
+DECAL = {  # generator -> [(dx, dy, tone)]: tone indexes the decal's own ramp (0 darkest)
+    "dot": [(0, 0, 2), (1, 0, 3), (0, 1, 2), (1, 1, 1), (0, 2, 0), (1, 2, 0)],
+    "tuft": [(0, 0, 3), (-1, 1, 2), (1, 1, 2), (0, 1, 2), (-2, 0, 3), (2, 0, 3), (0, 2, 1)],
+    "crack": [(0, 0, 0), (1, 1, 0), (2, 1, 0), (3, 2, 0), (1, 0, 2), (3, 1, 2)],
+    "flake": [(1, 0, 2), (0, 1, 2), (1, 1, 3), (2, 1, 2), (1, 2, 2), (3, 3, 1), (-1, -1, 1)],  # frost: a small rime star (wt2-dress)
+    # wt2b-art (dx -2..3, dy -3..5 keep every mark inside the tile)
+    "blade": [(0, -3, 3), (0, -2, 3), (0, -1, 2), (0, 0, 2), (0, 1, 2), (0, 2, 1), (0, 3, 1), (-1, -1, 3), (-1, 0, 2), (-2, -2, 3),
+              (-1, 2, 1), (1, 0, 3), (1, 1, 2), (2, -1, 3), (1, 3, 1), (-1, 3, 0), (1, 4, 0), (0, 4, 0)],  # tall grass: three leaning blades
+    "reed": [(0, -3, 0), (0, -2, 0), (0, -1, 2), (0, 0, 2), (0, 1, 1), (0, 2, 1), (0, 3, 1), (2, -2, 0), (2, -1, 0), (2, 0, 3),
+             (2, 1, 2), (2, 2, 1), (2, 3, 1), (1, 4, 1), (-1, 1, 3), (-1, 2, 2), (-2, 0, 3), (3, 4, 1)],  # two stalks with dark heads, a leaf
+    "leaf": [(1, -1, 2), (0, 0, 2), (1, 0, 3), (2, 0, 2), (0, 1, 3), (1, 1, 2), (2, 1, 1), (-1, 1, 2), (0, 2, 1), (1, 2, 0)],  # a fallen leaf
+    "thorn": [(-2, 0, 0), (-1, 0, 1), (0, 1, 1), (1, 1, 0), (2, 2, 1), (3, 2, 0), (0, -1, 0), (1, -2, 1), (1, -3, 0), (0, 2, 0),
+              (-1, 3, 1), (-2, 4, 0), (-1, -1, 3), (2, 1, 3), (0, 3, 3), (1, -1, 2)],  # a tangle of stems, pale thorns
+    "star": [(0, 0, 3), (1, 0, 2), (-1, 0, 2), (0, 1, 2), (0, -1, 2), (2, 0, 1), (-2, 0, 1), (0, 2, 1), (0, -2, 1)],  # a four-point sparkle
+    "bubble": [(0, -1, 3), (1, -1, 3), (-1, 0, 3), (2, 0, 1), (-1, 1, 2), (2, 1, 0), (0, 2, 1), (1, 2, 0)],  # a ring lit top-left
+}
+
+
+def decals(px, part, look, window, variant):  # in its own (first) slot's ramp, so a look's "ground" tint leaves pebbles grey
+    part["slots"] or die("decal %s: no slot" % part["id"])
+    r = ramp(part, next(iter(part["slots"])), look)
+    shape = DECAL.get(part["generator"]) or die("decal %s: generator %r (%s)" % (part["id"], part["generator"], ", ".join(DECAL)))
+    w = window[0] + window[1] * MACRO
+    n = h32(part["noise_seed"], variant, w, 0) % (part["density"] + 1)
+    for k in range(n):
+        h = h32(part["noise_seed"], variant, w, k + 1)
+        ox = 3 + h % (T - 8)
+        oy = 3 + (h >> 8) % (T - 8)
+        flip = (h >> 16) & 1
+        for dx, dy, tone in shape:
+            x = ox + (-dx if flip else dx) + (3 if flip else 0)
+            y = oy + dy
+            px[y][x] = r[min(tone, len(r) - 1)] + (255,)
+
+
+def blend(c, g, w):
+    return tuple((c[i] * (256 - w) + g[i] * w) >> 8 for i in range(3)) + (255,)
+
+
+def glow(px, part, window, variant, frame):
+    col = part["colour"]
+    pf = max(1, part["pulse_frames"])
+    f = frame % pf
+    w = 48 + 32 * part["glow_level"] + 24 * min(f, pf - f)
+    w = 256 if w > 256 else w
+    wi = window[0] + window[1] * MACRO
+    wash = 24 * part["glow_level"] + (w - 48 - 32 * part["glow_level"]) // 6  # the whole tile a touch lighter, so it reads at 1x
+    for y in range(T):
+        for x in range(T):
+            px[y][x] = blend(px[y][x], col, wash)
+    for k in range(2 * part["glow_level"]):
+        h = h32(part["noise_seed"], variant, wi, 100 + k)
+        x = 2 + h % (T - 4)
+        y = 2 + (h >> 8) % (T - 4)
+        glow_halo(px, x, y, col, w)
+
+
+def glow_halo(px, x, y, col, w):  # one speck's halo (it has to read at 1x): a diamond four px out, each ring weaker (4/5 down to 1/5 of w), the speck brightest
+    for dy in range(-4, 5):
+        for dx in range(-4, 5):
+            d = abs(dx) + abs(dy)
+            if d == 0 or d > 4 or not (0 <= x + dx < T and 0 <= y + dy < T):
+                continue
+            px[y + dy][x + dx] = blend(px[y + dy][x + dx], col, w * (5 - d) // 5)
+    px[y][x] = blend(px[y][x], col, min(w + 64, 256))
+
+
+# ---------- compose ----------
+def win_of(look, window):  # variation < 16 folds the macro windows onto fewer
+    i = (window[0] % MACRO + (window[1] % MACRO) * MACRO) % max(1, min(look["variation"], MACRO * MACRO))
+    return (i % MACRO, i // MACRO)
+
+
+def full(look, window=(0, 0), variant=0, frame=0):  # one look over a whole tile -> rows of RGBA
+    window = win_of(look, window)
+    g = next((p for p in look["parts"] if p["kind"] == "ground"), None) or die("look %s: no ground part" % look["key"])
+    r = ramp(g, "ground", look)
+    mt = macro_tones(g)
+    tones = [[mt[window[1] * T + y][window[0] * T + x] for x in range(T)] for y in range(T)]
+    top = len(r) - 1
+    for p in look["parts"]:
+        if p["kind"] in ("sheen", "liquid"):
+            streaks(tones, p, window, frame, top, 2 if p["kind"] == "liquid" else 1)
+    px = [[r[min(k, top)] + (255,) for k in row] for row in tones]
+    for p in look["parts"]:
+        if p["kind"] == "decal":
+            decals(px, p, look, window, variant)
+        elif p["kind"] == "glow":
+            glow(px, p, window, variant, frame)
+    return px
+
+
+def prop_cells(part, look):  # a prop's px as (dx, dy, rgba) from its world cell's centre: tiles.json "props" rows, tones of its first slot's ramp
+    part["slots"] or die("prop %s: no slot" % part["id"])
+    rows = K.get("props", {}).get(part["pattern"]) or die("prop %s: pattern %r not in tiles.json props" % (part["id"], part["pattern"]))
+    r = ramp(part, next(iter(part["slots"])), look)
+    off = part["offset"] if isinstance(part["offset"], tuple) else (0, 0)
+    W, H = max(len(row) for row in rows), len(rows)
+    return [(x - W // 2 + off[0], y - H // 2 + off[1], r[min(int(ch), len(r) - 1)] + (255,))
+            for y, row in enumerate(rows) for x, ch in enumerate(row) if ch in "0123"]
+
+
+def props(px, corners):  # each corner's props in its own quadrant, centred on its world cell (the display tile's corner k): never past its edges
+    h = T // 2
+    for k, lk in enumerate(corners):
+        if not lk:
+            continue
+        cx, cy = (k & 1) * T, (k >> 1) * T
+        x0, y0 = (k & 1) * h, (k >> 1) * h
+        for p in lk["parts"]:
+            if p["kind"] == "prop":
+                for dx, dy, c in prop_cells(p, lk):
+                    if x0 <= cx + dx < x0 + h and y0 <= cy + dy < y0 + h:
+                        px[cy + dy][cx + dx] = c
+
+
+def icon(look):  # its 1x tile (Terrain.look): the full tile at window 0 with its props centred
+    px = [row[:] for row in full(look)]
+    for p in look["parts"]:
+        if p["kind"] == "prop":
+            for dx, dy, c in prop_cells(p, look):
+                if 0 <= T // 2 + dx < T and 0 <= T // 2 + dy < T:
+                    px[T // 2 + dy][T // 2 + dx] = c
+    return px
+
+
+def halo(px, owner, present):  # a look whose edge has a halo glows on its own px touching a higher look's (8 neighbours, clamped: seamless)
+    src = [row[:] for row in px]
+    for y in range(T):
+        for x in range(T):
+            o = owner[y][x]
+            if o < 0 or not present[o]["edge"]["halo"]:
+                continue
+            e = present[o]["edge"]
+            if any(owner[min(max(y + dy, 0), T - 1)][min(max(x + dx, 0), T - 1)] > o for dy in (-1, 0, 1) for dx in (-1, 0, 1)):
+                px[y][x] = blend(src[y][x], e["colour"], e["halo"])
+
+
+def order_key(look):
+    return (look["priority"], look["key"])
+
+
+def compose(corners, window=(0, 0), variant=0, heights=0, frame=0, mv=0):  # dual-grid display tile; corners TL, TR, BL, BR (None: nothing)
+    present = sorted({lk["key"]: lk for lk in corners if lk}.values(), key=order_key)
+    out = [[(0, 0, 0, 0)] * T for _ in range(T)]
+    owner = [[-1] * T for _ in range(T)]
+    for n, lk in enumerate(present):
+        bits = 15 if n == 0 else sum(1 << k for k in range(4) if corners[k] and order_key(corners[k]) >= order_key(lk))
+        src = full(lk, window, variant, frame)
+        m = masks_v(lk["edge"], mv)[bits]
+        for y in range(T):
+            for x in range(T):
+                if m[y][x]:
+                    out[y][x] = src[y][x]
+                    owner[y][x] = n
+    if any(lk["edge"]["halo"] for lk in present[:-1]):
+        halo(out, owner, present)
+    props(out, corners)
+    if present and heights not in (0, 15):
+        top = present[-1]
+        cliff(out, top["edge"], next((p for p in top["parts"] if p["kind"] == "cliff"), PART_DEF), heights, mv)
+    return out
+
+
+def cliff(px, edge, c, hb, mv=0):  # a lit rim on the high side, a shadow on the low side below the drop (the prototype's, top-down)
+    hm = masks_v(edge, mv)[hb]
+    rim, sh, face = c["rim"], c["shadow"], c["face"]
+    src = [row[:] for row in px]
+    for y in range(T):
+        for x in range(T):
+            r, g, b, a = src[y][x]
+            if hm[y][x] and (y + 1 < T and not hm[y + 1][x] or x + 1 < T and not hm[y][x + 1]):
+                px[y][x] = (min(r + rim, 255), min(g + rim, 255), min(b + rim, 255), a)
+            elif not hm[y][x] and any(y - d >= 0 and hm[y - d][x] for d in range(1, face + 2)):
+                px[y][x] = (int(r * sh), int(g * sh), int(b * sh), a)
+
+
+def image(px):
+    im = Image.new("RGBA", (len(px[0]), len(px)))
+    im.putdata([c for row in px for c in row])
+    return im
+
+
+# ---------- reference sheets ----------
+def ref_sheet(look, base):  # 4x4 full windows | 16 transitions over base (bits = index) | 16 height masks | animation frames
+    frames = max([p["frames"] for p in look["parts"] if p["kind"] == "liquid"] +
+                 [p["pulse_frames"] for p in look["parts"] if p["kind"] == "glow"] + [1])
+    W = MACRO * T
+    sheet = Image.new("RGBA", (3 * W + frames * T, W))
+    for i in range(16):
+        w = (i % 4, i // 4)
+        sheet.paste(image(full(look, w, i)), (w[0] * T, w[1] * T))
+        sheet.paste(image(compose([look if i >> k & 1 else base for k in range(4)], w, i)), (W + w[0] * T, w[1] * T))
+        sheet.paste(image(compose([look] * 4, w, i, heights=i)), (2 * W + w[0] * T, w[1] * T))
+    for f in range(frames):
+        sheet.paste(image(full(look, (0, 0), 0, f)), (3 * W + f * T, 0))
+    return sheet
+
+
+def masks_sheet():  # every edge part's 16 masks per variant (rows), white inside: Assets/tiles/ref/_masks.png
+    edges = [load_part("res://" + os.path.relpath(p, ROOT)) for p in sorted(glob.glob(os.path.join(ROOT, "Assets/tiles/parts/*.tres")))]
+    edges = [e for e in edges if e["kind"] == "edge"]
+    V = mask_variants()
+    sh = Image.new("RGBA", (16 * T, len(edges) * V * T))
+    for i, e in enumerate(edges):
+        for v in range(V):
+            for b, m in enumerate(masks_v(e, v)):
+                sh.paste(image([[(255, 255, 255, 255) if q else (0, 0, 0, 255) for q in row] for row in m]), (b * T, (i * V + v) * T))
+    return sh
+
+
+DRESS_BASE = "grass"
+
+
+def dress_sheet(L):  # the dresser on grass, one row per dressed tag: its frames (Assets/tiles/ref/_dress.png); TileCompose.dress
+    base = L.get(DRESS_BASE)
+    tags = sorted(K.get("dress", {}))
+    rows = []
+    for t in tags:
+        d = dress(base, [t])
+        n = max([p["frames"] for p in d["parts"] if p["kind"] == "liquid"] + [p["pulse_frames"] for p in d["parts"] if p["kind"] == "glow"] + [1])
+        rows.append([image(full(d, (1, 2), 1, f)) for f in range(n)])
+    W = max([len(r) for r in rows] + [1])
+    sh = Image.new("RGBA", (W * T, max(len(rows), 1) * T))
+    for j, r in enumerate(rows):
+        for f, im in enumerate(r):
+            sh.paste(im, (f * T, j * T))
+    return sh
+
+
+def base_for(lk, all_looks):  # what a look's transitions sit over in its sheet: grass, or water for grass itself
+    return all_looks.get("water" if lk["terrain"] == "grass" else "grass") or lk
+
+
+def glow_probe(L):  # no shipped look glows: a loam look with Glow at levels 1-3 (frames 0-2, then level 1 over grass at bits 5) is the reference for the glow draw
+    look = dict(LOOK_DEF)
+    look["edge"] = load_part("res://Assets/tiles/parts/edge_soft.tres")
+    look["ramps"] = {}
+    sheet = Image.new("RGBA", (10 * T, T))
+    for lv in (1, 2, 3):
+        g = dict(load_part("res://Assets/tiles/parts/glow.tres"))
+        g["glow_level"] = lv
+        look["parts"] = [load_part("res://Assets/tiles/parts/loam.tres"), g]
+        look["key"] = "glow_probe"
+        for f in range(3):
+            sheet.paste(image(full(look, (0, 0), 0, f)), (((lv - 1) * 3 + f) * T, 0))
+        if lv == 1:
+            sheet.paste(image(compose([look if 5 >> k & 1 else L["grass"] for k in range(4)], (0, 0), 0)), (9 * T, 0))
+    return sheet
+
+
+def render(only=()):
+    L = looks()
+    os.makedirs(os.path.join(ROOT, REF_DIR), exist_ok=True)
+    if not only or "glow" in only:
+        glow_probe(L).save(os.path.join(ROOT, REF_DIR, "glow.png"))
+        print("wrote %s/glow.png" % REF_DIR)
+    for tid, lk in L.items():
+        if only and tid not in only:
+            continue
+        image(icon(lk)).save(os.path.join(ROOT, "Tiles/%s.png" % tid))
+        ref_sheet(lk, base_for(lk, L)).save(os.path.join(ROOT, REF_DIR, "%s.png" % tid))
+        print("wrote Tiles/%s.png, %s/%s.png" % (tid, REF_DIR, tid))
+    if not only:
+        masks_sheet().save(os.path.join(ROOT, REF_DIR, "_masks.png"))
+        dress_sheet(L).save(os.path.join(ROOT, REF_DIR, "_dress.png"))
+        print("wrote %s/_masks.png, %s/_dress.png" % (REF_DIR, REF_DIR))
+    return 0
+
+
+def seam_steps(ms):  # compatible neighbours (shared corners equal) whose shared edge px differ
+    bad = 0
+    for a in range(16):
+        for b in range(16):
+            if (a >> 1 & 1) == (b & 1) and (a >> 3 & 1) == (b >> 2 & 1):  # a's right corners are b's left
+                bad += sum(ms[a][y][T - 1] != ms[b][y][0] for y in range(T))
+            if (a >> 2 & 1) == (b & 1) and (a >> 3 & 1) == (b >> 1 & 1):  # a's bottom corners are b's top
+                bad += sum(ms[a][T - 1][x] != ms[b][0][x] for x in range(T))
+    return bad
+
+
+def same(a, b):
+    return a.size == b.size and list(a.convert("RGBA").getdata()) == list(b.convert("RGBA").getdata())
+
+
+def check(quiet=False):
+    problems = []
+    L = looks()
+    for tid, lk in L.items():
+        grounds = [p for p in lk["parts"] if p["kind"] == "ground"]
+        if len(grounds) != 1:
+            problems.append("Terrain/%s.tres: art has %d ground parts (exactly one)" % (tid, len(grounds)))
+            continue
+        if lk["edge"]["kind"] != "edge":
+            problems.append("Terrain/%s.tres: art's edge %s is a %s part" % (tid, lk["edge"]["id"], lk["edge"]["kind"]))
+        for p in lk["parts"]:
+            (p["kind"] in ("ground", "edge", "decal", "sheen", "glow", "liquid") or p["kind"] == "prop" and p["pattern"]) or problems.append(
+                "Terrain/%s.tres: part %s: kind %s isn't drawn by the reference yet" % (tid, p["id"], p["kind"]))
+        try:
+            icon_ok = same(Image.open(os.path.join(ROOT, "Tiles/%s.png" % tid)), image(icon(lk)))
+            ref_ok = same(Image.open(os.path.join(ROOT, REF_DIR, "%s.png" % tid)), ref_sheet(lk, base_for(lk, L)))
+        except FileNotFoundError as e:
+            problems.append("Terrain/%s.tres: %s missing (python3 Util/tileforge.py render %s)" % (tid, os.path.relpath(e.filename, ROOT), tid))
+            continue
+        icon_ok or problems.append("Tiles/%s.png: not what its art draws (python3 Util/tileforge.py render %s)" % (tid, tid))
+        ref_ok or problems.append("%s/%s.png: stale (python3 Util/tileforge.py render %s)" % (REF_DIR, tid, tid))
+    for name, make in (("_masks", masks_sheet), ("_dress", lambda: dress_sheet(L))):
+        f = os.path.join(ROOT, REF_DIR, name + ".png")
+        if not os.path.exists(f) or not same(Image.open(f), make()):
+            problems.append("%s/%s.png: stale (python3 Util/tileforge.py render)" % (REF_DIR, name))
+    for t, pids in K.get("dress", {}).items():
+        for pid in pids:
+            os.path.exists(os.path.join(ROOT, "Assets/tiles/parts/%s.tres" % pid)) or problems.append(
+                "tiles.d dress: %s -> part %s has no Assets/tiles/parts file" % (t, pid))
+    for p in sorted(glob.glob(os.path.join(ROOT, "Assets/tiles/parts/*.tres"))):
+        part = load_part("res://" + os.path.relpath(p, ROOT))
+        part["id"] == os.path.basename(p)[:-5] or problems.append("%s: id %r isn't its file name" % (os.path.relpath(p, ROOT), part["id"]))
+        part["kind"] in PART_KINDS or problems.append("%s: kind %r (%s)" % (os.path.relpath(p, ROOT), part["kind"], ", ".join(PART_KINDS)))
+        for slot in part["slots"]:
+            part["slots"][slot] in RAMPS or problems.append("%s: slot %s ramp %r in no ramps file" % (os.path.relpath(p, ROOT), slot, part["slots"][slot]))
+        if part["kind"] == "edge":
+            n = seam_steps(masks(part))
+            n == 0 or problems.append("%s: masks step at %d shared edge px (want 0)" % (os.path.relpath(p, ROOT), n))
+            for v in range(1, mask_variants()):  # a variant's border is variant 0's: any two meet with no step
+                ms0, mv = masks(part), masks_v(part, v)
+                n = sum(ms0[b][y][x] != mv[b][y][x] for b in range(16) for y in range(T) for x in range(T) if x in (0, T - 1) or y in (0, T - 1))
+                n == 0 or problems.append("%s: mask variant %d differs from variant 0 at %d border px (want 0)" % (os.path.relpath(p, ROOT), v, n))
+    for p in problems:
+        print(p)
+    if not quiet:
+        print("tileforge check: %s (%d looks)" % ("%d problem(s)" % len(problems) if problems else "ok", len(L)))
+    return 1 if problems else 0
+
+
+PART_KINDS = ("ground", "edge", "decal", "prop", "sheen", "glow", "liquid", "cliff", "drawn")
+
+
+# ---------- sheets for eyes ----------
+def field_map():  # a sample field: grass, a rough path, a pond ringed by shallows, stone and wet rock outcrops, heights on stone
+    W, H = 18, 12
+    g = [["grass"] * W for _ in range(H)]
+    h = [[0] * W for _ in range(H)]
+    for y in range(H):
+        for x in range(W):
+            d = (x - 4) ** 2 + (y - 7) ** 2
+            if d < 6:
+                g[y][x] = "water"
+            elif d < 12:
+                g[y][x] = "shallows"
+            elif abs(y - (x * 0.45 + 1)) < 0.8:
+                g[y][x] = "rough"
+            elif (x - 13) ** 2 * 0.6 + (y - 3) ** 2 < 6:
+                g[y][x] = "stone"
+                h[y][x] = 1
+            elif (x - 14) ** 2 + (y - 9) ** 2 < 4:
+                g[y][x] = "wet_rock"
+    return g, h
+
+
+def draw_field(L, g, h):
+    H, W = len(g), len(g[0])
+    out = Image.new("RGBA", ((W + 1) * T, (H + 1) * T))
+    at = lambda grid, x, y: grid[min(max(y, 0), H - 1)][min(max(x, 0), W - 1)]
+    for j in range(H + 1):
+        for i in range(W + 1):
+            cs = [(i - 1, j - 1), (i, j - 1), (i - 1, j), (i, j)]
+            ters = [L.get(at(g, x, y)) or L["grass"] for x, y in cs]
+            hs = [at(h, x, y) for x, y in cs]
+            hb = sum(1 << k for k in range(4) if hs[k] > min(hs))
+            variant = h32(7, i, j) % 16
+            out.paste(image(compose(ters, (i % MACRO, j % MACRO), variant, hb)), (i * T, j * T))
+    return out.crop((T // 2, T // 2, W * T + T // 2, H * T + T // 2))
+
+
+def sheet(out, scale):
+    L = looks()
+    edges = sorted({p for p in glob.glob(os.path.join(ROOT, "Assets/tiles/parts/*.tres"))})
+    edges = [load_part("res://" + os.path.relpath(p, ROOT)) for p in edges]
+    edges = [e for e in edges if e["kind"] == "edge"]
+    rows = []
+    for e in edges:  # the 16 masks of each edge profile
+        r = Image.new("RGBA", (16 * (T + 2), T), (40, 40, 40, 255))
+        for b, m in enumerate(masks(e)):
+            r.paste(image([[(230, 210, 170, 255) if v else (70, 100, 60, 255) for v in row] for row in m]), (b * (T + 2), 0))
+        rows.append(r)
+    for tid, lk in L.items():  # each look: its 16 transitions over its base, its 4x4 windows, its 1x icon
+        ref = ref_sheet(lk, base_for(lk, L))
+        r = Image.new("RGBA", (ref.width + 2 * T, ref.height), (40, 40, 40, 255))
+        r.paste(ref, (0, 0))
+        r.paste(image(full(lk)), (ref.width + T // 2, 0))
+        rows.append(r)
+    g, h = field_map()
+    rows.append(draw_field(L, g, h))
+    W = max(r.width for r in rows)
+    sh = Image.new("RGBA", (W, sum(r.height + 4 for r in rows)), (24, 24, 24, 255))
+    y = 0
+    for r in rows:
+        sh.paste(r, (0, y))
+        y += r.height + 4
+    sh.resize((sh.width * scale, sh.height * scale), Image.NEAREST).save(out)
+    print("wrote", out, sh.size, "x%d" % scale)
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("render")
+    r.add_argument("only", nargs="*")
+    sub.add_parser("check")
+    s = sub.add_parser("sheet")
+    s.add_argument("out")
+    s.add_argument("--scale", type=int, default=4)
+    f = sub.add_parser("field")
+    f.add_argument("out")
+    f.add_argument("--scale", type=int, default=2)
+    a = ap.parse_args()
+    if a.cmd == "render":
+        sys.exit(render(set(a.only)))
+    if a.cmd == "check":
+        sys.exit(check())
+    if a.cmd == "sheet":
+        sys.exit(sheet(a.out, a.scale))
+    L = looks()
+    g, h = field_map()
+    im = draw_field(L, g, h)
+    im.resize((im.width * a.scale, im.height * a.scale), Image.NEAREST).save(a.out)
+    print("wrote", a.out)
+
+
+if __name__ == "__main__":
+    main()

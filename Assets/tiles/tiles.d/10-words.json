@@ -1,0 +1,47 @@
+{
+  "words": {
+    "_doc": "Words a tile is said in; recipes: starting points (name -> the lines said) (docs/plans/tileparts.md 2.2; Scripts/Tiles/Words.gd, TileOps.expand). A word resolves colour, adjective, tag, part, effect: first match wins. colours: plain colour words -> ramps (a ramp's own name and #rrggbb work as given). adjectives: a word -> the verb lines it stands for. tag_chips: the Tile tab's tag chips. default_ground: the ground part a tile's first look starts from. AI-made tables (T2 taste), knobs.",
+    "ai": true,
+    "default_ground": "loam",
+    "colours": {
+      "green": "plant.moss",
+      "leafy": "plant.turf",
+      "brown": "ground.loam",
+      "tan": "ground.sand",
+      "yellow": "ground.sand",
+      "sandy": "ground.sand",
+      "grey": "stone.grey",
+      "gray": "stone.grey",
+      "slate": "stone.wet",
+      "blue": "liquid.deep",
+      "teal": "liquid.shallow"
+    },
+    "adjectives": {
+      "glowy": ["glow 1"],
+      "glowing": ["glow 1"],
+      "bright": ["glow 2"],
+      "radiant": ["glow 3"],
+      "wet": ["tag wet", "part sheen"],
+      "soggy": ["tag wet", "part sheen"],
+      "damp": ["tag wet", "part sheen"],
+      "mossy": ["part tufts"],
+      "grassy": ["ground turf", "part tufts"],
+      "rocky": ["ground flagstone"],
+      "stony": ["ground flagstone"],
+      "pebbly": ["part pebbles"],
+      "watery": ["part ripple"],
+      "muddy": ["ground loam", "tag wet", "part sheen"],
+      "rough": ["tag rough", "cost 2"],
+      "sticky": ["tag sticky", "exit 1"],
+      "crisp": ["edge hard"],
+      "soft": ["edge soft"]
+    },
+    "recipes": {
+      "Glowing Bog ??": ["name Glowing Bog ??", "green wet glowy", "on_turn_end poison"],
+      "Salt Flat ??": ["name Salt Flat ??", "sandy rough pebbly"],
+      "Slate Floor ??": ["name Slate Floor ??", "slate rocky crisp"],
+      "Deep Pool ??": ["name Deep Pool ??", "blue watery", "tag water"]
+    },
+    "tag_chips": ["wet", "rough", "sticky", "water", "stone", "grass", "light", "beneficial", "detrimental"]
+  }
+}

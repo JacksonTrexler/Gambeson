@@ -19,6 +19,16 @@ extends Resource
 @export var height_step := 0.07  # alpha of the white (above) or black (below) wash, per level from height_flat
 @export var cliff_shade := 0.45  # alpha of the dark line on a tile's edge that drops to a lower neighbour (times the drop, at most cliff_max)
 @export var cliff_max := 0.8
+@export var overlay_heights := false  # Overlay draws every tile's height wash and cliff lines each frame, as before the Ground layer; off: ground with art has them baked by the composer (a rim and shadow, top-down: tileparts D3), and Overlay draws only tiles without art
+
+@export_group("Ground")  # the dual-grid Ground layer under units (Scripts/Tiles/GroundLayer.gd; docs/plans/wt1-dualgrid.md)
+@export var ground_layer := true  # draw terrains with art (Terrain.art) through the Ground layer: blended edges, variation; off: the map's own tiles only
+@export var ground_variants := 2  # decal picks a display cell draws from by its hash (more: less repeat, more tiles to compose)
+@export var ground_seed := 0  # mixed into the variation hash (never Battle.rng)
+@export var ground_glow_fps := 4.0  # frames a second of a glow's pulse (a liquid plays at its part's own fps)
+@export var over_alpha := 0.6  # a layer with art (Flood) drawn on the Over layer: its alpha at depth 1 (docs/plans/wt2-dress.md)
+@export var over_step := 0.1  # ...more per depth past 1 (a Flood's rank: deeper reads bluer)
+@export var over_max := 0.85  # ...at most
 
 static var _current: LookTuning
 

@@ -165,13 +165,17 @@ static func safe(path: String, _depth := 0) -> bool:
 	return why == ""
 
 
-static func _scan(path: String, text: String, depth: int) -> String:
+# `pending`: player paths being written in the same import (import_files), taken as scanned: each is scanned in its own turn.
+static func _scan(path: String, text: String, depth: int, pending := {}) -> String:
 	if depth > 8:
 		return "nested too deep"
 	if path.get_extension() not in ["tres", "tscn"]:
 		return "not a text resource"
 	if text == "":
 		return "empty or unreadable"
+	var inline := RegEx.create_from_string("(?<![A-Za-z_])(Object)\\(\\s*[A-Za-z_]|(?<![A-Za-z_])(Resource)\\(\\s*\"").search(text)
+	if inline:  # an object built inline (Object(GDScript, ...)) or a file loaded by path inside a value: never in a file the game writes
+		return "builds an inline %s" % inline.get_string(0).left(8)
 	var head := RegEx.create_from_string("\\[(gd_resource|gd_scene|sub_resource|ext_resource)\\b([^\\]]*)\\]")
 	var attr := func(s: String, key: String) -> String:
 		var m := RegEx.create_from_string("(?:^|\\s)" + key + "=\"([^\"]*)\"").search(s)
@@ -187,15 +191,38 @@ static func _scan(path: String, text: String, depth: int) -> String:
 			continue
 		var p: String = attr.call(a, "path")
 		var uid: String = attr.call(a, "uid")
+		if ".." in p:
+			return "path %s" % p
 		if uid != "" and ResourceUID.has_id(ResourceUID.text_to_id(uid)) and ResourceUID.get_id_path(ResourceUID.text_to_id(uid)) != p:
 			return "uid %s is not %s" % [uid, p]
 		if scripty or p.get_extension() in ["gd", "gdc", "cs", "gdextension"]:
 			if not SAFE.any(func(d: String): return p.begins_with(d)):
 				return "script %s" % p
-		elif p.begins_with("user://") and not safe(p, depth + 1):
+		elif p.begins_with("user://") and not (pending.has(p) or safe(p, depth + 1)):
 			return "names %s" % p
 		elif not (p.begins_with("res://") or p.begins_with("user://")):
 			return "path %s" % p
+	return ""
+
+
+# The one write path for imported player files (Bundle.import_bundle, wt4-share): `texts` is path -> text, every path in ROOT. Each text is
+# scanned as a player file is before it loads (the others pending), and all are written or none. Returns "" or why it refused.
+static func import_files(texts: Dictionary) -> String:
+	for p: String in texts:
+		if not p.begins_with(ROOT + "/") or ".." in p or p.get_extension() != "tres":
+			return "%s is not a player file" % p
+	for p: String in texts:
+		var why := _scan(p, str(texts[p]), 0, texts)
+		if why != "":
+			return "%s %s" % [p.get_file(), why]
+	for p: String in texts:
+		DirAccess.make_dir_recursive_absolute(p.get_base_dir())
+		var f := FileAccess.open(p, FileAccess.WRITE)
+		if f == null:
+			return "could not write %s" % p
+		f.store_string(str(texts[p]))
+		f.close()
+	refresh()
 	return ""
 
 

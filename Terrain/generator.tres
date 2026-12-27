@@ -3,6 +3,11 @@
 [ext_resource type="Script" path="res://Scripts/Terrain.gd" id="1_terrain"]
 [ext_resource type="Texture2D" path="res://Tiles/generator.png" id="2_generator"]
 [ext_resource type="Script" path="res://Scripts/Effect.gd" id="3_effect"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="TilePart"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="TileLook"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/starfloor.tres" id="starfloor"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/pylon.tres" id="pylon"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/edge_hard.tres" id="edge_hard"]
 
 [sub_resource type="Resource" id="Effect_at_end_1"]
 script = ExtResource("3_effect")
@@ -10,10 +15,18 @@ stat = "power_siphon"
 amount = 0.05
 name = "Power Siphon"
 
+[sub_resource type="Resource" id="TileLook_art"]
+script = ExtResource("TileLook")
+parts = Array[ExtResource("TilePart")]([ExtResource("starfloor"), ExtResource("pylon")])
+edge = ExtResource("edge_hard")
+priority = 6
+variation = 16
+
 [resource]
 script = ExtResource("1_terrain")
 name = "Generator"
 look = ExtResource("2_generator")
+art = SubResource("TileLook_art")
 tags = Array[StringName]([&"star", &"generator"])
 at_end = Array[ExtResource("3_effect")]([SubResource("Effect_at_end_1")])
 turns = 1

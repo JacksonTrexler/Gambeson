@@ -358,6 +358,15 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | w106-checks: ui_check aim and tonic states, per-run drafts, reverse leak (?922) | `ui_check`, `forge_shell_test.gd`, `skillforge_test.gd` |
 | — | folk-stable-4, folk class animation styles (?923, ?924; on main with PR 15) | `origin/folk-stable-4`, `origin/folk-classes-6`; `folk_test`, `folk_twohand_test` |
 | — | w107-small: per-run drafts mark, ideas budget by work done (?925) | `Drafts.gd`, `ideas_test.gd`, `forge_kit_test.gd` |
+| — | Soulforge 2 and tile parts: the two specs (?927, ?928) | `docs/plans/soulforge-2.md`, `docs/plans/tileparts.md` |
+| — | ws1: `Ops` and `SoulOps` wave-1 verbs, `UnitStage ??` (?929, ?930) | `soulops_test.gd`, `soulforge_test.gd` |
+| — | ws2: unit and persona verbs, `wear`/`hair`/`garb`/`hold` and `SoulDresser ??` (?931, ?932) | `soulops_test.gd`, `soulforge_test.gd` |
+| — | ws3: Soulforge roster mode and the Home Tavern door, the Starter tab (?933, ?934) | `soulforge_test.gd`, `home_test.gd`, `prep_test.gd`, `save_test.gd` |
+| — | wt1: tile parts and the composer, the `Ground ??` dual-grid layer, `TileOps ??` and the words CLI (?935 to ?937) | `tilecompose_test.gd`, `groundlayer_test.gd`, `tileops_test.gd` |
+| — | wt2: Tileforge part cards and views, `tile_qa.py` (?938, ?939) | `tileops_test.gd`, `tilecompose_test.gd`, `Util/tile_qa.py` |
+| — | wt2-dress and wt2b-art: the tag dresser, `Over ??`, cliffs and wash on the dual grid, art for every terrain, the fog edge (?940, ?941) | `dress_test.gd`, `tilecompose_test.gd`, `groundlayer_test.gd` |
+| — | wt3: `WorldOps ??` and `god map`/`god piece`, the Scenario tab through `ScenarioOps ??` (?942, ?943) | `worldops_test.gd`, `worldforge_test.gd`, `journeyforge_test.gd` |
+| — | wt4: the Journeys board, saved journey and `JourneyOps ??`, world bundles (?944, ?945) | `journeyforge_test.gd`, `home_test.gd`, `bundle_test.gd` |
 | — | Cloud batch follow-ups: sweep reads `Skill.lasts()`, blessing mutations, Help numbers from tuning and a scrolling page list (?909, ?910) | `sweep_test.gd`, `gods_test.gd`, `glossary_test.gd`, `focus_walk_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
