@@ -268,7 +268,7 @@ func _build() -> void:
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(b[1])
 		ur.add_child(btn)
-	for b: Array in [["Save frame", save_frame], ["Export animation", export_animation], ["Export sheet", export_sheet], ["Copy pose", copy_pose]]:
+	for b: Array in [["Save frame", func() -> void: say("save frame")], ["Export animation", func() -> void: say("export anim")], ["Export sheet", func() -> void: say("export sheet")], ["Copy pose", copy_pose]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
@@ -387,10 +387,7 @@ func use_figure(path: String) -> void:
 
 
 func _doll() -> UvDoll:
-	var d := UvDoll.new()
-	d.figure = doc.figure if doc.figure != "" else "res://Assets/uv/folk/figures/a-wanderer-ai.json"
-	d.material_tags = doc.material_tags.duplicate(true)
-	return d
+	return doc.doll()
 
 
 # ---- the verbs: every control's way in
@@ -458,6 +455,15 @@ func _flush() -> void:
 		_sync_pickers()
 	if d.has("view") or d.has("frame") or d.has("pose"):
 		_show(frame_k)
+	if d.has("body") and body.doll:  # species, build: the body redraws from them
+		doc.apply_body(body.doll)
+		if body_ui:
+			body_ui.refresh()
+	if d.has("out"):  # the file actions said (save, export): done here, as their buttons did
+		var outs := doc.outs.duplicate()
+		doc.outs.clear()
+		for o: Array in outs:
+			_file(o)
 	if d.has("modifiers"):
 		body.modifiers = doc.modifiers.duplicate()
 		body._dirty()
@@ -622,6 +628,19 @@ func _draw_stage() -> void:
 
 # ---- saving
 
+# A file action said (BioOps save/export: [verb, what, animation]).
+func _file(o: Array) -> void:
+	match "%s %s" % [o[0], o[1]]:
+		"save frame":
+			save_frame()
+		"save anim":
+			body_ui.save_anim()
+		"export anim":
+			export_animation(String(o[2]))
+		"export sheet":
+			export_sheet()
+
+
 # The frame shown into the overlay (BioDoc.anim_edit: what a recipe replayed headless writes for every frame it changed). The session's
 # recipe goes beside the builders' drafts (RECIPE): `god build bioforge --recipe <it>` makes the same edits again.
 func save_frame() -> void:
@@ -673,18 +692,59 @@ static func _whole(v: Variant) -> Variant:
 	return v
 
 
-func export_animation() -> String:
+# The animation open (or an: another of the style's) as an Animation keying a FolkBody's joints (the export verb's, its button's).
+func export_animation(an := "") -> String:
 	var fig := body._fig().duplicate()
 	fig["style"] = style
 	if wset != "":
 		fig["weapon_set"] = wset
-	var res := FolkBody.to_animation(fig, anim)
-	var path := "res://Animations/folk/%s_%s%s.tres" % [style, (wset + "_") if wset != "" else "", anim]
+	var path := anim_path(style, wset, an if an != "" else anim)
 	if travels:
-		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-		ResourceSaver.save(res, path)
+		write_animation(fig, an if an != "" else anim, path)
 	status.text = "Exported %s (an AnimationPlayer keys a FolkBody's joints with it)" % path
 	return path
+
+
+# Where an exported animation goes under root (res:// in the game; the CLI's --to elsewhere).
+static func anim_path(st: String, ws: String, an: String, root := "res://") -> String:
+	return root + "Animations/folk/%s_%s%s.tres" % [st, (ws + "_") if ws != "" else "", an]
+
+
+static func write_animation(fig: Dictionary, an: String, path: String) -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+	ResourceSaver.save(FolkBody.to_animation(fig, an), path)
+
+
+# The file actions a doc was told (BioDoc.outs: save anim, export anim, export sheet; save frame is the CLI's edits already), written as
+# the buttons write them, under root (the CLI's --to when elsewhere: sheets too, else user://exports). The paths written.
+static func write_outs(d: BioDoc, root := "res://", elsewhere := false) -> PackedStringArray:
+	var out := PackedStringArray()
+	for o: Array in d.outs:
+		match "%s %s" % [o[0], o[1]]:
+			"save anim":
+				var path := root + OVERLAY.trim_prefix("res://")
+				DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+				save_rig_edit(BioDoc.anim_save(d.style, d.anim, d.poses), path)
+				out.append(path)
+			"export anim":
+				var an := String(o[2]) if String(o[2]) != "" else d.anim
+				var path := anim_path(d.style, d.wset, an, root)
+				write_animation(d.fig(), an, path)
+				out.append(path)
+			"export sheet":
+				var f := d.fig()
+				var path := sheet_path(f, root if elsewhere else "user://")
+				DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+				FolkRuntime.write_sheet(FolkRuntime.sheet(f, SHEET_ANIMS, SHEET_FPS), path)
+				out.append(path)
+	d.outs.clear()
+	return out
+
+
+# Where a figure's sheet goes under root (user://exports in the game; the CLI's --to elsewhere).
+static func sheet_path(fig: Dictionary, root := "user://") -> String:
+	var name := String(fig.get("title", "figure")).trim_suffix(" ??").to_snake_case().replace(" ", "_")
+	return root + "exports/%s_%s-sheet.png" % [name if name != "" else "figure", String(fig.get("style", ""))]
 
 
 const SHEET_ANIMS := ["idle", "walk", "run", "attack", "cast"]
@@ -700,8 +760,7 @@ func export_sheet(fig: Dictionary = {}) -> String:
 		fig["style"] = style
 		if wset != "":
 			fig["weapon_set"] = wset
-	var name := String(fig.get("title", "figure")).trim_suffix(" ??").to_snake_case().replace(" ", "_")
-	var path := "user://exports/%s_%s-sheet.png" % [name if name != "" else "figure", style]
+	var path := sheet_path(fig)
 	last_sheet = FolkRuntime.sheet(fig, SHEET_ANIMS, SHEET_FPS)
 	if travels:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))

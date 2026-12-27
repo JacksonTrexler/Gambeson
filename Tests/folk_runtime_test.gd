@@ -94,6 +94,8 @@ func test_cold_cuts_wait_on_the_budget() -> void:
 		u.sprite.frame = 1
 		u.folk_tree.sync_host()
 	ok(us.all(func(u: Unit) -> bool: return u.folk_tree._waited == 0), "no budget: every unit draws at once")
+	for u: Unit in us:
+		u.free()
 
 func test_live_by_default_timing_track() -> void:
 	ok(FolkRuntime.live(), "folk units play on the live tree by default (gambeson/folk/live_tree)")

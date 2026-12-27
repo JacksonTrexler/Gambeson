@@ -17,7 +17,8 @@ extends SceneTree
 # (god map Moat paint stone 3,4-8,4 stamp shrine 10,2) says WorldOps.lines_for(): "name Moat", then the verbs, a line each.
 # kind `bioforge` (BioOps, docs/plans/review-12.md): the lines go through Bioforge's verbs on a BioDoc, then what its Save writes: every frame
 # changed into the overlay Assets/rigs/folk.d/50-bioforge.json (Bioforge.save_rig_edit, BioDoc.anim_edit), and a painted piece if any
-# (Assets/uv/pieces/folk/<piece>-ai.png); --to <dir> writes them under dir. `god build bioforge --say "anim walk" --say "frame 3" --say "bend knee_l 20"`.
+# (Assets/uv/pieces/folk/<piece>-ai.png), and what its save/export lines say (an Animation, a sheet in user://exports); --to <dir> writes
+# them all under dir. `god build bioforge --say "anim walk" --say "frame 3" --say "bend knee_l 20"`.
 
 const ALIASES := {"map": "map", "piece": "setpiece"}  # god map / god piece, god build map|piece (WorldOps); kind `scenario` is the Journeyforge Scenario tab
 var builders := {"skill": SkillBuilder, "effect": EffectBuilder, "item": ItemBuilder, "terrain": TerrainBuilder, "unit": UnitBuilder, "setpiece": SetPieceBuilder, "journey": JourneyBuilder, "starter": StarterBuilder, "scenario": ScenarioTab, "map": ScenarioBuilder}
@@ -145,8 +146,11 @@ func _bio(opt: Dictionary) -> int:
 		wrote.append(path)
 	if doc.painted():
 		wrote.append(BioDoc.write_piece(doc.paint, doc.slot, doc.piece, root + Bioforge.PIECES.trim_prefix("res://")))
+	for path in Bioforge.write_outs(doc, root, opt.has("to")):  # the file actions said (save anim, export anim/sheet), as the buttons write them
+		if not path in wrote:
+			wrote.append(path)
 	if wrote.is_empty():
-		printerr("bioforge: the lines changed no frame and painted nothing")
+		printerr("bioforge: the lines changed no frame, painted nothing and wrote no file")
 		return 1
 	print("added %s%s" % [", ".join(wrote), " (then python3 Util/folk.py bake)" if not edit.is_empty() else ""])
 	return 0

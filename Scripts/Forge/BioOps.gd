@@ -26,6 +26,9 @@ const MOODS := {
 	"heavy": {"lean": 5, "air": -1, "arm_l_upper": 3, "arm_r_upper": -3, "leg_l_thigh": -4, "leg_l_shin": 6, "leg_r_thigh": 4, "leg_r_shin": -6},
 }
 const TRANSIENT := [&"effect", &"emote"]  # played over the body, nothing kept: no event
+const FILES := [&"save", &"export"]  # file actions (doc.outs): no edit, no event; the screen and the CLI write the same files
+const SAVES := ["frame", "anim"]
+const EXPORTS := ["anim", "sheet"]
 
 var _live := false
 var _held := {}  # path -> its value when begin() was called
@@ -60,6 +63,10 @@ func verbs() -> Dictionary:
 		&"paint": {args = ["slot", "material", "tone", "x,y"], rest = true, each = true, title = "Paint", doc = "texels of a slot in a material's tone"},
 		&"erase": {args = ["slot", "x,y"], rest = true, each = true, title = "Erase", doc = "clears texels of a slot"},
 		&"piece": {args = ["id"], title = "Piece", doc = "the painted piece's file name"},
+		&"species": {args = ["species"], title = "Species", doc = "who it is built as, apart from how it moves (own: the figure's)"},
+		&"body": {args = ["key", "value"], key = 1, title = "Body", doc = "a build key: widths in pixels, lengths as times, posture, knees"},
+		&"save": {args = ["what"], title = "Save", doc = "frame: the frame shown into the overlay; anim: the frames open as one of the style's animations"},
+		&"export": {args = ["what", "animation"], min = 1, title = "Export", doc = "anim [name]: an Animation keying a FolkBody's joints; sheet: a PNG sheet of the figure"},
 	}
 
 
@@ -121,6 +128,16 @@ func words_for(verb: StringName, arg: int, said: Array = []) -> PackedStringArra
 			return PackedStringArray(["6,3"])
 		&"piece":
 			return PackedStringArray(["painted"])
+		&"species":
+			return PackedStringArray(["own"]) + FolkBuild.species_names()
+		&"body":
+			if arg == 0:
+				return PackedStringArray(FolkBuildUi.KEYS.map(func(k: Array) -> String: return String(k[0])))
+			return PackedStringArray(["0", "1", "1.1"])
+		&"save":
+			return PackedStringArray(SAVES)
+		&"export":
+			return PackedStringArray(EXPORTS) if arg == 0 else PackedStringArray(UvFolk.armed(UvFolk.anims(doc().style), doc().wset).keys())
 	return PackedStringArray()
 
 
@@ -191,6 +208,12 @@ func run(verb: StringName, words: Array) -> Dictionary:
 		if p.why == &"":
 			doc().dirty["play"] = [str(words[0]).to_lower(), float(words[1]) if words.size() > 1 else 1.0, verb == &"effect"]
 		return {ok = p.why == &"", why = p.why, events = [], near = p.get("near", PackedStringArray()), problems = []}
+	if verb in FILES:
+		var p := _plan(verb, words)
+		if p.why == &"":
+			doc().outs.append([String(verb), str(words[0]).to_lower(), str(words[1]).to_lower() if words.size() > 1 else ""])
+			doc().dirty["out"] = true
+		return {ok = p.why == &"", why = p.why, events = [], near = p.get("near", PackedStringArray()), problems = []}
 	if not _live:
 		return super(verb, words)
 	var p := _plan(verb, words)
@@ -231,7 +254,7 @@ func plan(verb: StringName, words: Array) -> Dictionary:
 			var fs := String(UvFigure.json(fig).get("style", "")) if fig != "" else ""
 			if fs != "" and UvFolk.styles().has(fs):
 				st = fs
-			return {writes = [["view", d.view_for(st, d.wset, d.anim, fig)]], shown = [w0]}
+			return {writes = [["view", d.view_for(st, d.wset, d.anim, fig)], ["species", ""], ["build", {}]], shown = [w0]}  # (a new look: its own build)
 		&"frame":
 			if not w0.is_valid_int() or int(w0) < 1 or int(w0) > d.poses.size():
 				return refuse(&"bad_word", verb, 0, w0)
@@ -361,6 +384,39 @@ func plan(verb: StringName, words: Array) -> Dictionary:
 			if writes.size() == 1:
 				return {why = &"no_room"}  # none of them is the slot's
 			return {writes = writes, shown = words.slice(0, at)}
+		&"species":
+			var sp := "" if w0 == "own" else w0
+			if sp != "" and not FolkBuild.species_names().has(sp):
+				return refuse(&"bad_word", verb, 0, w0)
+			return {writes = [["species", sp]], shown = [w0]}
+		&"body":
+			var spec: Array = []
+			for k: Array in FolkBuildUi.KEYS:
+				if String(k[0]) == w0:
+					spec = k
+			if spec.is_empty():
+				return refuse(&"bad_word", verb, 0, w0)
+			var vw := str(words[1]) if words.size() > 1 else ""
+			if not vw.is_valid_float() or float(vw) < float(spec[2]) or float(vw) > float(spec[3]):
+				return refuse(&"bad_word", verb, 1, vw)
+			var dflt: Variant = FolkBuild.BUILD[w0]
+			var v: Variant = int(float(vw)) if dflt is int else snappedf(float(vw), 0.05)
+			var b := d.build.duplicate()
+			if is_equal_approx(float(v), float(dflt)):
+				b.erase(w0)
+			else:
+				b[w0] = v
+			return {writes = [["build", b]], shown = [w0, str(v)]}
+		&"save":
+			if not w0 in SAVES:
+				return refuse(&"bad_word", verb, 0, w0)
+			return {writes = []}
+		&"export":
+			if not w0 in EXPORTS:
+				return refuse(&"bad_word", verb, 0, w0)
+			if words.size() > 1 and (w0 != "anim" or not UvFolk.armed(UvFolk.anims(d.style), d.wset).has(str(words[1]).to_lower())):
+				return refuse(&"bad_word", verb, 1, str(words[1]))
+			return {writes = []}
 		&"piece":
 			var id := w0.to_snake_case().replace("_", "-")
 			if id == "" or not id.is_valid_filename():
