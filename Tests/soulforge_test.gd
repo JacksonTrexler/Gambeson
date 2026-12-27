@@ -239,3 +239,88 @@ func test_persona_tag_lists_take_only_their_vocabulary() -> void:
 	also.refresh()
 	ok(also.chips.get_children().any(func(b: Button) -> bool: return b.text == "zesty" and b.tooltip_text.begins_with("Not a known")), "a held word outside is marked")
 	s.free()
+
+
+# Roster mode (ws3-roster, R6, R79): a party member opened from the Party screen (or Home's Tavern door) is dressed in Soulforge by words, Save writes
+# what changed into its roster entry (the rest kept: its bar), the forge goes Back where it came from, and the next battle fields it wearing the look.
+func test_roster_mode_dresses_a_member_who_fights_in_it() -> void:
+	var was := [Game.roster.duplicate(true), Game.party.duplicate(), Game.hero.duplicate(), Game.level]
+	Game.level = 8  # (room for two in the party)
+	var cleric := "res://Roles/cleric.tres"
+	Game.hero = {faction = lancin, role = load("res://Roles/fighter.tres"), name = "Brann"}
+	Game.roster.assign([{faction = lancin.resource_path, role = "res://Roles/fighter.tres", name = "Brann", level = 1},
+			{faction = lancin.resource_path, role = cleric, name = "Dag", level = 2, bar = ["strike"]}])
+	Game.party.assign([0, 1])
+	var party := PartyPanel.new()
+	party.travels = false
+	tree.root.add_child(party)
+	var press: Button = party.find_child("Soulforge1", true, false)
+	press.pressed.emit()
+	ok(press.text == "Soulforge ??" and party.went == UnitBuilder.SOULFORGE, "the Party screen's row opens Soulforge")
+	party.free()
+	UnitBuilder.open_roster(null, 1, WalkHall.ENTRY)  # (what that press does, travelling)
+	var s := await _forge()
+	ok(s.back_scene == WalkHall.ENTRY and ForgeShell.back_to == "" and UnitBuilder.roster_next == -1, "Back goes where it came from")
+	s.back_scene = ""
+	var unit: UnitBuilder = s.current
+	ok(unit.member == 1 and unit.item.nick == "Dag" and unit.item.role.resource_path == cleric and not unit.project_button.visible, "on the member, as a battle fields it (no Add to game)")
+	var look: LookBuilder = await _tab(s, 2)
+	for line in ["figure folk", "hair curly ember", "garb robe cleric-white", "wear boots boots-tall-ai"]:
+		var pw := Ops.parse(line)
+		ok(look.say_verb(pw[0], pw[1]).ok, line)
+	var dressed: Dictionary = (look.item.doll as UvDoll).to_dict()
+	ok(not Game.roster[1].has("figure"), "nothing reaches the roster unsaved")
+	unit.save_button.pressed.emit()
+	ok(Game.roster[1].get("figure") == dressed and Game.roster[1].bar == ["strike"] and int(Game.roster[1].level) == 2, "Save: the look into its entry, the rest kept")
+	ok(not Game.roster[0].has("figure"), "the other members untouched")
+	s.free()
+	b.player = b.starter(Game.hero)
+	b.get_node("Units").add_child(b.player)
+	b.move(b.player, b.free_near(b.player.cell))
+	b._field_party()
+	var f: Unit = Game.fielded.get(1)
+	ok(f != null and f.doll is UvDoll and (f.doll as UvDoll).to_dict() == dressed and (f.doll as UvDoll).garb.get("robe", {}).get("id") == "cleric-white", "the next battle fields it wearing it")
+	Game.fielded = {}
+	Game.roster.assign(was[0])
+	Game.party.assign(was[1])
+	Game.hero = was[2]
+	Game.level = was[3]
+
+
+func _item(o: OptionButton, text: String) -> int:
+	for i in o.item_count:
+		if o.get_item_text(i).begins_with(text):
+			return i
+	return -1
+
+
+# The Tavern and Soulforge's roster mode save the same `figure` for the same picks (one save format: Unit.from_dict reads either).
+func test_tavern_and_soulforge_save_the_same_figure() -> void:
+	var was := Game.roster.duplicate(true)
+	var entry := {faction = lancin.resource_path, role = "res://Roles/fighter.tres", name = "Brann", level = 1}
+	Game.roster.assign([entry.duplicate(true)])
+	var t: Tavern = load(Tavern.SCENE).instantiate()
+	t.travels = false
+	tree.root.add_child(t)
+	t.species_pick.select(_item(t.species_pick, "Human"))
+	t.species_pick.item_selected.emit(t.species_pick.selected)  # (Kin: Human, as Soulforge's figure takes the unit's Race)
+	t.pick_spec("hair", t._spec_for("hair", "curly"))
+	var alb: Dictionary = (FolkGarb.samples("robes")["cleric-white"] as Dictionary).duplicate(true)
+	alb["id"] = "cleric-white"
+	t.pick_garb("robe", alb)
+	t.pick("boots", load("res://Assets/uv/pieces/folk/boots-tall-ai.tres"))
+	t.save_look()
+	var tavern: Dictionary = Game.roster[0].figure
+	t.free()
+	Game.roster.assign([entry.duplicate(true)])
+	var s := await _forge()
+	ok((s.current as UnitBuilder).edit_roster(0) and s.current.member == 0, "roster mode on the member")
+	var look: LookBuilder = await _tab(s, 2)
+	for line in ["figure folk", "hair curly", "garb robe cleric-white", "wear boots boots-tall-ai"]:
+		var pw := Ops.parse(line)
+		look.say_verb(pw[0], pw[1])
+	look.save_button.pressed.emit()
+	var kept := func(d: Variant) -> Variant: return JSON.parse_string(JSON.stringify(d))  # (as the save keeps them: whole numbers or not)
+	ok(kept.call(Game.roster[0].get("figure")) == kept.call(tavern), "the same figure dict (%s vs %s)" % [Game.roster[0].get("figure"), tavern])
+	s.free()
+	Game.roster.assign(was)

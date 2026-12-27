@@ -18,6 +18,8 @@ const BACK_H := 33.0  # the hosted tool's Back button: tall enough to tap
 @export_file("*.tscn") var back_scene := "res://Scenes/Forges/crucible.tscn"
 @export_file("*.tscn") var play_scene := Scenario.ARENA_MAP
 
+static var back_to := ""  # where the next forge opened goes Back to, if not its own back_scene: the place that opened it (Home, the Party screen); taken as it opens
+
 var current: Builder  # the Builder tab that is up, or was last (a tool tab, the icon editor, is not a Builder: it asks `current` whose icon to draw)
 var donor: Builder  # the builder whose bars every tab shares
 var tabs: TabBar
@@ -30,6 +32,9 @@ var _over: Control
 
 
 func _ready() -> void:
+	if back_to != "":
+		back_scene = back_to
+		back_to = ""
 	theme = Ui.theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
