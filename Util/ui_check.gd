@@ -303,6 +303,9 @@ func _enter(state: String) -> bool:
 			map._use_tool(&"anchor")
 			map.side = 1
 			map._press(Vector2i(26, 11))
+			map._use_tool(&"stamp")  # (a set piece stamped: WorldOps' stamp verb)
+			map.stamp = WorldOps.piece_of("shrine")
+			map._press(Vector2i(3, 17))
 			map._use_tool(&"ground")
 			await _frames(8)
 			map.form_scroll.ensure_control_visible(map.painter)
