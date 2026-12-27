@@ -355,6 +355,16 @@ static func _before(a: TileLook, b: TileLook) -> bool:  # draw order: (priority,
 # A dual-grid display tile: its four corner looks (TL, TR, BL, BR; null: nothing), the macro window (x, y in 0..MACRO-1),
 # a variant picked by cell hash (decals), a 4-bit "corner higher than the lowest" mask, and the animation frame.
 static func compose(corners: Array, window := Vector2i.ZERO, variant := 0, heights := 0, frame := 0) -> Image:
+	return _compose(corners, window, variant, heights, frame, false)
+
+
+# compose() where a null corner stays see-through: the lowest look draws only through its own corners' mask too, so ground drawn
+# beneath (a terrain with no art, on the map's own layer) shows there. With four looks it is compose() exactly (GroundLayer).
+static func compose_open(corners: Array, window := Vector2i.ZERO, variant := 0, heights := 0, frame := 0) -> Image:
+	return _compose(corners, window, variant, heights, frame, true)
+
+
+static func _compose(corners: Array, window: Vector2i, variant: int, heights: int, frame: int, open: bool) -> Image:
 	var by_key := {}
 	for lk: TileLook in corners:
 		if lk:
@@ -365,7 +375,7 @@ static func compose(corners: Array, window := Vector2i.ZERO, variant := 0, heigh
 	for n in present.size():
 		var lk: TileLook = present[n]
 		var bits := 15
-		if n > 0:
+		if n > 0 or open:
 			bits = 0
 			for k in 4:
 				if corners[k] and not _before(corners[k], lk):
@@ -404,6 +414,41 @@ static func cliff(px: PackedByteArray, edge: TilePart, c: TilePart, hb: int) -> 
 				if under:
 					for ch in 3:
 						px[i + ch] = int(src[i + ch] * c.shadow)
+
+
+# cliff() as two see-through layers for a tile composed with heights 0 (GroundLayer: a height edge then never multiplies the
+# tiles to compose): [rim: rim grey where the high side's edge is lit, to add; shade: black at 1 - shadow below the drop].
+static func cliff_layers(edge: TilePart, c: TilePart, hb: int) -> Array[Image]:
+	var hm: PackedByteArray = masks(edge)[hb]
+	var rim := PackedByteArray()
+	rim.resize(TILE * TILE * 4)
+	var shade := PackedByteArray()
+	shade.resize(TILE * TILE * 4)
+	var r := mini(c.rim, 255)
+	var a := clampi(roundi(255.0 * (1.0 - c.shadow)), 0, 255)
+	for y in TILE:
+		for x in TILE:
+			var i := (y * TILE + x) * 4
+			var on := hm[y * TILE + x] == 1
+			if on and ((y + 1 < TILE and not hm[(y + 1) * TILE + x]) or (x + 1 < TILE and not hm[y * TILE + x + 1])):
+				rim[i] = r
+				rim[i + 1] = r
+				rim[i + 2] = r
+				rim[i + 3] = 255
+			elif not on:
+				for d in range(1, c.face + 2):
+					if y - d >= 0 and hm[(y - d) * TILE + x]:
+						shade[i + 3] = a
+						break
+	return [Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGBA8, rim), Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGBA8, shade)]
+
+
+# A look's cliff part (a plain one when it has none: compose()'s default).
+static func cliff_of(look: TileLook) -> TilePart:
+	for p in look.parts:
+		if p.kind == &"cliff":
+			return p
+	return TilePart.new()
 
 
 # One look filling a whole tile (all four corners the same). Cached: treat the Image as read-only (duplicate() to draw on it).
