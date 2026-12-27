@@ -217,6 +217,27 @@ func test_part_tunes_match_tileforge() -> void:
 	ok(n == 0, "the part sliders draw as tileforge.py does on every kind (%s)" % ", ".join(lines))
 
 
+# wt9-starsky: a decal with `twinkle` n animates its first n marks a tile (parity with tileforge is test_parity_with_tileforge, which draws every
+# shipped frame); a still look is one cached image in every frame.
+func test_twinkle_loops_a_few_marks_and_still_looks_stay_still() -> void:
+	var sky: TileLook = load("res://Terrain/astral_void.tres").art
+	var n := TileCompose.frames(sky)
+	ok(n == 4 and sky.animated(), "the void sky loops 4 frames (%d)" % n)
+	var glints: TilePart = sky.parts.filter(func(p: TilePart) -> bool: return p.twinkle > 0)[0]
+	var worst := 0
+	var moved := 0
+	for w in 16:  # (a tile has 0 or 1 glints: the hash decides)
+		var a := TileCompose.full(sky, Vector2i(w % 4, w / 4), 1, 0)
+		for f in range(1, n):
+			var d := _differ(a, TileCompose.full(sky, Vector2i(w % 4, w / 4), 1, f))
+			moved += d
+			worst = maxi(worst, d)
+	ok(moved > 0 and worst <= glints.twinkle * 5, "frames differ only in the twinkling marks (%d px at most, %d allowed)" % [worst, glints.twinkle * 5])
+	var grass: TileLook = load("res://Terrain/grass.tres").art
+	var pre := TileCompose.full_prefix(grass, grass.key(), Vector2i.ZERO, 0)
+	ok(TileCompose.frames(grass) == 1 and TileCompose.full_at(grass, pre, Vector2i.ZERO, 0, 3) == TileCompose.full_at(grass, pre, Vector2i.ZERO, 0, 0), "a still look is one image in every frame")
+
+
 # wt5-powerlook: a powered tile's sigil comes from its effects' sign (Effect.helps()) through tiles.d/25-sigils.json, not a
 # per-tile list: helpful, harmful, both (one each), or none (no effect, or a quiet one the ground already shows); the shown
 # look carries the sigil part; a concealed tile shows its cover's, so no tell.
