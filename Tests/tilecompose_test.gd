@@ -121,6 +121,12 @@ func test_variants_and_dresser_parity() -> void:
 		var d := TileCompose.dress(grass, [StringName(tags[j])])
 		for f in TileCompose.frames(d):
 			px += _differ(ds.get_region(Rect2i(f * T, j * T, T, T)), TileCompose.full(d, Vector2i(1, 2), 1, f))
+	# wt7-tileparts: a cell's variant is the same on every machine: the 32-bit hash tileforge.h32 gives (literals from it), negative cells too.
+	var cells := [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(5, 3), Vector2i(-2, 7), Vector2i(13, -4), Vector2i(40, 29), Vector2i(7, 7)]
+	var want := [132323229, 4158941632, 3590222473, 3493191544, 4172946082, 3594779686, 2490556207, 2379718260]
+	var got := cells.map(func(d: Vector2i) -> int: return TileCompose.h3(0x51ED, d.x, d.y))
+	var picks := cells.all(func(d: Vector2i) -> bool: return GroundLayer.mask_variant(d) == TileCompose.h3(LookTuning.current().ground_seed + 0x51ED, d.x, d.y) % V)
+	ok(got == want and picks, "a cell's mask variant hash is tileforge's, platform-stable (%s)" % [got])
 	ok(V > 1 and n == 0 and border == 0 and px == 0, "mask variants (%d) and the dresser (%d tags) draw as tileforge.py does (%d mask px, %d dressed px differ); variants keep the border (%d px off)" % [V, tags.size(), n, px, border])
 
 
