@@ -16,6 +16,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = "Assets/parts/weapon/"
 PROPS = "Assets/props/"
 OVERLAY = "Assets/rigs/folk.d/78-demo.json"
+
+
+def _save(img, png):
+    """folk.save_png: skip a write when the pixels are unchanged (zlib builds churn bytes; review-10)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import folk
+    folk.save_png(img, png)
 DARK_SWORD = "Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/weapon-dark-sword.png"
 
 # the dark sword's own colours (read from the imported icon), by role
@@ -114,7 +121,7 @@ def _save_item(name, title, drawn, key, mats, side_extra):
         for (x, y), c in sorted(pts.items()):
             h = key[c]
             img.putpixel((x, y), (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255))
-        img.save(os.path.join(ROOT, stem + ".png"))
+        _save(img, os.path.join(ROOT, stem + ".png"))
         side = {"title": title, "ai": True, "slot": "weapon", "body": "medium", "materials": mats}
         side.update(side_extra)
         if orient != "nne":
@@ -214,7 +221,7 @@ def cmd_art():
     for i, t in enumerate(tiles):
         for (x, y), h in t.items():
             img.putpixel((i * 32 + x, y), (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255))
-    img.save(os.path.join(ROOT, PROPS + "night-tiles-ai.png"))
+    _save(img, os.path.join(ROOT, PROPS + "night-tiles-ai.png"))
     with open(os.path.join(ROOT, PROPS + "night-tiles-ai.json"), "w") as f:
         json.dump({"title": "night meadow tiles ??", "ai": True, "tiles": ["grass", "grass", "grass", "path", "star moss"],
                    "materials": {"grass": GRASS, "dirt": PATH, "moss": MOSS}}, f, indent=1)
@@ -233,7 +240,7 @@ def cmd_art():
             if 0 <= x < NEST_W and 0 <= y < NEST_H:
                 img.putpixel((x, y), (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255))
         p = PROPS + "star-nest-%s-ai.png" % nm
-        img.save(os.path.join(ROOT, p))
+        _save(img, os.path.join(ROOT, p))
         print("wrote", p)
     with open(os.path.join(ROOT, PROPS + "star-nest-ai.json"), "w") as f:
         json.dump({"title": "star nest ??", "ai": True, "kind": "prop", "parts": ["star-nest-back-ai.png", "star-nest-front-ai.png"],

@@ -31,6 +31,7 @@ var advice := Label.new()  # what the class picked recommends from the meta (Met
 
 
 func _ready() -> void:
+	GroundLayer.prewarm(get_tree())  # the Ground layer's composer warms while the screen idles (wt4-scale)
 	for f in sides:
 		side.add(f.name, f.icon, f)
 	for r in roles:

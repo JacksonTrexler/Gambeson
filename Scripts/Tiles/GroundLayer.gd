@@ -51,6 +51,7 @@ var _washes := {}  # height - height_flat -> its whole-cell wash slot, for this 
 var _looks := {}  # world cell -> look_of(), for one flush (each is a corner of 4 display cells)
 var _overs := {}  # world cell -> over_of(), likewise
 var _queued := false
+var _drain: Node  # the Drain at work, while a queue() is
 var _fp := {}  # TileLook -> its fingerprint, for this layer's life
 var _keys := {}  # TileLook -> its key(), likewise
 
@@ -136,13 +137,43 @@ func repaint(c: Vector2i) -> void:
 		flush.call_deferred()
 
 
-# Recomposes every pending display cell now.
-func flush() -> void:
+# Cells whose ground was laid out of band (the Meadows' chunks as they stream in; docs/plans/wt4-scale.md): their 4 display cells each
+# compose over the next frames, ground_slice_ms of each, so a chunk never holds a frame (tileparts 3: under 30 ms a chunk on the target).
+func queue(cells: Array) -> void:
+	for c: Vector2i in cells:
+		for t in TOUCH:
+			_pending[c + t] = true
+	if _drain == null and not _pending.is_empty():
+		_drain = Drain.new()
+		_drain.layer = self
+		add_child(_drain)
+
+
+# A child that runs only while a queue() is being drained (the layer itself has no _process: a battle with nothing queued costs no CPU a frame).
+class Drain extends Node:
+	var layer: GroundLayer
+
+	func _process(_dt: float) -> void:
+		layer.flush(LookTuning.current().ground_slice_ms)
+		if layer._pending.is_empty():
+			layer._drain = null
+			queue_free()
+
+
+# Recomposes every pending display cell now; with `budget` (ms), as many as fit in it (at least one), the rest left pending (queue()'s).
+func flush(budget := 0.0) -> void:
 	_queued = false
-	touched = _pending.size()
+	var t0 := Time.get_ticks_usec()
+	var todo: Array = _pending.keys()
+	var done := 0
+	touched = todo.size()
 	composed = 0
 	var lt := LookTuning.current()
-	for d in _pending:
+	for d in todo:
+		if budget > 0.0 and done > 0 and (Time.get_ticks_usec() - t0) / 1000.0 > budget:
+			break
+		done += 1
+		_pending.erase(d)
 		var looks := []
 		var any := false
 		for k in 4:
@@ -167,7 +198,6 @@ func flush() -> void:
 			_lay(wash, d, hl[0])
 			_lay(rims, d, hl[1])
 		_lay(over_layer, d, _over_slot(d))
-	_pending.clear()
 	_looks.clear()
 	_overs.clear()
 	_upload()
@@ -596,6 +626,130 @@ static func forget() -> void:
 	_used = 0
 	_saved = -1
 	_named.clear()
+
+
+# Warms the composer's caches while the game idles: what a first-ever battle's compose (the atlas not yet on disk) spends nearly all its
+# time on is each look's macro noise, its whole-tile image at each macro window and variant (and animation frame), and each edge's masks;
+# a signature's own compose is then native blits. Each shipped terrain with art in turn, grass first, ground_slice_ms of a frame at a time.
+# The atlas itself is not composed here (which signatures a map needs is its own), so a battle composes in a few ms a thousand cells.
+static var warmed := false  # prewarm() has begun
+static var warmed_done := false  # ...and finished
+static var warm_worst := 0.0  # the most ms of one frame the last prewarm() worked
+static var warm_steps := 0  # the last prewarm()'s steps (a test reads)
+
+static func prewarm(tree: SceneTree, budget_ms := -1.0) -> void:
+	if warmed or not wanted():
+		return
+	warmed = true
+	warmed_done = false
+	warm_steps = 0
+	warm_worst = 0.0
+	var slice := budget_ms if budget_ms >= 0.0 else LookTuning.current().ground_slice_ms  # (a step may run past it: up to 3.7 ms)
+	var lt := LookTuning.current()
+	var M := TileCompose.macro_size()
+	var from := Time.get_ticks_usec()
+	await tree.process_frame  # (the work starts next frame: the screen that asked draws first)
+	from = Time.get_ticks_usec()
+	var shipped: Array[Terrain] = []  # (the shipped terrains loaded a file a step, and kept as named() has them)
+	var files := DirAccess.get_files_at("res://Terrain")
+	files.sort()
+	for f in files:
+		if f.ends_with(".tres") or f.ends_with(".tres.remap"):
+			var t: Terrain = load("res://Terrain/" + f.trim_suffix(".remap"))
+			if t and not _named.has(StringName(t.name)):
+				_named[StringName(t.name)] = t
+			if t and t.art:
+				shipped.append(t)
+			from = await _breathe(tree, from, slice)
+	var base: TileLook = null
+	var grass := named(&"Grass")
+	if grass and grass.art:
+		base = TileCompose.dress(grass.art, grass.tags)
+	from = await _breathe(tree, from, slice)
+	shipped.sort_custom(func(a: Terrain, b: Terrain): return (a.name != &"Grass") < (b.name != &"Grass"))
+	var done := {}  # look key -> true: terrains share looks
+	for t: Terrain in shipped:
+		var lk := TileCompose.dress(t.art, t.tags)
+		if done.has(lk.key()):
+			continue
+		done[lk.key()] = true
+		var steps: Array[Callable] = []
+		var g := lk.ground()
+		if not TileCompose._macro.has(TileCompose.macro_key(g)):  # its noise in bands of rows: one look's is 50 ms whole
+			var P := TileCompose.TILE * M
+			var out := PackedByteArray()
+			out.resize(P * P)
+			for y in range(0, P, 4):
+				steps.append(TileCompose.macro_rows.bind(g, out, y, mini(y + 4, P)))
+			steps.append(TileCompose.put_macro.bind(g, out))
+		for f in mini(TileCompose.frames(lk), PAGE):
+			for w in M * M:
+				for v in maxi(1, lt.ground_variants):
+					steps.append(TileCompose.full.bind(lk, Vector2i(w % M, w / M), v, f))
+		var edge := lk.edge_part()
+		for mv in TileCompose.mask_variants():
+			if not TileCompose._masks.has(TileCompose.masks_key(edge, mv)):  # the 16 masks one at a time (a whole set is 40 ms)
+				var set: Array[PackedByteArray] = []
+				for bits in 16:
+					steps.append(func(): set.append(TileCompose.mask_one(edge, mv, bits)))
+				steps.append(TileCompose.put_masks.bind(edge, mv, set))
+			for bits in 16:
+				steps.append(TileCompose.mask_image_v.bind(edge, bits, mv))
+		if base and lk != base and (lk.edge_part().halo > 0 or TileCompose.has_props([lk])):  # halo and prop marks, per corner pattern against grass
+			for mv in TileCompose.mask_variants():
+				for bits in range(1, 15):
+					var cs := []
+					for k in 4:
+						cs.append(lk if bits & (1 << k) else base)
+					steps.append(TileCompose.compose_frames.bind(cs, Vector2i.ZERO, 0, 0, [0], true, mv, cs.map(func(x: TileLook): return x.key())))
+		for st in steps:
+			st.call()
+			warm_steps += 1
+			from = await _breathe(tree, from, slice)
+		from = await _breathe(tree, from, slice)
+	warmed_done = true
+
+
+# Lets the frame go once `slice` ms of it are spent (from: usec its work began); returns when the next one's work begins.
+static func _breathe(tree: SceneTree, from: int, slice: float) -> int:
+	var spent := (Time.get_ticks_usec() - from) / 1000.0
+	if spent <= slice:
+		return from
+	warm_worst = maxf(warm_worst, spent)
+	await tree.process_frame
+	while _busy(tree):  # a scene change or a battle's own load: the work waits, its frames are not shared
+		await tree.process_frame
+	return Time.get_ticks_usec()
+
+
+# A scene is being swapped in: the current one is not ready, or it came within the last 30 frames (its own load and first draws).
+static func _busy(tree: SceneTree) -> bool:
+	var sc := tree.current_scene
+	if sc == null:
+		return false  # (a sim or tool with no current scene)
+	if not sc.is_node_ready():
+		return true
+	if sc.get_instance_id() != _scene_id:
+		_scene_id = sc.get_instance_id()
+		_scene_from = Engine.get_frames_drawn()
+	return Engine.get_frames_drawn() - _scene_from < 30
+
+
+static var _scene_id := 0
+static var _scene_from := 0
+
+
+# The shipped terrains with art, in a fixed order.
+static func _shipped() -> Array[Terrain]:
+	named(&"")  # (fills _named)
+	var out: Array[Terrain] = []
+	var names := _named.keys()
+	names.sort()
+	for n in names:
+		var t: Terrain = _named[n]
+		if t.art:
+			out.append(t)
+	return out
 
 
 # How many signatures the shared atlas holds.

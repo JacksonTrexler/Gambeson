@@ -244,7 +244,7 @@ static func _k(l: Dictionary, q: Vector2, bands: float) -> float:
 	var d := q.distance_to(l["at"] as Vector2)
 	if d >= r:
 		return 0.0
-	var f := ceilf((1.0 - d / r) * bands) / bands
+	var f := ceilf((1.0 - d / r) * bands - 1e-4) / bands  # - 1e-4 as the shader: a ring's edge pixel doesn't flip on float error
 	return f * f * float(l["power"]) / 100.0 * float(C().get("gain", 100)) / 100.0
 
 

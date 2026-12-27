@@ -48,7 +48,7 @@ void fragment() {
 			if (d >= r) {
 				continue;
 			}
-			float f = ceil((1.0 - d / r) * bands) / bands;
+			float f = ceil((1.0 - d / r) * bands - 1e-4) / bands;  // - 1e-4: a pixel exactly on a ring's edge rounds the same on every GPU and on the CPU (FolkLight._k)
 			float k = f * f * light_a[i].w * gain;
 			if (abs(light_b[i].w - self_id) < 0.5) {
 				k *= self_share;

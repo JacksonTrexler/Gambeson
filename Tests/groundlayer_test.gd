@@ -110,3 +110,33 @@ func test_load_budget() -> void:
 	print("    ground 40x30: %d display cells, %d signatures, no disk %.1f ms, composing %.1f ms, from disk %.1f ms, warm %.1f ms" % [g.get_used_cells().size(), n, first, atlas, cold, warm])
 	ok(g.get_used_cells().size() >= 41 * 31 and hit and cold < BUDGET_MS and atlas < BUDGET_MS, "a 40x30 arena's Ground layer loads in %.1f ms in a fresh run (atlas on disk) and composes in %.1f ms (budget %d ms on the M3)" % [cold, atlas, BUDGET_MS])
 	a.node.free()
+
+
+# The Meadows' chunks stream in (docs/plans/wt4-scale.md): the Ground layer draws each as it is laid, a few cells a frame (queue()), and what
+# it has drawn once the chunks are done is what one compose of the whole map draws: no seam at a chunk border (the cells of an older chunk
+# beside a new one recompose too), whatever the slicing.
+func test_chunks_stream_seamless() -> void:
+	Game.starter = {faction = load("res://Factions/lancin.tres"), role = load("res://Roles/fighter.tres"), name = "Brick"}
+	var m: Node = load("res://Scenes/meadows.tscn").instantiate()
+	m.get_node("Battle/Meadows").seed = 7
+	tree.root.add_child(m)
+	await tree.process_frame
+	var b: Battle = m.get_node("Battle")
+	var md: Meadows = b.get_node("Meadows")
+	var g := GroundLayer.over(b.map, b.heights, b.layers)  # (headless runs draw none: this is the layer a screen would have)
+	b.ground = g
+	var before := b.map.get_used_cells().size()
+	md.ensure_around(Vector2i(3 * Meadows.CHUNK, 2 * Meadows.CHUNK))  # chunks far from the landing, in a diagonal
+	ok(b.map.get_used_cells().size() > before and not g._pending.is_empty(), "chunks laid as the party walks are queued on the Ground layer")
+	var slices := 0
+	while not g._pending.is_empty():
+		g.flush(0.001)  # a slice spent after one cell: the worst slicing
+		slices += 1
+	ok(slices > 100, "the queue is drawn over many slices, not at once (%d)" % slices)
+	var whole := GroundLayer.over(b.map, b.heights, b.layers)
+	var bad := 0
+	for d in whole.get_used_cells():
+		if g.get_cell_source_id(d) != whole.get_cell_source_id(d) or g.get_cell_atlas_coords(d) != whole.get_cell_atlas_coords(d):
+			bad += 1
+	ok(bad == 0 and g.get_used_cells().size() == whole.get_used_cells().size(), "streamed chunks draw what the whole map composes in one go (%d of %d cells differ)" % [bad, whole.get_used_cells().size()])
+	m.free()
