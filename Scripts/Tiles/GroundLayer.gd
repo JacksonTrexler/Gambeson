@@ -9,6 +9,10 @@ extends TileMapLayer
 # Each unique signature (corner looks, macro window, variant, height mask, wash) is composed once into a shared paged atlas;
 # nothing runs per frame (liquids and glows animate as TileSet frames). Variation is a cell hash, never Battle.rng.
 # Battle.painted(c) recomposes the 4 display cells touching c, batched to the end of the frame (flush()).
+# wt2-dress (docs/plans/wt2-dress.md): a cell's look is dressed by the tags of its view (its terrain's and its layers': a flooded
+# cell is wet, so Sheen; TileCompose.dress, tiles.d/20-dress.json); layers with art of their own (Flood) draw on the Over ?? child
+# through the same masks, alpha by depth, animated as TileSet frames; heights draw as a wash (with shadows) and rims on the dual grid
+# too, every level step through the masks (no square grid), for art and plain ground alike; a mask variant by cell hash.
 
 const CACHE := "user://cache/tiles/ground.bin"  # the atlas kept between runs (tileparts 3), keyed by _version(): a run's first battle loads it, not composes
 const PAGE := 16  # tiles a side of an atlas page (512 px): a new signature re-uploads one page, not the atlas
@@ -26,18 +30,26 @@ static var _used := 0  # slots taken on the last page
 static var _saved := -1  # slots when the atlas was last read from or written to disk (-1: not read yet)
 static var disk := true  # keep the atlas on disk between runs
 static var _named := {}  # Terrain.name -> Terrain (res://Terrain): what a concealed trap looks like
-static var _wash_set: TileSet  # a white tile, an alternative per height level modulated to its wash
-static var _wash_alt := {}  # height - height_flat -> its alternative
+static var _cliffs := {}  # edge / cliff part / bits / mask variant -> [rim, shade] (_cliff())
+static var _plain_cliff: TilePart  # the cliff of ground with no art (TileCompose's default)
+static var _solids := {}  # level / height_step -> a tile of its wash (_solid())
+static var _alts := {}  # (source, atlas coords, alpha in 32nds) -> its alternative tile (_alt()): an Over tile's depth
 
 var map: TileMapLayer  # the logic grid: its cells' "terrain" custom data, as every rule reads it
 var heights: Dictionary = {}  # Battle.heights (shared, not copied)
-var plain: Dictionary[Vector2i, bool] = {}  # world cells with a height but no art: Overlay still draws their cliff lines (LookTuning.overlay_heights off)
-var shades: TileMapLayer  # height edges' shadows (TileCompose.cliff_layers), black at their alpha, over the ground
+var stacks: Dictionary = {}  # Battle.layers (shared, not copied): cell -> its layers, top first; their tags dress the look, their art draws on Over
+var wash: TileMapLayer  # the height wash (LookTuning.height_step) on the dual grid: each level through the masks, with each step's shadow, over the ground (overlay_heights off)
+var over_layer: TileMapLayer  # Over ??: layers with art (Flood) through the same masks, alpha by depth (LookTuning over_*), animated as TileSet frames
 var rims: TileMapLayer  # ...and their lit rims, added (an additive material): a height edge never multiplies the ground tiles to compose
-var wash: TileMapLayer  # the height wash (LookTuning.height_step) on the world grid, a static tile a cell, over the ground (overlay_heights off)
+var _clip: Node2D  # Over's parent: draws the cells Over may show (clip_children)
+var _seen: Variant = null  # Dictionary of cells Over may show (Overlay.fog_of_war's sight), or null: all of the map
 var touched := 0  # display cells the last flush() recomposed (a test reads)
 var composed := 0  # signatures the last flush() had to compose (the rest were in the atlas)
 var _pending: Dictionary[Vector2i, bool] = {}
+var _step_keys := {}  # top look (or null) -> [its steps' signature prefix, edge, cliff part], for this layer's life
+var _washes := {}  # height - height_flat -> its whole-cell wash slot, for this layer's life
+var _looks := {}  # world cell -> look_of(), for one flush (each is a corner of 4 display cells)
+var _overs := {}  # world cell -> over_of(), likewise
 var _queued := false
 var _fp := {}  # TileLook -> its fingerprint, for this layer's life
 
@@ -48,16 +60,18 @@ static func wanted() -> bool:
 
 
 # The Ground layer for `m`, placed just over it and composed now. `h`: the battle's heights.
-static func over(m: TileMapLayer, h: Dictionary) -> GroundLayer:
+static func over(m: TileMapLayer, h: Dictionary, st: Dictionary = {}) -> GroundLayer:
 	var g := GroundLayer.new()
 	g.name = &"Ground"
-	g.setup(m, h)
+	g.setup(m, h, st)
 	return g
 
 
-func setup(m: TileMapLayer, h: Dictionary) -> void:
+func setup(m: TileMapLayer, h: Dictionary, st: Dictionary = {}) -> void:
 	map = m
 	heights = h
+	stacks = st
+	_washes.clear()  # (slots of an atlas that may since have been forgotten)
 	if _slots.size() > MAX_SLOTS:
 		forget()
 	if _saved < 0 and disk:
@@ -67,31 +81,26 @@ func setup(m: TileMapLayer, h: Dictionary) -> void:
 	position = -Vector2(m.tile_set.tile_size) / 2.0
 	if get_parent() == null:
 		m.add_child(self)  # the map's child: drawn over it and under whatever comes after it (the Overlay, the units), wherever that's put
-	if shades == null:
-		shades = _child(&"Shades", Vector2.ZERO)
+	if rims == null:
+		wash = _child(&"Wash", Vector2.ZERO)
 		rims = _child(&"Rims", Vector2.ZERO)
+		_clip = Node2D.new()  # Over shows only where its viewer sees (show_only()): a layer laid out of sight isn't drawn there
+		_clip.name = &"OverClip"
+		_clip.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+		_clip.position = -position
+		_clip.draw.connect(_draw_clip)
+		add_child(_clip)  # last: water lies over the banks' rims
+		over_layer = _child(&"Over", position)
+		over_layer.reparent(_clip, false)
 		var add := CanvasItemMaterial.new()
 		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		rims.material = add
-	if not LookTuning.current().overlay_heights:
-		_lay_wash()
+	for l in [wash, rims, over_layer]:
+		l.tile_set = tile_set  # (the shared atlas may have started over since they were made)
 	for c in m.get_used_cells():
 		for t in TOUCH:
 			_pending[c + t] = true
 	flush()
-
-
-# The wash: Overlay._heights' per-frame rects as a static layer (the same colours, on art and plain ground alike).
-func _lay_wash() -> void:
-	if wash == null:
-		wash = _child(&"Wash", -position)
-		wash.tile_set = _wash_tiles()
-	wash.clear()
-	var lt := LookTuning.current()
-	for c: Vector2i in heights:
-		var dh: int = heights[c] - lt.height_flat
-		if dh != 0:
-			wash.set_cell(c, 0, Vector2i.ZERO, _wash_level(dh))
 
 
 func _child(n: StringName, at: Vector2) -> TileMapLayer:
@@ -104,30 +113,21 @@ func _child(n: StringName, at: Vector2) -> TileMapLayer:
 	return l
 
 
-static func _wash_tiles() -> TileSet:
-	if _wash_set == null:
-		var T := TileCompose.TILE
-		_wash_set = TileSet.new()
-		_wash_set.tile_size = Vector2i(T, T)
-		var img := Image.create_empty(T, T, false, Image.FORMAT_RGBA8)
-		img.fill(Color.WHITE)
-		var src := TileSetAtlasSource.new()
-		src.texture = ImageTexture.create_from_image(img)
-		src.texture_region_size = Vector2i(T, T)
-		_wash_set.add_source(src, 0)
-		src.create_tile(Vector2i.ZERO)
-		_wash_alt.clear()
-	return _wash_set
+# Over (layers laid on the ground) shows only on `cells` (a Dictionary: cell -> anything; the fog of war's sight), or on the whole map (null):
+# ground out of sight shows what was last seen of it (Overlay's memory), and ground never seen shows no layer laid there since.
+func show_only(cells: Variant) -> void:
+	_seen = cells
+	_clip.queue_redraw()
 
 
-static func _wash_level(dh: int) -> int:
-	if not _wash_alt.has(dh):
-		var lt := LookTuning.current()
-		var src := _wash_tiles().get_source(0) as TileSetAtlasSource
-		var alt := src.create_alternative_tile(Vector2i.ZERO)
-		src.get_tile_data(Vector2i.ZERO, alt).modulate = Color(1, 1, 1, lt.height_step * dh) if dh > 0 else Color(0, 0, 0, lt.height_step * -dh)
-		_wash_alt[dh] = alt
-	return _wash_alt[dh]
+func _draw_clip() -> void:
+	var T := float(TileCompose.TILE)
+	if _seen == null:
+		var r := map.get_used_rect()
+		_clip.draw_rect(Rect2(Vector2(r.position) * T, Vector2(r.size) * T), Color.WHITE)
+		return
+	for c: Vector2i in _seen:
+		_clip.draw_rect(Rect2(Vector2(c) * T, Vector2(T, T)), Color.WHITE)
 
 
 # Battle.painted: c changed; its 4 display cells recompose at the end of the frame (a fill of many cells composes once).
@@ -144,39 +144,48 @@ func flush() -> void:
 	_queued = false
 	touched = _pending.size()
 	composed = 0
+	var lt := LookTuning.current()
 	for d in _pending:
 		var looks := []
 		var any := false
 		for k in 4:
-			var lk := look_of(d + CORNERS[k])
+			var c: Vector2i = d + CORNERS[k]
+			if not _looks.has(c):
+				_looks[c] = look_of(c)
+			var lk: TileLook = _looks[c]
 			looks.append(lk)
 			any = any or lk != null
-		if not any:
+		var mv := mask_variant(d)
+		if any:
+			var s := _sig(looks, d)
+			var at: Array = _slot(s[0], looks, s[1], s[2], s[4])
+			set_cell(d, at[0], at[1])
+		else:
 			erase_cell(d)
-			shades.erase_cell(d)
-			rims.erase_cell(d)
-			continue
-		var s := _sig(looks, d)
-		var at: Array = _slot(s[0], looks, s[1], s[2])
-		set_cell(d, at[0], at[1])
-		if s[3] == 0:
-			shades.erase_cell(d)
-			rims.erase_cell(d)
+		if lt.overlay_heights:
+			_lay(wash, d, null)
+			_lay(rims, d, null)
 		else:
-			var top: TileLook = null
-			for lk: TileLook in looks:
-				if lk and (top == null or TileCompose._before(top, lk)):
-					top = lk
-			var cl: Array = _cliff_slots(top, s[3])
-			shades.set_cell(d, cl[1][0], cl[1][1])
-			rims.set_cell(d, cl[0][0], cl[0][1])
-	for d in _pending:  # world cell d is the BR corner of display cell d: each pending world cell checked once
-		if heights.has(d) and look_of(d) == null:
-			plain[d] = true
-		else:
-			plain.erase(d)
+			var hl: Array = _height_slots(d, looks, mv)
+			_lay(wash, d, hl[0])
+			_lay(rims, d, hl[1])
+		_lay(over_layer, d, _over_slot(d))
 	_pending.clear()
+	_looks.clear()
+	_overs.clear()
 	_upload()
+
+
+func _lay(l: TileMapLayer, d: Vector2i, at: Variant) -> void:
+	if at == null:
+		l.erase_cell(d)
+	else:
+		l.set_cell(d, at[0], at[1], at[2] if at.size() > 2 else 0)
+
+
+# Display cell d's mask variant (TileCompose.masks_v), by its hash: never Battle.rng.
+static func mask_variant(d: Vector2i) -> int:
+	return TileCompose.h3(LookTuning.current().ground_seed + 0x51ED, d.x, d.y) % TileCompose.mask_variants()
 
 
 # The art a world cell shows: its terrain's, or for a concealed one the art of what it looks like (no tell); null: none (the map's tile).
@@ -187,7 +196,25 @@ func look_of(c: Vector2i) -> TileLook:
 		return null
 	if t.looks_like != &"" and t.concealment > 0:
 		t = named(t.looks_like, t)
-	return t.art
+	if t.art == null:
+		return null
+	return TileCompose.dress(t.art, view_tags(c, t))
+
+
+# The tags a world cell's look is dressed by (TileCompose.dress): its terrain's, then each layer's laid on it (a soaking: wet), as
+# Battle.terrain()'s view composes them. Left out: an illusion's and a concealed layer's (they fool or hide from some, not all), and a
+# layer with art of its own (a Flood): it draws itself on Over, and its parts already carry its tags (Ripple is wet), the dresser's own
+# rule (a part whose tag the look carries is skipped), so nothing is drawn twice under the water.
+func view_tags(c: Vector2i, t: Terrain) -> Array[StringName]:
+	var out: Array[StringName] = t.tags.duplicate()
+	for l in stacks.get(c, []):
+		var lt: Terrain = l.terrain
+		if lt.concealment > 0 or &"illusion" in lt.tags or lt.art:
+			continue
+		for g in lt.tags:
+			if g not in out:
+				out.append(g)
+	return out
 
 
 # The shipped terrain called `n` (Terrain.name), else `fallback`.
@@ -207,28 +234,21 @@ func signature(d: Vector2i) -> String:
 	for k in 4:
 		looks.append(look_of(d + CORNERS[k]))
 	var s := _sig(looks, d)
-	return "%s|%d" % [s[0], s[3]]
+	return s[0]
 
 
-func _sig(looks: Array, d: Vector2i) -> Array:  # [ground signature, window, variant, height mask (its own layers)]
+func _sig(looks: Array, d: Vector2i) -> Array:  # [ground signature, window, variant, 0 (heights: _height_slots), mask variant]
 	var M := TileCompose.macro_size()
 	var lt := LookTuning.current()
 	var window := Vector2i(posmod(d.x, M), posmod(d.y, M))
 	var variant := TileCompose.h3(lt.ground_seed, d.x, d.y) % maxi(1, lt.ground_variants)
-	var hs := PackedInt32Array()
-	var low := 1 << 30
-	for k in 4:
-		var h: int = heights.get(d + CORNERS[k], lt.height_flat)
-		hs.append(h)
-		low = mini(low, h)
-	var hb := 0
-	for k in 4:
-		if hs[k] > low and looks[k]:  # a rim only where art is drawn (a plain corner's cliff is Overlay's line)
-			hb |= 1 << k
 	var parts := PackedStringArray()
+	var mixed := false
 	for lk: TileLook in looks:
 		parts.append(_fingerprint(lk) if lk else "-")
-	return ["%s|%d,%d|%d" % ["/".join(parts), window.x, window.y, variant], window, variant, hb]
+		mixed = mixed or lk != looks[0]
+	var mv := mask_variant(d) if mixed else 0  # one look all round draws no mask
+	return ["%s|%d,%d|%d|%d" % ["/".join(parts), window.x, window.y, variant, mv], window, variant, 0, mv]
 
 
 # A look's identity for the cache: its key plus every setting of its parts (an edited part draws anew).
@@ -244,7 +264,7 @@ func _fingerprint(lk: TileLook) -> String:
 
 
 # The atlas slot of a ground signature, composing it (all its frames) the first time it's seen.
-func _slot(sig: String, looks: Array, window: Vector2i, variant: int) -> Array:
+func _slot(sig: String, looks: Array, window: Vector2i, variant: int, mv := 0) -> Array:
 	if _slots.has(sig):
 		return _slots[sig]
 	composed += 1
@@ -259,20 +279,177 @@ func _slot(sig: String, looks: Array, window: Vector2i, variant: int) -> Array:
 	n = mini(n, PAGE)
 	var frames: Array[Image] = []
 	for f in n:
-		frames.append(TileCompose.compose_open(looks, window, variant, 0, f))
+		frames.append(TileCompose.compose_open(looks, window, variant, 0, f, mv))
 	_slots[sig] = _put(frames, fps)
 	return _slots[sig]
 
 
-# [rim slot, shade slot] of a height mask under `top`'s edge and cliff parts.
-func _cliff_slots(top: TileLook, hb: int) -> Array:
-	var cp := TileCompose.cliff_of(top)
-	var sig := "cliff|%s|%d,%d,%s|%d" % [_fingerprint(top), cp.rim, cp.face, cp.shadow, hb]
+# [wash and shadow, rim] slots (each null: nothing) of display cell d's corner heights: the lowest level's wash all over, each higher level's
+# through the masks of the corners at or above it (TileCompose.masks_v, the top look's edge, else the soft default), so steps follow
+# the ground's own edges and never a square grid; a rim and shadow at every step (cliff_layers), so a cell's height reads.
+func _height_slots(d: Vector2i, looks: Array, mv: int) -> Array:
+	var flat := LookTuning.current().height_flat
+	var hs := PackedInt32Array([heights.get(d + CORNERS[0], flat), heights.get(d + CORNERS[1], flat), heights.get(d + CORNERS[2], flat), heights.get(d + CORNERS[3], flat)])
+	if hs[0] == hs[1] and hs[0] == hs[2] and hs[0] == hs[3]:
+		return [null if hs[0] == flat else _wash_slot(hs[0] - flat), null]
+	var lv := {hs[0]: true, hs[1]: true, hs[2]: true, hs[3]: true}
+	var levels: Array = lv.keys()
+	levels.sort()
+	var top: TileLook = null
+	for lk: TileLook in looks:
+		if lk and lk != top and (top == null or TileCompose._before(top, lk)):
+			top = lk
+	var st: Array = _step_keys.get(top, [])
+	if st.is_empty():
+		if _plain_cliff == null:
+			_plain_cliff = TilePart.new()
+		var e: TilePart = top.edge_part() if top else load(TileLook.EDGE_DEFAULT)
+		var c := TileCompose.cliff_of(top) if top else _plain_cliff
+		st = ["steps|%s/%d/%s/%d/%d|%d,%d,%s|%s|" % [e.id, e.noise_seed, e.rough, e.lumps, e.min_island, c.rim, c.face, c.shadow, LookTuning.current().height_step], e, c]
+		_step_keys[top] = st
+	var sk: String = st[0]
+	var edge: TilePart = st[1]
+	var cp: TilePart = st[2]
+	var sig := sk + str(hs[0] - flat) + "," + str(hs[1] - flat) + "," + str(hs[2] - flat) + "," + str(hs[3] - flat) + "|" + str(mv)
 	if not _slots.has(sig):
 		composed += 1
-		var im := TileCompose.cliff_layers(top.edge_part(), cp, hb)
-		_slots[sig] = [_put([im[0]], 0.0), _put([im[1]], 0.0)]
+		var T := TileCompose.TILE
+		var all := Rect2i(0, 0, T, T)
+		var w := _solid(levels[0] - flat).duplicate() as Image
+		var rim := Image.create_empty(T, T, false, Image.FORMAT_RGBA8)
+		for i in range(1, levels.size()):
+			var bits := 0
+			for k in 4:
+				if hs[k] >= levels[i]:
+					bits |= 1 << k
+			w.blit_rect_mask(_solid(levels[i] - flat), TileCompose.mask_image_v(edge, bits, mv), all, Vector2i.ZERO)
+			var cl := _cliff(sk, edge, cp, bits + 16 * mv)
+			rim.blend_rect(cl[0], all, Vector2i.ZERO)
+			w.blend_rect(cl[1], all, Vector2i.ZERO)  # the step's shadow, on its low side: outside every higher level's mask
+		_slots[sig] = [_put([w], 0.0), _put([rim], 0.0)]
 	return _slots[sig]
+
+
+# TileCompose.cliff_layers, kept: a step's rim and shade depend only on its mask (at most 16 x variants an edge and cliff part).
+static func _cliff(sk: String, edge: TilePart, cp: TilePart, at: int) -> Array:
+	var by: Dictionary = _cliffs.get_or_add(sk, {})
+	if not by.has(at):
+		by[at] = TileCompose.cliff_layers(edge, cp, at % 16, at / 16)
+	return by[at]
+
+
+static func _solid(dh: int) -> Image:  # a whole tile of one level's wash (kept)
+	var k := "%d/%s" % [dh, LookTuning.current().height_step]
+	if not _solids.has(k):
+		var T := TileCompose.TILE
+		_solids[k] = Image.create_empty(T, T, false, Image.FORMAT_RGBA8)
+		_solids[k].fill(_wash_colour(dh))
+	return _solids[k]
+
+
+static func _wash_colour(dh: int) -> Color:  # Overlay.height_shade's: white above height_flat, black below, clear at it
+	var a := LookTuning.current().height_step * absi(dh)
+	return Color(1, 1, 1, a) if dh > 0 else Color(0, 0, 0, a if dh < 0 else 0.0)
+
+
+func _wash_slot(dh: int) -> Array:  # a whole cell at one level
+	if _washes.has(dh):
+		return _washes[dh]
+	var sig := "wash|%d|%s" % [dh, LookTuning.current().height_step]
+	if not _slots.has(sig):
+		composed += 1
+		var T := TileCompose.TILE
+		var w := Image.create_empty(T, T, false, Image.FORMAT_RGBA8)
+		w.fill(_wash_colour(dh))
+		_slots[sig] = _put([w], 0.0)
+	_washes[dh] = _slots[sig]
+	return _slots[sig]
+
+
+# What world cell c's layers draw on Over: [the top layer with art's look, its alpha by depth (a Flood's rank)], or [] for none.
+func over_of(c: Vector2i) -> Array:
+	for l in stacks.get(c, []):
+		var t: Terrain = l.terrain
+		if t.art and t.concealment <= 0 and &"illusion" not in t.tags:
+			var lt := LookTuning.current()
+			return [t.art, minf(lt.over_alpha + lt.over_step * maxi(l.rank - 1, 0), lt.over_max)]
+	return []
+
+
+# Display cell d's Over slot (null: nothing), as [source, atlas coords, alternative]: the corners' layer art through the masks of the corners
+# holding any (the lowest priority first, a higher one through its own corners'), so water spreads with the ground's own soft edges; every
+# frame of its animation laid in a row (TileSet frames: the GPU plays it, no CPU a frame). Depth is the tile's alpha, an alternative tile
+# modulated to the mean of its corners' (quantised to 1/32): a depth step shades smoothly across the cell, and one composition serves all depths.
+func _over_slot(d: Vector2i) -> Variant:
+	var mv := 0  # water edges keep the base masks: Over composes every animation frame, so fewer signatures (wt2-dress perf)
+	var cs := []
+	var any := false
+	var a := 0.0
+	var n := 0
+	for k in 4:
+		var c: Vector2i = d + CORNERS[k]
+		if not _overs.has(c):
+			_overs[c] = over_of(c)
+		var o: Array = _overs[c]
+		cs.append(o)
+		if not o.is_empty():
+			any = true
+			a += o[1]
+			n += 1
+	if not any:
+		return null
+	var M := TileCompose.macro_size()
+	var window := Vector2i(posmod(d.x, M), posmod(d.y, M))
+	var parts := PackedStringArray()
+	for o: Array in cs:
+		parts.append(_fingerprint(o[0]) if not o.is_empty() else "-")
+	if parts[0] == parts[1] and parts[0] == parts[2] and parts[0] == parts[3]:
+		mv = 0  # one layer all round draws no mask
+	var sig := "over|%s|%d,%d|%d" % ["/".join(parts), window.x, window.y, mv]
+	if not _slots.has(sig):
+		composed += 1
+		var by := {}
+		for k in 4:
+			if not cs[k].is_empty():
+				by[parts[k]] = cs[k][0]
+		var order: Array = by.keys()
+		order.sort_custom(func(x: String, y: String) -> bool: return TileCompose._before(by[x], by[y]))
+		var frames := 1
+		var fps := LookTuning.current().ground_glow_fps
+		for key: String in order:
+			var lk: TileLook = by[key]
+			frames = maxi(frames, TileCompose.frames(lk))
+			for p in lk.parts:
+				if p.kind == &"liquid" and p.frames > 1:
+					fps = p.fps
+		frames = mini(frames, PAGE)
+		var T := TileCompose.TILE
+		var imgs: Array[Image] = []
+		for f in frames:
+			var out := Image.create_empty(T, T, false, Image.FORMAT_RGBA8)
+			for i in order.size():
+				var bits := 0
+				for k in 4:
+					if not cs[k].is_empty() and order.find(parts[k]) >= i:
+						bits |= 1 << k
+				out.blit_rect_mask(TileCompose.full(by[order[i]], window, 0, f), TileCompose.mask_image_v(by[order[i]].edge_part(), bits, mv), Rect2i(0, 0, T, T), Vector2i.ZERO)
+			imgs.append(out)
+		_slots[sig] = _put(imgs, fps)
+	var at: Array = _slots[sig]
+	return [at[0], at[1], _alt(at[0], at[1], roundi(a / n * 32.0))]
+
+
+# The alternative of atlas tile `at` in source `src` modulated to alpha q/32 (made once; the atlas keeps them while it lives).
+static func _alt(src: int, at: Vector2i, q: int) -> int:
+	if q >= 32:
+		return 0
+	var k := Vector3i(src, at.x * 65536 + at.y, q)
+	if not _alts.has(k):
+		var s := _tiles.get_source(src) as TileSetAtlasSource
+		var alt := s.create_alternative_tile(at)
+		s.get_tile_data(at, alt).modulate = Color(1, 1, 1, q / 32.0)
+		_alts[k] = alt
+	return _alts[k]
 
 
 # Lays frames in a row on the last page (a new page when full): [source id, atlas coords], animated when more than one.
@@ -393,6 +570,7 @@ static func forget() -> void:
 	_sources.clear()
 	_dirty_pages.clear()
 	_slots.clear()
+	_alts.clear()
 	_used = 0
 	_saved = -1
 	_named.clear()

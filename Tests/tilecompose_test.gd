@@ -85,6 +85,45 @@ func test_parity_with_tileforge() -> void:
 	ok(total == 0, "TileCompose draws every shipped look as tileforge.py does: icon, windows, transitions, heights, frames (%d px differ)" % total)
 
 
+# wt2-dress: the mask variants (a lone cell's shape by cell hash) and the tag dresser draw as tileforge.py does (ref/_masks.png,
+# ref/_dress.png); every variant keeps variant 0's border px, so any two meet with no step.
+func test_variants_and_dresser_parity() -> void:
+	var T := TileCompose.TILE
+	var V := TileCompose.mask_variants()
+	var edges: Array[TilePart] = []
+	var names := Array(DirAccess.get_files_at("res://Assets/tiles/parts"))
+	names.sort()
+	for f: String in names:
+		if f.ends_with(".tres"):
+			var p: TilePart = load("res://Assets/tiles/parts/" + f)
+			if p.kind == &"edge":
+				edges.append(p)
+	var ms := _png(REF % "_masks")
+	var n := 0
+	var border := 0
+	for i in edges.size():
+		for v in V:
+			for b in 16:
+				var m: PackedByteArray = TileCompose.masks_v(edges[i], v)[b]
+				var m0: PackedByteArray = TileCompose.masks(edges[i])[b]
+				for y in T:
+					for x in T:
+						var want := ms.get_pixel(b * T + x, (i * V + v) * T + y).r > 0.5
+						n += 1 if (m[y * T + x] == 1) != want else 0
+						if x == 0 or y == 0 or x == T - 1 or y == T - 1:
+							border += 1 if m[y * T + x] != m0[y * T + x] else 0
+	var grass: TileLook = load("res://Terrain/grass.tres").art
+	var ds := _png(REF % "_dress")
+	var tags: Array = TileCompose.knobs()["dress"].keys()
+	tags.sort()
+	var px := 0
+	for j in tags.size():
+		var d := TileCompose.dress(grass, [StringName(tags[j])])
+		for f in TileCompose.frames(d):
+			px += _differ(ds.get_region(Rect2i(f * T, j * T, T, T)), TileCompose.full(d, Vector2i(1, 2), 1, f))
+	ok(V > 1 and n == 0 and border == 0 and px == 0, "mask variants (%d) and the dresser (%d tags) draw as tileforge.py does (%d mask px, %d dressed px differ); variants keep the border (%d px off)" % [V, tags.size(), n, px, border])
+
+
 func test_terrain_without_art_unchanged() -> void:
 	var bare := 0
 	var loaded: Array[String] = []

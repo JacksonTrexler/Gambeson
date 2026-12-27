@@ -256,6 +256,7 @@ const DECAL := {  # generator -> [dx, dy, tone]: tone indexes the decal's own ra
 	&"dot": [[0, 0, 2], [1, 0, 3], [0, 1, 2], [1, 1, 1], [0, 2, 0], [1, 2, 0]],
 	&"tuft": [[0, 0, 3], [-1, 1, 2], [1, 1, 2], [0, 1, 2], [-2, 0, 3], [2, 0, 3], [0, 2, 1]],
 	&"crack": [[0, 0, 0], [1, 1, 0], [2, 1, 0], [3, 2, 0], [1, 0, 2], [3, 1, 2]],
+	&"flake": [[1, 0, 2], [0, 1, 2], [1, 1, 3], [2, 1, 2], [1, 2, 2], [3, 3, 1], [-1, -1, 1]],  # frost: a small rime star (wt2-dress)
 }
 
 
@@ -369,17 +370,17 @@ static func _before(a: TileLook, b: TileLook) -> bool:  # draw order: (priority,
 
 # A dual-grid display tile: its four corner looks (TL, TR, BL, BR; null: nothing), the macro window (x, y in 0..MACRO-1),
 # a variant picked by cell hash (decals), a 4-bit "corner higher than the lowest" mask, and the animation frame.
-static func compose(corners: Array, window := Vector2i.ZERO, variant := 0, heights := 0, frame := 0) -> Image:
-	return _compose(corners, window, variant, heights, frame, false)
+static func compose(corners: Array, window := Vector2i.ZERO, variant := 0, heights := 0, frame := 0, mv := 0) -> Image:
+	return _compose(corners, window, variant, heights, frame, false, mv)
 
 
 # compose() where a null corner stays see-through: the lowest look draws only through its own corners' mask too, so ground drawn
 # beneath (a terrain with no art, on the map's own layer) shows there. With four looks it is compose() exactly (GroundLayer).
-static func compose_open(corners: Array, window := Vector2i.ZERO, variant := 0, heights := 0, frame := 0) -> Image:
-	return _compose(corners, window, variant, heights, frame, true)
+static func compose_open(corners: Array, window := Vector2i.ZERO, variant := 0, heights := 0, frame := 0, mv := 0) -> Image:
+	return _compose(corners, window, variant, heights, frame, true, mv)
 
 
-static func _compose(corners: Array, window: Vector2i, variant: int, heights: int, frame: int, open: bool) -> Image:
+static func _compose(corners: Array, window: Vector2i, variant: int, heights: int, frame: int, open: bool, mv := 0) -> Image:
 	var by_key := {}
 	for lk: TileLook in corners:
 		if lk:
@@ -395,7 +396,7 @@ static func _compose(corners: Array, window: Vector2i, variant: int, heights: in
 			for k in 4:
 				if corners[k] and not _before(corners[k], lk):
 					bits |= 1 << k
-		out.blit_rect_mask(full(lk, window, variant, frame), mask_image(lk.edge_part(), bits), Rect2i(0, 0, TILE, TILE), Vector2i.ZERO)
+		out.blit_rect_mask(full(lk, window, variant, frame), mask_image_v(lk.edge_part(), bits, mv), Rect2i(0, 0, TILE, TILE), Vector2i.ZERO)
 	if not present.is_empty() and heights != 0 and heights != 15:
 		var top: TileLook = present[present.size() - 1]
 		var c := TilePart.new()
@@ -404,14 +405,14 @@ static func _compose(corners: Array, window: Vector2i, variant: int, heights: in
 				c = p
 				break
 		var px := out.get_data()
-		cliff(px, top.edge_part(), c, heights)
+		cliff(px, top.edge_part(), c, heights, mv)
 		out.set_data(TILE, TILE, false, Image.FORMAT_RGBA8, px)
 	return out
 
 
 # A lit rim on the high side, a shadow on the low side below the drop (top-down, 2.5).
-static func cliff(px: PackedByteArray, edge: TilePart, c: TilePart, hb: int) -> void:
-	var hm: PackedByteArray = masks(edge)[hb]
+static func cliff(px: PackedByteArray, edge: TilePart, c: TilePart, hb: int, mv := 0) -> void:
+	var hm: PackedByteArray = masks_v(edge, mv)[hb]
 	var src := px.duplicate()
 	for y in TILE:
 		for x in TILE:
@@ -433,8 +434,8 @@ static func cliff(px: PackedByteArray, edge: TilePart, c: TilePart, hb: int) -> 
 
 # cliff() as two see-through layers for a tile composed with heights 0 (GroundLayer: a height edge then never multiplies the
 # tiles to compose): [rim: rim grey where the high side's edge is lit, to add; shade: black at 1 - shadow below the drop].
-static func cliff_layers(edge: TilePart, c: TilePart, hb: int) -> Array[Image]:
-	var hm: PackedByteArray = masks(edge)[hb]
+static func cliff_layers(edge: TilePart, c: TilePart, hb: int, mv := 0) -> Array[Image]:
+	var hm: PackedByteArray = masks_v(edge, mv)[hb]
 	var rim := PackedByteArray()
 	rim.resize(TILE * TILE * 4)
 	var shade := PackedByteArray()
@@ -501,3 +502,109 @@ static func frames(look: TileLook) -> int:
 		elif p.kind == &"glow":
 			n = maxi(n, p.pulse_frames)
 	return n
+
+
+# ---- wt2-dress (docs/plans/wt2-dress.md): mask variants, the tag dresser ----
+# Mask variant mv of an edge profile (mv 0: masks() itself). A second periodic noise reshapes each mask's inside, weighted by
+# a bump that is 0 on the tile's border (16 u (1-u) v (1-v)), so every variant's edge px equal variant 0's: any variants meet with no
+# step, and a display cell picks one by its hash (GroundLayer), so a lone cell's silhouette differs place to place.
+static func masks_v(edge: TilePart, mv: int) -> Array[PackedByteArray]:
+	if mv <= 0:
+		return masks(edge)
+	var key := "%s/%d/%s/%d/%d/v%d" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island, mv]
+	if _masks.has(key):
+		return _masks[key]
+	var vary := float(knobs().get("mask_vary", 0.2))
+	var n := edge.lumps
+	var vs := edge.noise_seed + 7919 * mv
+	var out: Array[PackedByteArray] = []
+	for bits in 16:
+		var tl := bits & 1
+		var tr := (bits >> 1) & 1
+		var bl := (bits >> 2) & 1
+		var br := (bits >> 3) & 1
+		var m := PackedByteArray()
+		m.resize(TILE * TILE)
+		for y in TILE:
+			var v := float(y) / (TILE - 1)
+			for x in TILE:
+				var u := float(x) / (TILE - 1)
+				var f := (tl * (1.0 - u) + tr * u) * (1.0 - v) + (bl * (1.0 - u) + br * u) * v
+				f += (noise(edge.noise_seed, n, u * n, v * n) - 0.5) * edge.rough * 2.0
+				f += (noise(vs, n, u * n, v * n) - 0.5) * vary * 2.0 * (16.0 * u * (1.0 - u) * v * (1.0 - v))
+				m[y * TILE + x] = 1 if snap(f) >= 0.5 else 0
+		out.append(despeckle(m, maxi(edge.min_island, int(knobs().get("mask_min_island", 0)))))
+	_masks[key] = out
+	return out
+
+
+# mask_image() of a mask variant.
+static func mask_image_v(edge: TilePart, bits: int, mv: int) -> Image:
+	if mv <= 0:
+		return mask_image(edge, bits)
+	var k := "%s/%d/%s/%d/%d/%d/v%d" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island, bits, mv]
+	if not _mask_images.has(k):
+		var m: PackedByteArray = masks_v(edge, mv)[bits]
+		var px := PackedByteArray()
+		px.resize(TILE * TILE * 4)
+		for i in TILE * TILE:
+			px[i * 4 + 3] = 255 * m[i]
+		_mask_images[k] = Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGBA8, px)
+	return _mask_images[k]
+
+
+static func mask_variants() -> int:  # how many a display cell picks from (tiles.json "mask_variants"; 1: masks() only)
+	return maxi(1, int(knobs().get("mask_variants", 1)))
+
+
+static var _dress_parts := {}  # part id -> TilePart (Assets/tiles/parts)
+static var _dressed := {}  # look key | tags -> TileLook
+
+
+# The tag dresser (tileparts 2.3; tiles.d/20-dress.json "dress": tag -> part ids): `look` with the parts its tile's tags call for,
+# on top (before its glow, if any: a glow stays brightest), skipping a part whose tag a part of the look already carries
+# (water's Ripple is already wet-looking: no Sheen) or that it already has. The same look back when nothing is added.
+static func dress(look: TileLook, tags: Array) -> TileLook:
+	if look == null or tags.is_empty():
+		return look
+	var table: Dictionary = knobs().get("dress", {})
+	var add: Array[TilePart] = []
+	var have := look.tags()
+	var ids := {}
+	for p in look.parts:
+		if p:
+			ids[p.id] = true
+	for t in tags:
+		if not table.has(String(t)) or StringName(t) in have:
+			continue
+		for pid: String in table[String(t)]:
+			var p := dress_part(StringName(pid))
+			if p and not ids.has(p.id):
+				ids[p.id] = true
+				add.append(p)
+	if add.is_empty():
+		return look
+	var key := look.key() + "|" + ",".join(add.map(func(p: TilePart) -> String: return String(p.id)))
+	if not _dressed.has(key):
+		var d := look.duplicate() as TileLook
+		var parts: Array[TilePart] = []
+		parts.append_array(look.parts)
+		var lit: Array[TilePart] = []
+		for p in add:
+			(lit if p.kind == &"glow" else parts).append(p)
+		var glows := parts.filter(func(p: TilePart) -> bool: return p.kind == &"glow")
+		for p in glows:
+			parts.erase(p)
+		parts.append_array(glows)
+		parts.append_array(lit)
+		d.parts = parts
+		_dressed[key] = d
+	return _dressed[key]
+
+
+static func dress_part(id: StringName) -> TilePart:
+	if not _dress_parts.has(id):
+		var path := "res://Assets/tiles/parts/%s.tres" % id
+		_dress_parts[id] = load(path) if ResourceLoader.exists(path) else null
+		assert(_dress_parts[id] != null, "tiles.d dress: part %s has no Assets/tiles/parts file" % id)
+	return _dress_parts[id]
