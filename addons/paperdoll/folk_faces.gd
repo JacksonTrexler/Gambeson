@@ -434,7 +434,7 @@ static func blow_injury(was: Dictionary, tags: Array, k: float) -> Dictionary:
 	var lv := 1 if k < 0.35 else (2 if k < 0.7 else 3)
 	out["blood"] = maxi(int(out.get("blood", 0)), lv)
 	if blunt and k >= 0.35:
-		out["blood_nose"] = 2 if k >= 0.6 else 1
+		out["blood_nose"] = maxi(int(out.get("blood_nose", 0)), 2 if k >= 0.6 else 1)  # a lighter blow after doesn't stem it
 	if k >= 0.6:
-		out["blood_mouth"] = 2 if k >= 0.85 else 1
+		out["blood_mouth"] = maxi(int(out.get("blood_mouth", 0)), 2 if k >= 0.85 else 1)
 	return out

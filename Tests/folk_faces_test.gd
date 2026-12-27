@@ -267,6 +267,8 @@ func test_injuries() -> void:
 	var club := FolkFaces.blow_injury({}, [&"physical", &"blunt"], 0.7)
 	ok(none.is_empty() and int(slash.get("blood", 0)) == 1 and not slash.has("blood_nose"), "only physical blows bloody it; a light cut a little")
 	ok(int(club["blood"]) == 3 and club.has("blood_nose") and club.has("blood_mouth"), "a heavy blunt blow: a bloody nose and mouth")
+	var after := FolkFaces.blow_injury(club, [&"physical", &"blunt"], 0.4)
+	ok(int(after["blood_nose"]) == int(club["blood_nose"]) and int(after["blood_mouth"]) == int(club["blood_mouth"]), "a lighter blow after doesn't stem the blood")
 
 
 func test_unit_reels_and_bleeds() -> void:
