@@ -59,7 +59,7 @@ const KINDS: Array[StringName] = [&"ground", &"edge", &"decal", &"prop", &"sheen
 
 @export_group("Drawn")  # a hand-drawn layer, the pixel canvas's strokes kept as a part, so hand art and parts mix
 @export var strokes: PackedStringArray = []  # polylines in tile px, each "tone x,y x,y ...", tone 0-3 of its first slot's ramp (cracks, veins, runes)
-@export var pixels: Image  # TILE x TILE RGBA; transparent px show what's beneath (not drawn by the composer yet: strokes are)
+@export var pixels: Image  # TILE x TILE RGBA, drawn in the first slot's ramp by each px's luma (alpha under 128 shows what's beneath), then the strokes over it (TileCompose.canvas)
 
 @export_group("Tune")  # the Tile tab's per-part sliders (TileOps `part <part> <setting> <value>`), read by decal, prop and drawn marks
 @export var size := 1  # 1-3: each mark px drawn as a size x size block (drawn: the pen's width)
@@ -74,9 +74,20 @@ func ramp_for(slot: StringName, look_ramps: Dictionary = {}) -> StringName:
 
 # What tells this part apart in a look's key: its id, plus its tune when any differs from the defaults (a part tuned by a verb is not its file).
 func token() -> String:
-	if density == 0 and size == 1 and shift == 0 and alpha == 1.0 and offset == Vector2i.ZERO:
-		return String(id)
-	return "%s~%d,%d,%d.%d,%d,%d" % [id, density, size, offset.x, offset.y, shift, int(alpha * 100.0 + 0.5)]
+	var t := String(id)
+	if not (density == 0 and size == 1 and shift == 0 and alpha == 1.0 and offset == Vector2i.ZERO):
+		t = "%s~%d,%d,%d.%d,%d,%d" % [id, density, size, offset.x, offset.y, shift, int(alpha * 100.0 + 0.5)]
+	var c := canvas_bytes()
+	return t if c.is_empty() else "%s#%s" % [t, c.hex_encode().md5_text().substr(0, 8)]  # (a canvas edit is a new look)
+
+
+# The canvas as RGBA8 bytes (TILE x TILE x 4), or empty when there is none.
+func canvas_bytes() -> PackedByteArray:
+	if pixels == null or pixels.is_empty():
+		return PackedByteArray()
+	var img := pixels.duplicate() as Image
+	img.convert(Image.FORMAT_RGBA8)
+	return img.get_data()
 
 
 # alpha as a blend weight out of 256 (256: set).

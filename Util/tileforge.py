@@ -15,7 +15,7 @@ Platform stability: all maths is +, -, *, / on doubles (exact IEEE everywhere) a
 random. Every noise value that feeds a threshold goes through snap() (1e-6 grid, then 1e-9 toward zero; folk.snap's rule), and
 TILE_JITTER=<x> nudges each first: a +-1e-12 run must change no pixel (`check` with the variable set).
 """
-import argparse, glob, json, math, os, re, sys
+import argparse, base64, glob, hashlib, json, math, os, re, sys
 
 from PIL import Image
 
@@ -196,7 +196,16 @@ def _props(sec):
 _PARTS = {}
 
 
-def _refs(p, ext):  # a part's texture refs (sprite, sprites) as res:// paths, from its file's ext_resources
+def _canvas(ref, sub):  # a part's canvas (an embedded Image: RGBA8 `data`) as (width, bytes), or (0, b"") when it has none
+    if not isinstance(ref, tuple) or ref[0] != "SubResource" or ref[1] not in sub:
+        return 0, b""
+    d = lit(sub[ref[1]]["props"]["data"])
+    d["format"] == "RGBA8" or die("canvas: format %s (RGBA8 only)" % d["format"])
+    return int(d["width"]), base64.b64decode(d["data"][0])
+
+
+def _refs(p, ext, sub=None):  # a part's texture refs (sprite, sprites) as res:// paths, from its file's ext_resources; its canvas bytes
+    p["pixels_w"], p["pixels"] = _canvas(p.get("pixels"), sub or {})
     if isinstance(p.get("sprite"), tuple):
         p["sprite"] = ext[p["sprite"][1]]
     elif not isinstance(p.get("sprite"), str):
@@ -207,10 +216,11 @@ def _refs(p, ext):  # a part's texture refs (sprite, sprites) as res:// paths, f
     return p
 
 
-def token(p):  # TilePart.token(): its id, plus its tune when any differs from the defaults
-    if p["density"] == 0 and p["size"] == 1 and p["shift"] == 0 and p["alpha"] == 1.0 and tuple(p["offset"]) == (0, 0):
-        return p["id"]
-    return "%s~%d,%d,%d.%d,%d,%d" % (p["id"], p["density"], p["size"], p["offset"][0], p["offset"][1], p["shift"], int(p["alpha"] * 100.0 + 0.5))
+def token(p):  # TilePart.token(): its id, plus its tune when any differs from the defaults, plus a hash of its canvas
+    t = p["id"]
+    if not (p["density"] == 0 and p["size"] == 1 and p["shift"] == 0 and p["alpha"] == 1.0 and tuple(p["offset"]) == (0, 0)):
+        t = "%s~%d,%d,%d.%d,%d,%d" % (p["id"], p["density"], p["size"], p["offset"][0], p["offset"][1], p["shift"], int(p["alpha"] * 100.0 + 0.5))
+    return "%s#%s" % (t, hashlib.md5(p["pixels"].hex().encode()).hexdigest()[:8]) if p.get("pixels") else t
 
 
 def look_key(parts, edge, ramps):  # TileLook.key()
@@ -226,9 +236,10 @@ def load_part(path):  # res:// path -> dict of every setting
         secs = sections(read(path.replace("res://", "")))
         ext = {s["attrs"]["id"]: s["attrs"].get("path") for s in secs if s["kind"] == "ext_resource"}
         res = next(s for s in secs if s["kind"] == "resource")
+        sub = {s["attrs"]["id"]: s for s in secs if s["kind"] == "sub_resource"}
         p = dict(PART_DEF)
         p.update(_props(res))
-        _PARTS[path] = _refs(p, ext)
+        _PARTS[path] = _refs(p, ext, sub)
     return _PARTS[path]
 
 
@@ -246,7 +257,7 @@ def load_look(terrain_path):  # Terrain/<id>.tres -> its art as a dict (parts re
             return load_part(ext[rid])
         p = dict(PART_DEF)
         p.update(_props(sub[rid]))
-        return _refs(p, ext)
+        return _refs(p, ext, sub)
 
     art = lit(res["props"]["art"])
     look = dict(LOOK_DEF)
@@ -501,6 +512,21 @@ def decals(px, part, look, window, variant):  # in its own (first) slot's ramp, 
             mark(px, x, oy + dy * s, r[min(max(tone + part["shift"], 0), top)], wt, s)
 
 
+def canvas(px, part, look):  # TileCompose.canvas: the part's canvas px (alpha 128+) in its first slot's ramp by luma, + offset, shifted, at its alpha
+    if not part["pixels"]:
+        return
+    part["slots"] or die("drawn %s: no slot" % part["id"])
+    r = ramp(part, next(iter(part["slots"])), look)
+    top = len(r) - 1
+    w = part["pixels_w"]
+    d = part["pixels"]
+    wt = weight(part)
+    for i in range(len(d) // 4):
+        if d[i * 4 + 3] >= 128:
+            tone = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) * len(r) // 256000
+            mark(px, i % w + part["offset"][0], i // w + part["offset"][1], r[min(max(tone + part["shift"], 0), top)], wt, 1)
+
+
 def strokes(px, part, look, window, variant):  # TileCompose.strokes: polylines "tone x,y x,y ..." (+ offset), a pen `size` wide; density n: n of them by hash
     n = len(part["strokes"])
     if not n:
@@ -595,6 +621,7 @@ def full(look, window=(0, 0), variant=0, frame=0):  # one look over a whole tile
         if p["kind"] == "decal":
             decals(px, p, look, window, variant)
         elif p["kind"] == "drawn":
+            canvas(px, p, look)
             strokes(px, p, look, window, variant)
         elif p["kind"] == "glow":
             glow(px, p, window, variant, frame)
@@ -801,13 +828,26 @@ PROBE = [
     ("riverstones", {"density": 0, "shift": -1}),
     ("lilypads", {"sprite": "res://Assets/tiles/sprites/riverstone.png", "pattern": "", "density": 0, "size": 3}),
     ("loam", {"shift": -1}),
+    ("foam", {"pixels": "canvas", "offset": (2, -3), "shift": -1, "alpha": 0.8}),
 ]
+
+
+def canvas_probe():  # the probe's canvas, bytes (Tests/tilecompose_test.gd builds the same formula): diagonal bars, tone by x, one half-clear px, one clear
+    out = bytearray()
+    for y in range(T):
+        for x in range(T):
+            on = (x * 3 + y * 5) % 11 < 4
+            g = (x * 8 + y * 3) % 256
+            out += bytes((g, g, g, 255 if on and (x + y) % 9 else (100 if on else 0)))
+    return bytes(out)
 
 
 def probe_look(row):
     pid, tune = row
     p = dict(load_part("res://Assets/tiles/parts/%s.tres" % pid))
     p.update(tune)
+    if p.get("pixels") == "canvas":
+        p["pixels"], p["pixels_w"] = canvas_probe(), T
     look = dict(LOOK_DEF)
     look["edge"] = load_part("res://Assets/tiles/parts/edge_soft.tres")
     look["ramps"] = {}
@@ -875,7 +915,7 @@ def check(quiet=False):
             problems.append("Terrain/%s.tres: art's edge %s is a %s part" % (tid, lk["edge"]["id"], lk["edge"]["kind"]))
         for p in lk["parts"]:
             (p["kind"] in ("ground", "edge", "decal", "sheen", "glow", "liquid") or p["kind"] == "prop" and (p["pattern"] or p["sprite"])
-             or p["kind"] == "drawn" and p["strokes"] and not p.get("pixels")) or problems.append(
+             or p["kind"] == "drawn" and (p["strokes"] or p["pixels"])) or problems.append(
                 "Terrain/%s.tres: part %s: kind %s isn't drawn by the reference yet" % (tid, p["id"], p["kind"]))
         try:
             icon_ok = same(Image.open(os.path.join(ROOT, "Tiles/%s.png" % tid)), image(icon(lk)))
