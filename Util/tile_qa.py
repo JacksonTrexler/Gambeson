@@ -245,11 +245,19 @@ def check_repeat(tid, look, worst=None):
 
 
 def declared(look):
-    """Every colour the look's ramps (and a glow's blends over them) may show."""
+    """Every colour the look's ramps (and a glow's blends, a see-through mark's blends over them) may show."""
     cols = set()
     for p in look["parts"] + [look["edge"]]:
         for slot in p["slots"]:
             cols |= {tuple(c[:3]) for c in tf.ramp(p, slot, look)}
+    for p in look["parts"]:  # a see-through mark (alpha < 1: decal, prop, drawn) blends its ramp over what is beneath, up to 3 deep (overlaps, a stroke's joints)
+        wt = tf.weight(p)
+        if wt < 256 and p["kind"] in ("decal", "prop", "drawn") and p["slots"]:
+            mine = {tuple(c[:3]) for c in tf.ramp(p, next(iter(p["slots"])), look)}
+            edge = set(cols)
+            for _ in range(3):
+                edge = {tf.blend(c, m, wt)[:3] for c in edge for m in mine} - cols
+                cols |= edge
     g = [p for p in look["parts"] if p["kind"] == "glow"]
     base = set(cols)
     for p in g:

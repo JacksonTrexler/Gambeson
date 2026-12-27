@@ -224,3 +224,49 @@ func test_the_power_words_find_their_effects() -> void:
 		ok(e != null and e.resource_path == "res://Effects/%s.tres" % want[w], "%s says Effects/%s.tres (%s)" % [w, want[w], e.resource_path if e else r])
 		if e:
 			ok((e.helps() < 0) == (w in hurts) and e.describe().length() > 3 and not e.describe().contains("{"), "%s %s: %s" % [w, "hurts" if w in hurts else "helps", e.describe()])
+
+
+# The part sliders (wt7-tileparts): `part <part> <setting> <value>`, one row a setting. Each tunes the part in the look (a copy: its file untouched),
+# is one recipe line of its own (two settings of one part both kept), and a setting the part's kind doesn't take, or a value out of range, is
+# refused with what it may be. The Tile tab's stepper says the same line.
+func test_part_sliders_are_verbs() -> void:
+	var rows := [  # line, field, value wanted
+		["part cracks density 3", "density", 3],
+		["part cracks scale 2", "size", 2],
+		["part cracks offset 2,-3", "offset", Vector2i(2, -3)],
+		["part cracks shift -1", "shift", -1],
+		["part cracks alpha 60", "alpha", 0.6],
+		["part loam shift 1", "shift", 1],
+	]
+	var t := Terrain.new()
+	var ops := TileOps.new(t, ForgeLog.new())
+	var bad := []
+	for r: Array in rows:
+		var got := ops.say(r[0])
+		var p: TilePart = null
+		for q in t.art.parts:
+			if String(q.id) == r[0].split(" ")[1]:
+				p = q
+		if not got.ok or p == null or not ForgeLog.same(p.get(r[1]), r[2]):
+			bad.append("%s: %s" % [r[0], p.get(r[1]) if p else got.why])
+	var file: TilePart = load("res://Assets/tiles/parts/cracks.tres")
+	var lines := ops.log.recipe().map(func(e: Dictionary) -> String: return ForgeLog.line_of(e))
+	ok(bad.is_empty() and file.size == 1 and file.shift == 0 and lines.size() == rows.size(), "every slider sets its field, the part file untouched, one recipe line each (%s; %s)" % [bad, lines])
+	ok(t.art.key().contains("cracks~"), "a tuned part keys apart from its file (%s)" % t.art.key())
+	var no := ops.say("part sheen density 3")
+	var far := ops.say("part cracks scale 9")
+	ok(not no.ok and no.near.size() == 0 and not far.ok and "3" in far.near, "sheen takes no density, scale 9 is out of range (offers %s)" % [far.near])
+	var said := TerrainBuilder.new()
+	ok(said.rebuild(JSON.stringify({kind = "terrain", say = ["part cracks", "part cracks density 3"]})), "said as a recipe")
+	var sb: Array = await _tab()
+	var bl: TerrainBuilder = sb[1]
+	bl.say_verb(&"part", ["cracks"])
+	await tree.process_frame
+	var spin: SpinBox = bl.form.find_child("Card cracks", true, false).find_child("Density", true, false) if bl.form.find_child("Card cracks", true, false) else null
+	ok(spin != null, "the cracks card has a Density stepper")
+	if spin:
+		spin.value = 3
+		await tree.process_frame
+	ok(ForgeLog.same_state(said.item, bl.item) and said.history.recipe_text("terrain") == bl.history.recipe_text("terrain"), "the stepper says the same line: the same tile and recipe")
+	said.free()
+	sb[0].free()
