@@ -887,6 +887,7 @@ func _preview_paint() -> void:
 		texs.append(paint_img)
 		body._ctx["painted"] = true
 	(body._ctx["dressed"] as Dictionary).erase("_lut")  # painted in place: its texel lookup built anew (UvFolk._lut)
+	(body._ctx["dressed"] as Dictionary).erase("_skins")  # and the live tree's dressed bones (FolkTreePose.cut)
 	body._cache.clear()
 	body._dirty()
 	if paint_preview:

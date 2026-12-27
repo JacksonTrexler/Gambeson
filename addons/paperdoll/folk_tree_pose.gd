@@ -16,7 +16,6 @@ const PARENT := {"pelvis": "", "hip_l": "pelvis", "knee_l": "hip_l", "ankle_l": 
 	"ankle_r": "knee_r", "torso": "pelvis", "neck": "torso", "head": "neck", "shoulder_l": "torso", "elbow_l": "shoulder_l",
 	"wrist_l": "elbow_l", "shoulder_r": "torso", "elbow_r": "shoulder_r", "wrist_r": "elbow_r"}
 # bone letter -> [part name, the joint it hangs on]
-const KEY_MEMO_MAX := 1024  # key poses a look keeps the joints of for its in-betweens (inbetween's memo)
 const BONE := {"u": ["upper_arm_l", "shoulder_l"], "a": ["forearm_l", "elbow_l"], "h": ["hand_l", "wrist_l"],
 	"U": ["upper_arm_r", "shoulder_r"], "A": ["forearm_r", "elbow_r"], "H": ["hand_r", "wrist_r"],
 	"i": ["thigh_l", "hip_l"], "k": ["shin_l", "knee_l"], "f": ["foot_l", "ankle_l"],
@@ -249,27 +248,38 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 	var tv: int = (UvFolk.rects()["t"] as Rect2i).position.y
 	var skt: Variant = pose.get("skirt_tex")
 	var skv := Vector2i(int(skt[0]), int(skt[1])) if skt is Array else Vector2i.ZERO
+	if not ctx.has("_skins"):
+		ctx["_skins"] = {}
+	var skins: Dictionary = ctx["_skins"]  # a bone's dressed pixels by its exact ends, widths and flags (an emote's lean leaves the legs' own)
 	for bone: Array in ba[0]:
 		var ch: String = bone[0]
-		var texels := skin_bone(bone, Bd, turn_i, skv, skt)
 		var nm: String = BONE[ch][0]
 		var node: String = BONE[ch][1]
 		if (bone[5] & UvFolk.SKIRT) != 0:
 			nm = "skirt"
-		var bown := {}
-		var px := _dress(ctx, texels, bown)
-		var rk: Variant = null
-		for k: Vector2i in texels:
-			var t3: Vector3i = texels[k]
-			rk = UvFolk.rank_of(UvFolk.letter_at(t3.x, t3.y), t3.z)
-			break
-		layers.append(_layer(nm, node, px, rk, {"trunk": ch == "t" or ch == "b" or ch == "s", "gloves": (bone[5] & 15) == UvFigure.GLOVES, "own": bown}))
-		if ch == "t":  # the torso sandwich: its collar (top texel row) goes over the neck
-			var collar := {}
+		var sk := var_to_str([bone, turn_i, skt])
+		var dressed: Variant = skins.get(sk)
+		if dressed == null:
+			var texels := skin_bone(bone, Bd, turn_i, skv, skt)
+			var bown := {}
+			var px := _dress(ctx, texels, bown)
+			var rk: Variant = null
 			for k: Vector2i in texels:
-				if (texels[k] as Vector3i).y == tv and px.has(k):
-					collar[k] = px[k]
-			layers.append(_layer("torso_front", "torso", collar, rk, {"trunk": true, "own": bown}))
+				var t3: Vector3i = texels[k]
+				rk = UvFolk.rank_of(UvFolk.letter_at(t3.x, t3.y), t3.z)
+				break
+			var collar := {}
+			if ch == "t":
+				for k: Vector2i in texels:
+					if (texels[k] as Vector3i).y == tv and px.has(k):
+						collar[k] = px[k]
+			if skins.size() >= int(FolkLive.of(&"skins_max")):
+				skins.clear()
+			dressed = [px, bown, rk, collar]
+			skins[sk] = dressed
+		layers.append(_layer(nm, node, dressed[0], dressed[2], {"trunk": ch == "t" or ch == "b" or ch == "s", "gloves": (bone[5] & 15) == UvFigure.GLOVES, "own": dressed[1]}))
+		if ch == "t":  # the torso sandwich: its collar (top texel row) goes over the neck
+			layers.append(_layer("torso_front", "torso", dressed[3], dressed[2], {"trunk": true, "own": dressed[1]}))
 	_attach(fig, ctx, joints, layers)  # small parts riding a joint (a wing at each heel of winged boots)
 	# move the collar over the neck: it was put right after the torso's back
 	for i in layers.size():
@@ -663,20 +673,16 @@ static func shading(ctx: Dictionary, layers: Array) -> Dictionary:
 				trunk[k] = true
 			else:
 				trunk.erase(k)
-	var out := {}
-	var tk: Array = trunk.keys()
-	tk.sort_custom(UvFolk._yx)
-	for k: Vector2i in tk:
+	var out := {}  # (each pixel's shade reads only its neighbours' ranks: any order gives the same pixels, so the keys go unsorted)
+	for k: Vector2i in trunk:
 		if not trunk.has(k - Vector2i(1, 0)) or not trunk.has(k + Vector2i(1, 0)):
 			out[k] = UvFolk.shade(ctx, cur[k])
-	var rk: Array = rank.keys()
-	rk.sort_custom(UvFolk._yx)
-	for k: Vector2i in rk:
+	for k: Vector2i in rank:
 		var r := float(rank[k])
 		if r < 3 and float(rank.get(k - Vector2i(0, 1), -9)) > r:
 			out[k] = UvFolk.dim(out.get(k, cur[k]))
 	var chin := {}
-	for k: Vector2i in rk:
+	for k: Vector2i in rank:
 		var q := k + Vector2i(0, 1)
 		if float(rank[k]) == 3 and not rank.has(q) and q.y < cell and (float(rank.get(q - Vector2i(1, 0), 9)) < 3 or float(rank.get(q + Vector2i(1, 0), 9)) < 3):
 			out[q] = UvFolk.dim(UvFolk.dim(cur[k]))
@@ -975,7 +981,7 @@ static func _key_joints(Bd: Dictionary, pose: Dictionary, memo: Dictionary) -> A
 	var ba := UvFolk.bones(Bd, pose)
 	var J := _chain_of(ba[0])
 	var hp := _head_at(ba[1], pose)
-	if memo.size() >= KEY_MEMO_MAX:
+	if memo.size() >= int(FolkLive.of(&"key_memo_max")):
 		memo.clear()
 	memo[h] = [pose, J, hp]
 	return [J, hp]
