@@ -33,7 +33,11 @@ const T := 32
 const NEST_CELL := Vector2i(7, 4)  # where the Starnest was cast: its first generator, the villager's nest on it
 const GROWN: Array[Vector2i] = [Vector2i(-6, 0), Vector2i(6, 0)]  # the generators it grew, from the first (Starnest: a side times SPACING)
 const SPUR := Vector2i(7, 1)  # a starpane run north from the nest, out over the void: the death knight's perch
-const MAP_SEED := 2412  # the walkways' and Stardust's rolls (AstralNexus.layout's rng)
+const MAP_SEED := 2412  # the walkways' and Stardust's rolls (AstralNexus.layout's rng), the rock chunks' rims (rock_cells)
+const ROCK := "res://Terrain/purple_rock.tres"  # the plain purple rock the circuits embed into (rock_cells)
+const ROCK_REACH := 4  # a generator's rock chunk reaches this far out (Manhattan), one more by cell hash
+const ROCK_SIDE := 3  # ...but never this far across (the wires' gap columns stay void)
+const ROCKS: Array[Vector2i] = [Vector2i(4, 0), Vector2i(5, 0), Vector2i(4, 9), Vector2i(10, 0), Vector2i(10, 9), Vector2i(11, 9), Vector2i(15, 8)]  # free-floating chunks
 const FOOT := Vector2(0, -6)  # a unit's frame top-left from its cell's
 # The powered tiles (Util/god tile, Terrain/*.tres): word -> [terrain, the unit standing on it]
 const POWERED := {
@@ -100,12 +104,16 @@ func cast() -> Array:
 	]
 
 
-# The cells of the powered tile under unit `nm`: its own and the one in front of it (toward the nest), so the tile shows past the unit.
+# The cells of the powered tile under unit `nm`: its own and the one in front of it (toward the nest), so the tile shows past the unit;
+# the one behind it where the front one is a starpane or a generator (the wires stay wires).
 func powered_cells(nm: String) -> Array[Vector2i]:
+	var m := space_map()
 	for c: Array in cast():
 		if String(c[0]) == nm:
 			var at: Vector2i = c[2]
-			return [at, at + (Vector2i.LEFT if c[3] else Vector2i.RIGHT)]
+			var ahead: Vector2i = Vector2i.LEFT if c[3] else Vector2i.RIGHT
+			var t: Terrain = m.get(at + ahead)
+			return [at, at + (ahead if t != Battle.STARPANE and t != AstralNexus.GENERATOR else -ahead)]
 	return []
 
 
@@ -258,20 +266,44 @@ static func space_map() -> Dictionary:
 		lattice[g] = true
 	var tiles: Array[Vector2i] = []
 	var panes: Array[Vector2i] = []
-	var dust := AstralNexus.layout(gens, wires, rng, inside, lattice, tiles, panes)
+	AstralNexus.layout(gens, wires, rng, inside, lattice, tiles, panes)  # (its Stardust isn't laid: the rock chunks stand for the ground round the nest)
 	var out := {}
 	var space: Terrain = load("res://Terrain/astral_void.tres")
 	for y in CELLS.y:
 		for x in CELLS.x:
 			out[Vector2i(x, y)] = space
-	for c in dust:
-		out[c] = AstralNexus.STARDUST
+	for c in rock_cells(gens):
+		out[c] = load(ROCK)
 	for c in tiles:
 		out[c] = Battle.STARTILE
 	for c in panes:
 		out[c] = Battle.STARPANE
 	for c in gens:
 		out[c] = AstralNexus.GENERATOR
+	return out
+
+
+# The Starnest style guide's rock (Jackson, Dec 27: "Include chunks of plain purple rock the circuits embed into"): each generator's
+# platform sits in a chunk of Purple Rock (ROCK_REACH out, Manhattan; one more by cell hash; never ROCK_SIDE or more across, so the
+# starpane wires between chunks cross open void, and never north of the nest's platform, so the spur stands over the void), plus a few
+# free-floating chunks (ROCKS). The circuits are laid over it: where they meet the rock they creep into it (their grid edge bleeds into
+# the rock's ground), where they meet each other or the void their edges are clean grid lines (Assets/tiles/parts/edge_grid.tres).
+static func rock_cells(gens: Array[Vector2i]) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for g in gens:
+		for y in range(g.y - ROCK_REACH - 1, g.y + ROCK_REACH + 2):
+			for x in range(g.x - ROCK_SIDE + 1, g.x + ROCK_SIDE):
+				var c := Vector2i(x, y)
+				var d := absi(x - g.x) + absi(y - g.y)
+				var more := d == ROCK_REACH + 1 and TileCompose.h3(MAP_SEED, x, y) % 3 == 0
+				if c.x < 0 or c.y < 0 or c.x >= CELLS.x or c.y >= CELLS.y or (d > ROCK_REACH and not more) or c in out:
+					continue
+				if g == NEST_CELL and y < g.y - AstralNexus.PLATFORM:
+					continue
+				out.append(c)
+	for c in ROCKS:
+		if c not in out:
+			out.append(c)
 	return out
 
 

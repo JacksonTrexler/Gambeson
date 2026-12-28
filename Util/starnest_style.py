@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.join(ROOT, "Util"))
 # ---- ramps: dark outline / shadow, side, face, highlight (a face is tone 2) ----
 RAMPS = {
     "circuit": {
-        "star": ["#6a4210", "#b27618", "#e6b22c", "#fbe48a"],      # startile: smooth yellow
+        "star": ["#6a4210", "#b8801c", "#f0c034", "#fde894"],      # startile: smooth yellow
         "cracked": ["#5a3a14", "#94661c", "#c49a34", "#e8cc78"],   # the broken startile: duller
         "aether": ["#121a40", "#26387a", "#34509a", "#a4e0f6"],    # starpane: celestial glass
         "generator": ["#17152a", "#2c2a46", "#403e62", "#77749a"], # generator: dark steel, its orange power star
@@ -36,7 +36,7 @@ RAMPS = {
         "daze": ["#180a1e", "#2c1436", "#441e58", "#723c8c"],      # plum, pink spiral
         "damage": ["#160707", "#2a0d0d", "#401313", "#6a2020"],    # black-red, red skull
     },
-    "rock": {"purple": ["#22192e", "#33264a", "#47375f", "#5f4c7a"]},
+    "rock": {"purple": ["#33274a", "#4a3a66", "#614e85", "#7d68a4"]},
     "sym": {
         "white": ["#2a2a36", "#9aa0b0", "#eef1f7", "#ffffff"],
         "orange": ["#3e1606", "#b44a14", "#ff8a26", "#ffd08a"],
@@ -268,13 +268,13 @@ SYM_NAMES = {"sym_plus": "Plus symbol", "sym_chevrons": "Chevron symbol", "sym_s
              "sym_power_star": "Power star symbol"}
 PARTS = {
     "circuitface": ("ground", "Circuit face", {"ground": "circuit.star"}, {"scale": 4, "octaves": 1, "cuts": "-1.0,-0.5,1.5", "noise_seed": 409}),
-    "glassface": ("ground", "Aether glass", {"ground": "circuit.aether"}, {"scale": 4, "octaves": 2, "gain": 0.4, "cuts": "-1.0,0.5,0.9", "noise_seed": 419}),
+    "glassface": ("ground", "Aether glass", {"ground": "circuit.aether"}, {"scale": 4, "octaves": 2, "gain": 0.4, "cuts": "-1.0,0.5,0.9", "noise_seed": 441}),
     "purplerock": ("ground", "Purple rock", {"ground": "rock.purple"}, {"scale": 8, "octaves": 2, "gain": 0.5, "cuts": "0.3,0.5,0.74", "noise_seed": 421}),
     "bevel": ("prop", "Bevel", {"ground": "circuit.star"}, {"pattern": "bevel", "noise_seed": 431}),
     "starface": ("prop", "Star face", {"ground": "circuit.star"}, {"pattern": "starface", "noise_seed": 433}),
     "crackface": ("prop", "Cracked face", {"ground": "circuit.cracked"}, {"pattern": "crackface", "noise_seed": 439}),
-    "edge_grid": ("edge", "Grid edge", {}, {"grid": "true", "bleeds": "purplerock", "bleed": 0.08, "rough": 0.34, "lumps": 8,
-                                           "min_island": 4, "noise_seed": 443}),
+    "edge_grid": ("edge", "Grid edge", {}, {"grid": "true", "bleeds": "purplerock", "bleed": 0.16, "rough": 0.3, "lumps": 4,
+                                           "min_island": 8, "noise_seed": 443}),
     "edge_rock": ("edge", "Rock edge", {}, {"rough": 0.3, "lumps": 4, "min_island": 3, "noise_seed": 449}),
 }
 for pid, (pat, rp, _w) in SYMS.items():
@@ -320,7 +320,7 @@ def build():
                 "over them (TileCompose.dress). words.adjectives.boardgame: a board-game circuit tile in one word. AI-made.",
         "ai": True,
         "props": PROPS,
-        "sigil_shown": {w: [pid] for pid, (_p, _r, w) in SYMS.items() if w},
+        "sigil_shown": dict({w: [pid] for pid, (_p, _r, w) in SYMS.items() if w}, energize=["sym_bolt", "sym_power_star"]),  # (a generator's power siphon says energize: its power star says it)
         "words": {"adjectives": WORDS},
     }
     with open(os.path.join(ROOT, "Assets/tiles/tiles.d/40-starnest.json"), "w") as f:
@@ -340,9 +340,14 @@ def build():
         if ground:
             cmd += ["--ramp", "ground=%s" % ground]
         run(*cmd)
-    for name, ramp, sym, word in POWERED:
+    for name, ramp, sym, word in POWERED:  # (god tile refuses a name that's taken: the old tile goes first; its gid changes)
+        tid = name.replace(" ??", "").lower().replace(" ", "_")
+        for f in ("Terrain/%s.tres" % tid, "Terrain/%s.recipe.json" % tid):
+            if os.path.exists(os.path.join(ROOT, f)):
+                os.remove(os.path.join(ROOT, f))
         run("Util/god", "tile", name, "boardgame", ramp, "glowy", sym, "--on-turn-end", word, "--agent")
     run("python3", "Util/tileforge.py", "render")
+    blend_ref()
 
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "preview":
@@ -375,3 +380,101 @@ if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "preview":
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "build":
     build()
+
+# ---- the labelled sheet ----
+KEY = {".": "astral_void", "r": "purple_rock", "s": "startile", "c": "cracked_startile", "p": "starpane", "g": "generator",
+       "H": "healing_star", "E": "empowering_star", "P": "warding_star", "N": "energizing_star", "W": "withering_star",
+       "D": "dazing_star", "X": "searing_star"}
+WORD = {"generator": "energize", "healing_star": "heal", "empowering_star": "empower", "warding_star": "protect", "energizing_star": "energize",
+        "withering_star": "debuff", "dazing_star": "daze", "searing_star": "damage"}
+# a rock chunk the circuits embed into (their edges creep into it), circuits beside one another (clean), a starpane wire over the
+# void to a freestanding generator platform (clean)
+FIELD = [
+    "................",
+    "..rrrrr.........",
+    ".rrrrsrrr.......",
+    ".rrrsgsrr..sss..",
+    "rrrrrsrrpppsgs..",
+    ".rrrrrrr...sss..",
+    "..rrrHENr.......",
+    "...rrWDXr.......",
+    "....rrrr........",
+]
+
+
+def looks_dressed():  # as GroundLayer.look_for: each dressed with its power word (TileCompose.power_words; a generator's power siphon: energize)
+    import tileforge as tf
+    L = tf.looks()
+    return {k: (tf.dress(L[t], [WORD[t]]) if t in WORD else L[t]) for k, t in KEY.items()}
+
+
+def field(rows, scale=1):
+    import tileforge as tf
+    from PIL import Image
+    L = looks_dressed()
+    H, W = len(rows), len(rows[0])
+    out = Image.new("RGBA", ((W + 1) * tf.T, (H + 1) * tf.T))
+    at = lambda x, y: L[rows[min(max(y, 0), H - 1)][min(max(x, 0), W - 1)]]
+    for j in range(H + 1):
+        for i in range(W + 1):
+            cs = [at(i - 1, j - 1), at(i, j - 1), at(i - 1, j), at(i, j)]
+            out.paste(tf.image(tf.compose(cs, (i % tf.MACRO, j % tf.MACRO), tf.h32(7, i, j) % 16)), (i * tf.T, j * tf.T))
+    out = out.crop((tf.T // 2, tf.T // 2, W * tf.T + tf.T // 2, H * tf.T + tf.T // 2))
+    return out.resize((out.width * scale, out.height * scale), Image.NEAREST)
+
+
+def sheet(out_path, S=3):
+    import tileforge as tf
+    from PIL import Image, ImageDraw
+    L = looks_dressed()
+    tiles = [("s", "Startile", "star pattern"), ("c", "Cracked", "startile"), ("p", "Starpane", "aether glass"),
+             ("g", "Generator", "power star"), ("r", "Purple Rock", "plain rock"),
+             ("H", "heal", "Healing"), ("E", "empower", "Empowering"), ("P", "protect", "Warding"),
+             ("N", "energize", "Energizing"), ("W", "debuff", "Withering"), ("D", "daze", "Dazing"),
+             ("X", "damage", "Searing")]
+    cell, lab, gap = 2 * tf.T, 22, 12
+    per = 6
+    rows_n = (len(tiles) + per - 1) // per
+    fw = field(FIELD)
+    W = max(gap + per * (cell + gap), fw.width + 2 * gap)
+    H = gap + rows_n * (cell + lab + gap) + 14 + fw.height + 14 + gap
+    sh = Image.new("RGBA", (W, H), (12, 10, 24, 255))
+    d = ImageDraw.Draw(sh)
+    for n, (k, a, b) in enumerate(tiles):
+        x0 = gap + (n % per) * (cell + gap)
+        y0 = gap + (n // per) * (cell + lab + gap)
+        sh.paste(field([k * 2, k * 2]), (x0, y0))
+        d.text((x0, y0 + cell + 1), a, fill=(240, 236, 220, 255))
+        d.text((x0, y0 + cell + 11), b, fill=(170, 166, 196, 255))
+    y = gap + rows_n * (cell + lab + gap)
+    d.text((gap, y), "rock chunk: circuits embedded creep into it; side by side and over the void: clean grid edges", fill=(240, 236, 220, 255))
+    sh.paste(fw, (gap, y + 14))
+    d.text((gap, y + 14 + fw.height + 2), "Util/starnest_style.py (tileforge.compose, the Ground layer's reference) ??", fill=(150, 146, 176, 255))
+    sh = sh.resize((W * S, H * S), Image.NEAREST)
+    sh.save(out_path)
+    print("wrote", out_path)
+
+
+# The blends TileCompose must draw as tileforge does (Tests/folk_demo_test.gd test_starnest_blends_match_the_reference): corner keys
+# per tile (TL TR BL BR), window (1, 2), variant 3; written by build and by `python3 Util/starnest_style.py ref`.
+BLENDS = ["srrr", "rssr", "s...", "sHsH", ".srs", "prrp", "gsrr", "Xr.r"]
+BLEND_REF = "Assets/tiles/ref/_starnest.png"
+
+
+def blend_ref():
+    import tileforge as tf
+    from PIL import Image
+    L = looks_dressed()
+    out = Image.new("RGBA", (len(BLENDS) * tf.T, tf.T))
+    for i, b in enumerate(BLENDS):
+        out.paste(tf.image(tf.compose([L[ch] for ch in b], (1, 2), 3)), (i * tf.T, 0))
+    out.save(os.path.join(ROOT, BLEND_REF))
+    print("wrote", BLEND_REF)
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "ref":
+    blend_ref()
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "sheet":
+    sheet(sys.argv[2] if len(sys.argv) > 2 else "/mnt/project-files/screenshots/tavern/starnest-style.png")

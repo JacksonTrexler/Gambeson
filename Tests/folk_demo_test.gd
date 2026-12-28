@@ -265,7 +265,7 @@ func test_scene_stands_on_a_starnest() -> void:
 	ok(count.call(Battle.STARTILE) >= 30 and count.call(Battle.STARPANE) >= 3, "startile platforms and starpane wires (%d, %d)" %
 		[count.call(Battle.STARTILE), count.call(Battle.STARPANE)])
 	var space: Terrain = load("res://Terrain/astral_void.tres")
-	ok(count.call(space) > m.size() / 3, "void round it (%d of %d cells)" % [count.call(space), m.size()])
+	ok(count.call(space) > m.size() / 4, "void round it and between the rock chunks (%d of %d cells)" % [count.call(space), m.size()])
 	for c: Vector2i in AstralNexus.diamond(FolkDemoDark.NEST_CELL + Vector2i(6, 0), AstralNexus.PLATFORM, func(_c: Vector2i) -> bool: return true):
 		ok(m[c] != space, "the east generator's platform is floor (%s)" % c)
 	ok(JSON.stringify(FolkDemoDark.space_map().keys()) == JSON.stringify(m.keys()) and FolkDemoDark.space_map().values() == m.values(), "the same map every run")
@@ -279,6 +279,92 @@ func test_scene_stands_on_a_starnest() -> void:
 	ok(off == 0, "every unit stands on star floor (%d over the void)" % off)
 	ok(demo.rig.statics.size() >= 1 + 2 + 7, "the nest, the two open generators and the seven glowing tiles give off light (%d)" % demo.rig.statics.size())
 	demo.free()
+
+
+# Jackson, Dec 27: "artificial star tiles / circuits are a little bit like boardgame tiles ... Include chunks of plain purple rock the
+# circuits embed into: they bleed into the rocks the tiles infest but freestanding / next to one another clean boundaries of grid tile system."
+func test_starnest_style_rock_and_circuits() -> void:
+	var m := FolkDemoDark.space_map()
+	var rock: Terrain = load(FolkDemoDark.ROCK)
+	var space: Terrain = load("res://Terrain/astral_void.tres")
+	var rocks := m.values().filter(func(x: Terrain) -> bool: return x == rock).size()
+	ok(rocks >= 30, "chunks of purple rock (%d cells)" % rocks)
+	var embedded := 0
+	var free := 0
+	for c: Vector2i in m:
+		if m[c] == Battle.STARTILE or m[c] == Battle.STARPANE:
+			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				embedded += 1 if m.get(c + d) == rock else 0
+				free += 1 if m.get(c + d) == space else 0
+	ok(embedded >= 10 and free >= 4, "circuits embedded in the rock (%d edges) and freestanding over the void (%d edges)" % [embedded, free])
+	ok(m[FolkDemoDark.NEST_CELL + Vector2i(-3, 0)] == Battle.STARPANE and m[FolkDemoDark.NEST_CELL + Vector2i(3, 0)] == Battle.STARPANE,
+		"the generators wired by starpanes across the void between the chunks")
+	var demo: FolkDemoDark = load(FolkDemoDark.SCENE).instantiate()
+	demo.manual = true
+	tree.root.add_child(demo)
+	ok(demo.cells[FolkDemoDark.NEST_CELL + Vector2i(-3, 0)] == Battle.STARPANE and demo.cells[FolkDemoDark.NEST_CELL + Vector2i(3, 0)] == Battle.STARPANE,
+		"no powered tile lies over a wire")
+	demo.free()
+	# the blends, as the Ground layer composes them (corners TL TR BL BR)
+	var tile := GroundLayer.look_for(Battle.STARTILE)
+	var heal := GroundLayer.look_for(load("res://Terrain/healing_star.tres"))
+	var stone := GroundLayer.look_for(rock)
+	var sky := GroundLayer.look_for(space)
+	var quad := func(img: Image, k: int, want: Image) -> int:  # px of quadrant k that differ from `want`
+		var n := 0
+		for y in 16:
+			for x in 16:
+				var p := Vector2i((k & 1) * 16 + x, (k >> 1) * 16 + y)
+				n += 0 if img.get_pixelv(p) == want.get_pixelv(p) else 1
+		return n
+	var creep := TileCompose.compose([tile, stone, stone, stone])
+	var face := TileCompose.full(tile)
+	var crept := 0
+	for k in [1, 2, 3]:
+		crept += 256 - quad.call(creep, k, face)
+	ok(crept >= 20, "a circuit inside the rock creeps into it (%d of its px in the rock's cells)" % crept)
+	ok(quad.call(creep, 0, TileCompose.compose([tile, tile, tile, tile])) == 0, "...while its own cell stays a whole board-game tile")
+	var over := TileCompose.compose([tile, sky, sky, sky])
+	var spill := 0
+	for k in [1, 2, 3]:
+		spill += 256 - quad.call(over, k, face)
+	ok(spill == 0 and quad.call(over, 0, TileCompose.compose([tile, tile, tile, tile])) == 0, "freestanding over the void: a clean grid edge (%d px over)" % spill)
+	var side := TileCompose.compose([tile, heal, tile, heal])
+	ok(quad.call(side, 0, TileCompose.compose([tile, tile, tile, tile])) == 0 and quad.call(side, 1, TileCompose.compose([heal, heal, heal, heal])) == 0,
+		"two circuits side by side: each a whole tile, a clean grid line between")
+	var rim := TileCompose.compose([stone, sky, sky, sky])
+	ok(quad.call(rim, 1, TileCompose.compose([sky, sky, sky, sky])) > 0, "the rock itself meets the void with a rough edge (not the grid)")
+
+
+# The grid edges' blends draw in Godot exactly as the Python reference does (Util/starnest_style.py BLENDS, ref/_starnest.png).
+func test_starnest_blends_match_the_reference() -> void:
+	var key := {".": "astral_void", "r": "purple_rock", "s": "startile", "p": "starpane", "g": "generator", "H": "healing_star", "X": "searing_star"}
+	var blends := ["srrr", "rssr", "s...", "sHsH", ".srs", "prrp", "gsrr", "Xr.r"]
+	var ref := Image.load_from_file(ProjectSettings.globalize_path("res://Assets/tiles/ref/_starnest.png"))
+	ok(ref != null and ref.get_width() == blends.size() * 32, "the reference blends are there (python3 Util/starnest_style.py ref)")
+	if ref == null:
+		return
+	ref.convert(Image.FORMAT_RGBA8)
+	for i in blends.size():
+		var cs := []
+		for ch in String(blends[i]):
+			cs.append(GroundLayer.look_for(load("res://Terrain/%s.tres" % key[ch])))
+		var img := TileCompose.compose(cs, Vector2i(1, 2), 3)
+		var bad := 0
+		for y in 32:
+			for x in 32:
+				bad += 0 if img.get_pixel(x, y) == ref.get_pixel(i * 32 + x, y) else 1
+		ok(bad == 0, "blend %s: TileCompose draws it as tileforge (%d px differ)" % [blends[i], bad])
+
+
+# The tile QA gate (docs/tile-qa.md) holds with the Starnest tiles: no new error against the baseline.
+func test_tile_qa_gate() -> void:
+	var out := []
+	var code := OS.execute("python3", [ProjectSettings.globalize_path("res://Util/tile_qa.py"), "check", "--gate"], out, true)
+	if code == -1 or code == 127:
+		print("folk_demo_test: no python3, tile_qa skipped")
+		return
+	ok(code == 0 and "0 new errors" in "".join(out), "tile_qa check --gate: 0 new errors (%s)" % "".join(out).strip_edges().right(160))
 
 
 # "use tile creator to spin up a few powered tiles: heal, empower, protect, energize, / negative: debuff, daze, damage": made with
@@ -299,7 +385,12 @@ func test_seven_powered_tiles() -> void:
 			t.at_end.map(func(e: Effect) -> String: return e.resource_path)])
 		ok((t.at_end[0].helps() > 0) == (w in ["heal", "empower", "protect", "energize"]), "%s: helps or harms as its word says" % w)
 		ok(TileCompose.power_words(t) == [StringName(w)], "%s: its power sigil is %s (%s)" % [w, w, TileCompose.power_words(t)])
-		ok(t.art != null and t.art.parts.any(func(p: TilePart) -> bool: return p and String(p.id) == "starfloor"), "%s: drawn on the star floor" % w)
+		ok(t.art != null and t.art.ground() != null and String(t.art.ground().id) == "circuitface" and t.art.edge_part().grid,
+			"%s: a board-game circuit tile (the circuit face, a grid edge)" % w)
+		var sym: Array = TileCompose.knobs().get("sigil_shown", {}).get(w, [])
+		ok(not sym.is_empty() and t.art.parts.any(func(p: TilePart) -> bool: return p and String(p.id) == String(sym[0])), "%s: its own bold symbol (%s)" % [w, sym])
+		var dressed := TileCompose.dress_terrain(t, t.tags)
+		ok(dressed.parts.size() == t.art.parts.size(), "%s: no corner sigil over its own symbol (%d parts dressed, %d its own)" % [w, dressed.parts.size(), t.art.parts.size()])
 		ok(not FolkDemoDark.tile_light(t).is_empty(), "%s: it glows, so it lights the units on it" % w)
 		ok(FileAccess.file_exists(path.get_basename() + ".recipe.json"), "%s: its recipe beside it (the words that made it)" % w)
 		var nm := String(FolkDemoDark.POWERED[w][1])

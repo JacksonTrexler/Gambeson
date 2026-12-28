@@ -247,7 +247,8 @@
    "sym_shield"
   ],
   "energize": [
-   "sym_bolt"
+   "sym_bolt",
+   "sym_power_star"
   ],
   "debuff": [
    "sym_arrow_down"
