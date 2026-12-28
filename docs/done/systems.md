@@ -792,3 +792,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Work-count assertions beside the dress and ground-layer load budgets (wt12-workcount)**. (?961)
 - [x] **A folder form of the world bundle: `<id>.gworld.d/` (wt13-bundle)**. (?962)
 - [x] **The Party ui_check state, saved res:// icons read off disk, a `tag` verb that refuses beard, the wiring first-run note (wt13-smalls)**. (?963)
+- [x] **CheckBox icons and colours in the theme; Share menu folder export and import (wt14-uifix)**. (?964)
+- [x] **`unit.py new --say` forwards to `god build unit`; the Look tab's rows go through verbs (wt14-unitsay)**. (?965)
