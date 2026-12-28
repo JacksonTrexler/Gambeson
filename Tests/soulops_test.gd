@@ -122,7 +122,7 @@ func test_one_verb_is_one_undo_step() -> void:
 # --- ws2-unitverbs (SoulOps_unit.gd): a unit's skills, stats, temper and persona, by words or in the Unit and Persona forms.
 
 const WORDS_UNIT := ["name Hob", "class cleric", "learn strike", "learn heal 2", "learn kick", "temper brave", "adjective beautiful", "adjective horrific",
-		"property aquatic", "clout nemes 1", "appearance warden", "look bellows"]
+		"property aquatic", "clout nemes 1", "appearance warden", "grudge astral", "fancy bard", "look bellows", "vibe smouldering", "aura -1"]
 
 
 func test_unit_words_and_the_unit_and_persona_forms_make_the_same_unit() -> void:
@@ -153,6 +153,9 @@ func test_unit_words_and_the_unit_and_persona_forms_make_the_same_unit() -> void
 	persona._give()
 	persona.form.fields[&"behaviour"].write(&"brave")
 	persona.form.fields[&"appearance"].write("Warden")
+	persona.form.fields[&"grudges"].write(Array(["astral"], TYPE_STRING, &"", null))
+	persona.form.fields[&"fancies"].write(Array(["bard"], TYPE_STRING, &"", null))
+	ok(persona.history.events.slice(-2).map(func(e: Dictionary) -> Variant: return e.get("verb")) == [&"grudge", &"fancy"], "the Persona tab's grudges and fancies rows say their verbs too")
 	persona.form.fields[&"adjectives"].write(Array(["Beautiful", "Horrific"], TYPE_STRING, &"", null))
 	var props: Array[Property] = [load("res://Properties/aquatic.tres")]
 	persona.form.fields[&"properties"].write(props)
@@ -160,7 +163,13 @@ func test_unit_words_and_the_unit_and_persona_forms_make_the_same_unit() -> void
 	persona.form.fields[&"clout"].write(clout)
 	s.select(2)
 	await tree.process_frame
-	s.current.form.fields[&"look"].write(load("res://Units/Bellows.png"))
+	var lk: UnitBuilder = s.current
+	var before := lk.history.events.size()
+	lk.form.fields[&"look"].write(load("res://Units/Bellows.png"))
+	lk.form.fields[&"vibe"].write("Smouldering")
+	lk.form.fields[&"aura"].write(-1)
+	var verbs := lk.history.events.slice(before).map(func(e: Dictionary) -> Variant: return e.get("verb"))
+	ok(verbs == [&"look", &"vibe", &"aura"], "the Look tab's sprite, vibe and aura rows each say their verb, one event a change (%s)" % [verbs])
 	var u: Unit = unit.item
 	ok(ForgeLog.same_state(said.item, u), "the same unit, said or made in the forms")
 	said.item.name = u.name

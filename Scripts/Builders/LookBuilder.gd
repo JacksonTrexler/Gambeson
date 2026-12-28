@@ -8,6 +8,7 @@ extends UnitBuilder
 # the line a recipe says ("species dwarf"), gated as an agent's words are.
 
 const LAYOUT_LOOK := ["# Sprite", &"look", &"doll", "# Impression", &"vibe", &"aura"]
+const OPS_LOOK := {&"look": &"look", &"vibe": &"vibe", &"aura": &"aura"}  # rows a verb owns (SoulOps_unit): one event each, the line a typed command says
 
 
 static func _static_init() -> void:
@@ -19,7 +20,7 @@ func lead() -> UnitBuilder:
 
 
 func form_options() -> Dictionary:
-	return {only = LAYOUT_LOOK, open = ["Sprite", "Impression"]}
+	return {only = LAYOUT_LOOK, open = ["Sprite", "Impression"], ops = OPS_LOOK, via = _via}
 
 
 func expanded() -> Array[StringName]:
