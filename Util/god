@@ -18,7 +18,7 @@
 #   god build <kind> --recipe <file>  replay a recipe headless and add the thing to the game (skill, effect, item, terrain, unit, setpiece, journey; --agent, --role R, --tree T --after S, --to <dir>)
 #   god build icon --for skill:hex --say "pen e0705a 1,1 5,1" [--say "fill 74b4e8 20,20"]  the icon editor's strokes in words (IconOps), then Save; god icon words [verb]
 #   god build <kind>          a builder: skill, unit, scenario, ui or icon (Scenes/Builders/; ./gskill ./gunit ./gscenario ./gui; icon: the pixel editor on a skill picked), or crucible (the hub of the forges; ./gforge)
-#   god bundle export <journey|scenario|map|tile|setpiece> <id> [--to <dir>]  a world bundle (.gworld) of it and the player's things it needs; god bundle import <file>
+#   god bundle export <journey|scenario|map|tile|setpiece> <id> [--to <dir>] [--folder]  a world bundle (.gworld, or a diffable .gworld.d folder) of it and the player's things it needs; god bundle import <file|folder>
 #   god sound                 the Sound Lab: audition, shape, review and export sounds (Scenes/SoundLab/; ./gsound)
 #
 # Everything after the command goes straight to Godot (see `godot --help`); args after ++ go to the game.

@@ -155,3 +155,35 @@ func test_unsafe_bundles_refused() -> void:
 	Expanded.debug = was
 	Game.stash.assign(stash)
 	_wipe()
+
+
+# The folder form (wt13-bundle): file and folder import to the same files, file -> folder -> file data is identical, and a manifest
+# path that escapes the folder (.., absolute, wrong spelling) is refused with nothing written.
+func test_folder_form_matches_file_form() -> void:
+	var before := _world()
+	var data: Dictionary = JSON.parse_string(JSON.stringify(Bundle.gather(&"scenario", "user:bundle_hold").bundle))  # as the file form reads it
+	var file := Bundle.export_bundle(&"scenario", "bundle_hold", SCRATCH)
+	var dir := Bundle.export_bundle(&"scenario", "bundle_hold", SCRATCH, true)
+	ok(file.ok and dir.ok and DirAccess.dir_exists_absolute(dir.path) and FileAccess.file_exists(dir.path + "/manifest.json"), "both forms exported")
+	ok(DirAccess.get_files_at(dir.path + "/files/terrain").size() == 1 and DirAccess.get_files_at(dir.path + "/art/terrain").size() == 1, "one file per piece, the picture a PNG")
+	var back := Bundle.read_folder(dir.path)
+	ok(back.ok and back.data == data, "file -> folder -> file: the same data (%s)" % back.get("why", ""))
+	for form: Dictionary in [file, dir]:
+		_wipe()
+		var r := Bundle.import_bundle(form.path)
+		ok(r.ok, "%s imports (%s)" % [form.path.get_file(), r.get("why", "")])
+		for p: String in before:
+			if not p.contains("bundle_other"):
+				ok(_plain(FileAccess.get_file_as_string(p)) == before[p], "%s: %s the same" % [form.path.get_file(), p.get_file()])
+	for bad: String in ["../manifest.json", "/etc/passwd", "files/terrain/../../x.tres", "files/terrain/bundle_moss.TRES"]:
+		_wipe()
+		var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir.path + "/manifest.json"))
+		man.files[0].file = bad
+		var evil := SCRATCH + "/evil.gworld.d"
+		DirAccess.make_dir_recursive_absolute(evil)
+		var f := FileAccess.open(evil + "/manifest.json", FileAccess.WRITE)
+		f.store_string(JSON.stringify(man))
+		f.close()
+		var r := Bundle.import_bundle(evil)
+		ok(not r.ok and str(r.why).contains("isn't allowed") and _written().is_empty(), "path %s refused, nothing written (%s)" % [bad, r.get("why", "imported")])
+	_wipe()

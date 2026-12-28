@@ -48,7 +48,7 @@ Worldforge makes ground: a kind of tile, the set pieces that lay it, and whole m
 ## Sharing
 - **Share** (the top bar) holds **Export** and **Import...**. Export writes what the tab is making, with everything it needs of yours (your tiles, the set pieces its tags call, effects), as one `.gworld` file in your user folder's `bundles` (the status line says where). Import... reads a `.gworld` and adds its tiles, pieces and maps to your own. The same file imported again replaces its earlier copy; a different one with a taken name gets a number after it.
 - An import is checked before anything is written: a file with scripts, odd paths or too much in it is refused, with the reason. Only your own content travels; the game's own is named, not copied.
-- `god bundle export <kind> <id>` and `god bundle import <file>` do the same from the command line.
+- `god bundle export <kind> <id>` and `god bundle import <file>` do the same from the command line. Add `--folder` to export a `.gworld.d` folder instead (a `manifest.json`, one `.tres` per piece, pictures as PNGs: readable and diffable); `import` takes either form and gives the same content.
 
 ## Saving
 - **Save** keeps a draft. **Add to game** writes the game's own files in a run from the source (a tile as `Terrain/<id>.tres` and `Tiles/<id>.png`, a piece as `SetPieces/<id>.tres`, a map as `Arenas/<id>.tres`), and in a released game publishes to your user folder (`content/terrain`, `content/setpieces`), where the arena setup lists a piece's tags.
