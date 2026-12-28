@@ -14,3 +14,7 @@ Goal: write a drawn part's `pixels` through the verb layer, from a typed line an
 - [T2][taste] Chip row labelled "Draws", no new shown names invented (part names are existing).
 - [T1] Part mode shows the raw canvas in tones, ignoring offset/shift/alpha (those are sliders).
 - [T1] Image JSON key `px` in ForgeLog.encode/decode.
+## Tests / checks
+- Tests/tileops_test.gd: `test_px_writes_a_drawn_parts_canvas_and_the_canvas_strokes_say_the_same_line` (verb -> pixels -> composed; undo; recipe replay; refusals; UI stroke = typed line). Mutations: grey=0 fails the tone readback; palette index off by one fails the stroke line.
+- Util/ui_check.gd: state `worldforge_pixels` (Draws chips + canvas on foam). 0 errors, 0 warnings at wide; portrait "OS gave 1170x2104" is the known window error, same as `worldforge`.
+- Full suite: 1 failed = dress_test flooded_load_budget timing flake under load (sibling wt10-loadcal); passes alone.
