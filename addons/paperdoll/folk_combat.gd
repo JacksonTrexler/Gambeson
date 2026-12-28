@@ -208,6 +208,129 @@ static func tables(out: Dictionary, fig: Dictionary, held: StringName) -> void:
 			out[n + ".combo!"] = cf
 	if out.has("cast"):
 		out["cast!"] = flourished(out["cast"], fig, A, true)
+	_phase_all(out, base.keys(), A)
+
+
+# Every attack table phased (phased(): its keys timed and eased low > strike > low, the settle after), each led in from and back to the
+# end pose: the idle's first key (as the unit stands between blows, by state and all), so an attack and its follow-up both start and stop
+# there and attack > .combo > attack ... joins with no snap, and either goes back to idle (docs/folk/combat.md "Attack phases").
+static func _phase_all(out: Dictionary, plays: Array, A: Dictionary) -> void:
+	if (C().get("phase", {}) as Dictionary).is_empty():
+		return
+	var rest: Dictionary = out.get("idle", out.get("waiting", {}))
+	var end: Dictionary = ((rest.get("frames", []) as Array)[0] as Dictionary).duplicate() if not (rest.get("frames", []) as Array).is_empty() else {"a": "idle", "k": 0}
+	for n: String in plays:
+		for k: String in ["", "!", ".combo", ".combo!"]:
+			if out.has(n + k) and not (out[n + k]["frames"] as Array).is_empty():
+				out[n + k] = phased(out[n + k], A, end)
+
+
+# An attack table as three phases (combat.phase): led in from the end pose (stage lead), then each key's stage gives its length (dur), its
+# ease toward the next key, the fewest drawings it gets (draw) and its phase (in, strike, out; the strike's drawings smear: fast()); after
+# its last key the settle keys: the weapon arm, the weapon and the lean carried on past it the way the last move went and back (over), the
+# hair, curls and a robe's hem thrown the strike's way and back, eased out into the end pose, held still. The whole lasts length x the
+# keys' own time.
+static func phased(a: Dictionary, A: Dictionary, end: Dictionary) -> Dictionary:
+	var PH: Dictionary = C().get("phase", {})
+	var ST: Dictionary = PH.get("stages", {})
+	var subs: Array = (a.get("frames", []) as Array).duplicate()
+	if subs.is_empty() or PH.is_empty():
+		return a
+	var n0 := subs.size()
+	var tail: Dictionary = subs[-1]
+	var l := end.duplicate()
+	l["lead"] = true
+	subs.push_front(l)
+	var out: Array = []
+	var hair_dir := "right"
+	for sub: Dictionary in subs:
+		var g := sub.duplicate()
+		var stg := "lead" if g.get("lead", false) else _sub_stage(A, g)
+		var P: Dictionary = ST.get(stg, {})
+		g["dur"] = float(P.get("dur", 1.0))
+		for k: String in ["ease", "draw", "phase"]:
+			if P.has(k):
+				g[k] = P[k]
+		var hp: Variant = _sub_frame(A, g).get("hair")
+		if hp is Array and int(hp[1]) > 0 and not g.get("lead", false):
+			hair_dir = String(hp[0])  # the way the hair was last thrown: the settle throws it on that way
+		out.append(g)
+	var F: Array = (A.get(String(tail.get("a", "")), {}) as Dictionary).get("frames", [])
+	var ke := int(tail.get("k", 0))
+	var fa: Dictionary = F[ke - 1] if ke > 0 and ke < F.size() else {}
+	var fb: Dictionary = F[ke] if ke < F.size() else {}
+	var OV: Dictionary = PH.get("over", {})
+	var sides := {"left": "right", "right": "left", "up": "down", "down": "up"}
+	var settle: Array = PH.get("settle", [])
+	for i in settle.size():
+		var S: Dictionary = settle[i]
+		var g := (end if i == settle.size() - 1 else tail).duplicate()  # the carry-on over the last key; the last settle key the end pose
+		g["dur"] = float(S.get("dur", 1.0))
+		g["phase"] = "settle"
+		for k: String in ["ease", "draw"]:
+			if S.has(k):
+				g[k] = S[k]
+		var d := {}
+		var ov := float(S.get("over", 0.0))
+		if ov != 0.0 and not fa.is_empty():
+			for key: String in ["ar", "lean", "w"]:
+				if fa.get(key) == null or fb.get(key) == null:
+					continue
+				var amt := float(OV.get("arm" if key == "ar" else key, 0)) * ov
+				if key == "ar":
+					var v: Array = []
+					for j in 2:
+						var dd := _wrap(float(fb[key][j]) - float(fa[key][j]))
+						v.append(signf(dd) * amt if absf(dd) >= 1.0 else 0.0)
+					d[key] = v
+				else:
+					var dd := _wrap(float(fb[key]) - float(fa[key])) if key == "w" else float(fb[key]) - float(fa[key])
+					if absf(dd) >= 0.5:
+						d[key] = signf(dd) * amt
+		var hv := int(S.get("hair", 0))
+		if hv != 0:
+			d["hair"] = [hair_dir if hv > 0 else String(sides.get(hair_dir, hair_dir)), absi(hv)]
+		var fw := 1 if hair_dir in ["right", "down"] else -1  # forward: the strike's way
+		if int(S.get("sway", 0)) != 0:
+			d["sway"] = int(S["sway"]) * fw
+		if int(S.get("hem", 0)) != 0:
+			d["hem"] = int(S["hem"]) * fw
+		if not d.is_empty():
+			g["settle"] = d
+		out.append(g)
+	var total := 0.0
+	for g: Dictionary in out:
+		total += float(g["dur"])
+	var want := float(n0) * float(PH.get("length", 1.0))
+	for g: Dictionary in out:
+		g["dur"] = snappedf(float(g["dur"]) * want / maxf(total, 0.01), 0.001)
+	var b := a.duplicate()
+	b["frames"] = out
+	b["loop"] = false
+	return b
+
+
+static func _sub_frame(A: Dictionary, sub: Dictionary) -> Dictionary:
+	var fr: Array = (A.get(String(sub.get("a", "")), {}) as Dictionary).get("frames", [])
+	var k := int(sub.get("k", 0))
+	return fr[k] if k >= 0 and k < fr.size() else {}
+
+
+# A settle key's carry-on over the end pose (phased(): sub settle): the weapon arm's angles, the weapon's, the lean added; the hair's
+# push, the curls' sway and a robe's hem set.
+static func settled(p: Dictionary, d: Dictionary) -> Dictionary:
+	var out := p.duplicate()
+	for key: String in d:
+		match key:
+			"ar":
+				if out.has("ar"):
+					out["ar"] = _limb_plus(out["ar"], d["ar"], 1)
+			"lean", "w":
+				if out.get(key) != null or key == "lean":
+					out[key] = float(out.get(key, 0)) + float(d[key])
+			_:
+				out[key] = d[key]
+	return out
 
 
 # The flourish kind for a figure: the first rule whose tags its main item has all (an empty hand: the bare tags); a cast's by any focus.
@@ -289,6 +412,8 @@ static func _sub_stage(A: Dictionary, sub: Dictionary) -> String:
 static func before_grip(fig: Dictionary, p: Dictionary, sub: Dictionary, anim: String) -> Dictionary:
 	if sub.get("set"):
 		p = set_pose(fig, p, String(sub["set"]))
+	if sub.get("settle") is Dictionary:  # an attack's settle key (phased())
+		p = settled(p, sub["settle"])
 	return stance(fig, p, anim, "main")
 
 
@@ -540,10 +665,22 @@ static func gleam(px: Dictionary, drawn: Dictionary, ph: int, S: Dictionary) -> 
 
 # ---- the tree's smear (FolkTree.pose's hook) ----
 # The fast parts for a drawing: the figure's own, plus the main item at the sub-frame's smear degree (a flourish's spin).
+# An attack's phases (phased(): sub phase): its strike's drawings smear the weapon and the weapon arm's forearm (phase.smear degrees),
+# tagged or not; its slow phases and settle smear nothing (a figure's own fast_motion tags included), only the strike.
 static func fast(parts: Dictionary, sub: Dictionary) -> Dictionary:
+	var ph := String(sub.get("phase", ""))
+	var out := parts
+	if ph == "strike":
+		var sm: Array = (C().get("phase", {}) as Dictionary).get("smear", [2, 3])
+		out = parts.duplicate()
+		out["main"] = maxi(int(out.get("main", 0)), int(sm[0]))
+		if sm.size() > 1:
+			out["elbow_r"] = maxi(int(out.get("elbow_r", 0)), int(sm[1]))
+	elif ph != "":
+		out = {}
 	if int(sub.get("smear", 0)) <= 0:
-		return parts
-	var out := parts.duplicate()
+		return out
+	out = out.duplicate()
 	out["main"] = maxi(int(out.get("main", 0)), int(sub["smear"]))
 	return out
 

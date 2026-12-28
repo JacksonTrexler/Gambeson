@@ -6,21 +6,21 @@ extends RefCounted
 # unlimited frame rate, throttle it to 10 per second / adjust based on how fine grained the animation data is / configurable by animation
 # via slider or write in within bioforge. / key poses should get frame priority").
 #
-# - The rate: the project setting gambeson/folk/draw_rate (10; "auto" or 0 for keys only also taken) unless the rig's draw_rate table
+# - The rate: the project setting gambeson/folk/draw_rate (8, was 10 before 2026-12-28; "auto" or 0 for keys only also taken) unless the rig's draw_rate table
 #   (Assets/rigs/folk.d/80-rate.json: per animation, per style and animation) or the figure's own "draw_rate" (a number or "auto" for
 #   every animation, or {animation: rate}) says otherwise. A name is looked up as a unit plays it, then its stems ("attack!" > "attack",
 #   "staff.cast" > "staff"), then the animation its key frames come from (a unit state "attacking" plays "attack").
 # - auto(): from the keys themselves: every whole-pixel step the joints take between two keys (FolkTreePose.walk, the most of any joint),
-#   over the animation's time, clamped to the rig's auto bounds (6..24). A sparse idle redraws seldom, a swing often.
+#   over the animation's time, clamped to the rig's auto bounds (5..20). A sparse idle redraws seldom, a swing often.
 # - steps(): key priority. Each key is drawn at its own time; the drawings between two keys split their time evenly; the drawings a
 #   second come out at the rate over the whole animation (a running count, so 10 a second over keys at 8 a second gives 1, 2, 1, 1, 1, 2, 1, 1),
 #   never fewer than one per key (a key is never skipped: keys faster than the rate are drawn at their own rate, keys only). The
 #   animation's length of time is the keys' own whatever the rate.
 
 const SETTING := "gambeson/folk/draw_rate"
-const DEFAULT := 10.0
-const AUTO_MIN := 6.0
-const AUTO_MAX := 24.0
+const DEFAULT := 8.0
+const AUTO_MIN := 5.0
+const AUTO_MAX := 20.0
 const MOST := 60.0
 static var _auto := {}
 
@@ -141,7 +141,10 @@ static func auto(fig: Dictionary, K: Dictionary, lo := -1.0, hi := -1.0) -> floa
 			_auto.clear()
 		_auto[key] = steps
 	var span2 := N if bool(K.get("loop", false)) else N - 1
-	var r := float(steps) * kfps / float(span2)
+	var secs := 0.0  # the moves' time (keys of their own lengths: sub "dur")
+	for i in span2:
+		secs += float(((P[i] as Array)[1] as Dictionary).get("dur", 1.0)) / kfps
+	var r := float(steps) / maxf(secs, 1e-6)
 	return clampf(roundf(r), lo, hi)
 
 
@@ -162,7 +165,7 @@ static func pixel_steps(fig: Dictionary, a: Dictionary, b: Dictionary, sa := {},
 # Key priority: the drawings each key gets (itself and the in-betweens after it), from each key's length of time (seconds), at rate
 # drawings a second. A running count gives the drawings a second over the whole animation; every key gets one at least (never skipped);
 # one that doesn't loop holds its last key (one drawing). 0: keys only.
-static func steps(durs: Array, loop: bool, rate: float) -> Array:
+static func steps(durs: Array, loop: bool, rate: float, mins: Array = []) -> Array:
 	var n := durs.size()
 	var out: Array = []
 	if n == 0:
@@ -176,7 +179,7 @@ static func steps(durs: Array, loop: bool, rate: float) -> Array:
 			continue
 		t += float(durs[i])
 		var want := floori(t * rate + 0.5 + 1e-9)
-		var s := maxi(1, want - drawn)
+		var s := maxi(maxi(1, int(mins[i]) if i < mins.size() else 1), want - drawn)  # a key's own fewest (sub "draw": a slow phase's in-betweens)
 		out.append(s)
 		drawn += s
 	return out

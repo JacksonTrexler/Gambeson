@@ -45,8 +45,8 @@ static func clock(fig: Dictionary, held: StringName, pad := 8) -> SpriteFrames:
 			f.add_animation(n)
 		f.set_animation_speed(n, float(a.get("fps", 8)))
 		f.set_animation_loop(n, bool(a.get("loop", false)) and n != "default")
-		for _sub: Dictionary in a["frames"]:
-			f.add_frame(n, blank)
+		for sub: Dictionary in a["frames"]:
+			f.add_frame(n, blank, float(sub.get("dur", 1.0)))  # a key's own length (the attack phases: docs/folk/combat.md)
 	if f.get_frame_count(&"default") > 0:
 		f.set_frame(&"default", 0, ImageTexture.create_from_image(still(fig, pad)))
 	f.set_meta(&"folk_clock", true)

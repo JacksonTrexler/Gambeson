@@ -518,7 +518,10 @@ func host_steps(an: String) -> Array:
 		var d: Array = []
 		for i in fr.size():
 			d.append((sf.get_frame_duration(an, i) if i < sf.get_frame_count(an) else 1.0) / maxf(rate, 0.01))
-		_rates[k] = FolkRate.steps(d, bool((host_tables[an] as Dictionary).get("loop", false)), D)
+		var mins: Array = []
+		for sub: Dictionary in fr:
+			mins.append(int(sub.get("draw", 1)))
+		_rates[k] = FolkRate.steps(d, bool((host_tables[an] as Dictionary).get("loop", false)), D, mins)
 	return _rates[k]
 
 
@@ -666,7 +669,7 @@ func _inbetween(si: Dictionary, sj: Dictionary, p: Dictionary, q: Dictionary, st
 		var t0 := Time.get_ticks_usec()
 		if _inbs.size() >= int(FolkLive.of(&"inbs_max")):
 			_inbs.clear()
-		_inbs[k] = FolkTreePose.inbetween(fig, p, q, float(step) / float(steps), si, sj)
+		_inbs[k] = FolkTreePose.inbetween(fig, p, q, FolkTreePose.ease_t(si, float(step) / float(steps)), si, sj)
 		_spent(t0)
 	return _inbs[k]
 

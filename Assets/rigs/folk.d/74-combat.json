@@ -2,10 +2,28 @@
  "_combat": "combat motion by composition and tags (docs/folk/combat.md; addons/paperdoll/folk_combat.gd): combos (a second attack within the window plays the first one's follow-up, the swing mirrored and its own lead-out to idle), flourish inserts chosen by the main item's tags with a glint or gleam on the items that have those tags, the weapon held higher or lower by state modifiers (blended by adding their levels), and the float style. Runtime only (the live tree and the timing track); knee bend is a build key in both runtimes (FolkBuild.postured). ??",
  "combat": {
   "combo": {
-   "_note": "Unit.animate: an attack (plays) within window_ms of the last one plays <name>.combo (each second one), the action's follow-up <action>_combo: its wind-up to follow-through swung the other way (arms mirrored up for down, the weapon's angle too), led in from where the attack settles and out to it in its own frames ??",
+   "_note": "Unit.animate: an attack (plays) within window_ms of the last one plays <name>.combo, then the attack again, then .combo ... (FolkCombat.combo). The follow-up <action>_combo swings the other way (arms mirrored up for down, the weapon's angle too); every attack and follow-up starts and stops on the end pose, the idle's first key (phase: a lead key from it, the settle back into it), so attack > combo > attack plays with no snap and either goes back to idle ??",
    "plays": ["attacking", "heavy", "agile", "attack", "thrust", "slam"],
    "acts": ["attack", "thrust", "slam"],
    "window_ms": 2500
+  },
+  "phase": {
+   "_note": "every physical attack (the plays above, their flourishes and follow-ups) as three phases by composition, not redrawn (FolkCombat.phased; docs/folk/combat.md 'Attack phases'): a key's stage gives its length (dur, in keys at the table's fps; the whole kept at length x the keys' own time), its ease toward the next key (in: small steps first; out: small steps last), the fewest drawings it gets (draw: the slow phases' eased in-betweens, drawn whatever the draw rate) and its phase. Low (in): lead, anticipation and wind-up, slower, eased in. Strike: big steps, no in-betweens, the fast_motion smear on the weapon and the weapon arm (smear: [item, forearm] degrees) on these drawings only (a figure's own fast_motion tags too: no smear in the slow phases). Low (out): the follow-through to the end pose eased out, then the settle keys: inertia past the end pose and back (the weapon arm, the weapon and the lean carried on by over x the last move's direction, then back), hair, curls and a robe's hem thrown the strike's way and back, then still on the end pose ??",
+   "length": 1.5,
+   "stages": {
+    "lead": {"phase": "in", "dur": 1.0, "ease": "inout", "draw": 2},
+    "anticipation": {"phase": "in", "dur": 1.3, "ease": "in", "draw": 2},
+    "wind-up": {"phase": "in", "dur": 1.6, "ease": "in", "draw": 2},
+    "swing": {"phase": "strike", "dur": 0.5},
+    "strike": {"phase": "strike", "dur": 0.5},
+    "impact": {"phase": "out", "dur": 0.8, "ease": "out"},
+    "follow-through": {"phase": "out", "dur": 1.1, "ease": "out", "draw": 2},
+    "recoil": {"phase": "out", "dur": 1.0, "ease": "out"},
+    "recover": {"phase": "out", "dur": 0.8}
+   },
+   "smear": [2, 3],
+   "settle": [{"dur": 0.7, "over": 1.0, "hair": 2, "sway": 2, "hem": 1}, {"dur": 0.9, "over": -0.5, "hair": -1, "sway": -1, "hem": -1, "ease": "out", "draw": 2}, {"dur": 0.6}],
+   "over": {"arm": 10, "lean": 3, "w": 12}
   },
   "flourish": {
    "_note": "<name>! (a crit, an unlikely hit, a rare skill: DollLook.flourish): a segment inserted after the first frame whose stage is in the kind's at, chosen by the main item's tags (the first rule whose tags it has all; cast! by any focus in either hand). Frame keys: grip adds turns to the item, smear draws fast_motion on the main item at that degree, shine is the glint or gleam phase on every item that has the tag, set lays a named pose (poses; hand: the arm holding the focus). A kind with from reuses those composed casts' frames at its stages (the cast flourishes already in the tables) ??",

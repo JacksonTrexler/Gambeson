@@ -969,7 +969,7 @@ static func _walked(path: Array, t: float) -> Vector2i:
 # between its joints' pixels, the hips and skirt with the pelvis, the feet with the ankles, the hands from the wrists through their
 # walked middles; the anchors (neck, hands, feet) to match.
 static func bones(Bd: Dictionary, pose: Dictionary) -> Array:
-	var ba := UvFolk.bones(Bd, pose)
+	var ba := _hemmed(UvFolk.bones(Bd, pose), pose)
 	var at: Variant = pose.get("at")
 	if not at is Dictionary:
 		return ba
@@ -1035,6 +1035,23 @@ static func bones(Bd: Dictionary, pose: Dictionary) -> Array:
 			var d := _fl(P.call("ankle_" + s)) - _fl(S["ankle_" + s])
 			an["foot_" + s] = [int(an["foot_" + s][0]) + d.x, int(an["foot_" + s][1]) + d.y]
 	return [out, an]
+
+
+# A robe's hem swung (pose "hem": whole px, + the way the unit faces; an attack's settle, FolkCombat.phased): the skirt's lower end moved,
+# so the cloth hangs that way from the hips. Live tree only (no figure the baked renderers draw has it).
+static func _hemmed(ba: Array, pose: Dictionary) -> Array:
+	var h := int(pose.get("hem", 0))
+	if h == 0:
+		return ba
+	var out: Array = []
+	for bone: Array in ba[0]:
+		if String(bone[0]) == "s" and (int(bone[5]) & UvFolk.SKIRT) != 0:
+			var g: Array = bone.duplicate()
+			g[2] = [float(bone[2][0]) + h, float(bone[2][1])]
+			out.append(g)
+		else:
+			out.append(bone)
+	return [out, ba[1]]
 
 
 # Each limb's joints [root, middle, end] in cell pixels (floats) for a pose: arms shoulder, elbow, wrist; legs hip, knee, ankle.
@@ -1115,16 +1132,48 @@ static func table_schedule(fig: Dictionary, K: Dictionary, rate: float) -> Array
 	var N := P.size()
 	var kd := 1.0 / maxf(float(K["fps"]), 0.01)
 	var loop: bool = K["loop"]
-	var S := FolkRate.even(N, float(K["fps"]), loop, rate)
+	var D := key_durs(K)
+	var S := FolkRate.steps(D, loop, rate, key_mins(K))
 	var out: Array = []
 	for i in N:
 		var a: Array = P[i]
 		var n: int = S[i]
 		var b: Array = P[(i + 1) % N] if loop or i + 1 < N else a
 		for s in n:
-			var p: Dictionary = a[0] if s == 0 or a[0] == b[0] else inbetween(fig, a[0], b[0], float(s) / float(n), a[1], b[1])
-			out.append({"pose": p, "sub": a[1], "dur": kd / float(n), "key": i, "step": s, "steps": n})
+			var p: Dictionary = a[0] if s == 0 or a[0] == b[0] else inbetween(fig, a[0], b[0], ease_t(a[1], float(s) / float(n)), a[1], b[1])
+			out.append({"pose": p, "sub": a[1], "dur": float(D[i]) / float(n), "key": i, "step": s, "steps": n})
 	return out
+
+
+# Each key's length of time in seconds (a key's sub-frame "dur": its length in keys at the table's fps, 1 when unset: the attack phases,
+# docs/folk/combat.md "Attack phases").
+static func key_durs(K: Dictionary) -> Array:
+	var kd := 1.0 / maxf(float(K["fps"]), 0.01)
+	var out: Array = []
+	for a: Array in K["keys"]:
+		out.append(kd * float((a[1] as Dictionary).get("dur", 1.0)))
+	return out
+
+
+# The fewest drawings each key gets (sub "draw": a slow phase's eased in-betweens, drawn whatever the rate; 1 when unset).
+static func key_mins(K: Dictionary) -> Array:
+	var out: Array = []
+	for a: Array in K["keys"]:
+		out.append(int((a[1] as Dictionary).get("draw", 1)))
+	return out
+
+
+# How far toward the next key an in-between t of the way in time has come, by the key's ease (sub "ease": "in" starts slow, t squared; "out"
+# ends slow; "inout" both; none: as the time goes). The attack phases (FolkCombat.phased) ease their wind-up in and their follow-through out.
+static func ease_t(sub: Dictionary, t: float) -> float:
+	match String(sub.get("ease", "")):
+		"in":
+			return t * t
+		"out":
+			return 1.0 - (1.0 - t) * (1.0 - t)
+		"inout":
+			return t * t * (3.0 - 2.0 * t)
+	return t
 
 
 # An animation as n poses: its key poses with in-betweens, n per loop (or from first to last key for one that does not loop). When n
