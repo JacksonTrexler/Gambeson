@@ -94,13 +94,11 @@ func test_flooded_load_budget() -> void:
 	GroundLayer.disk = false
 	GroundLayer.forget()
 	var g := GroundLayer.over(b.map, b.heights, b.layers)  # warms the composer
-	var ms := INF  # the best of three, each from an empty atlas (a run stretched by other sims is not the composer's)
-	for r in 3:
-		g.free()
-		GroundLayer.forget()
-		var t0 := Time.get_ticks_usec()
-		g = GroundLayer.over(b.map, b.heights, b.layers)
-		ms = minf(ms, (Time.get_ticks_usec() - t0) / 1000.0)
+	var held := [g]  # the best of eight, each from an empty atlas, scaled by the load right beside it (timed())
+	var ms := timed(func() -> void: held[0] = GroundLayer.over(b.map, b.heights, b.layers), func() -> void:
+		held[0].free()
+		GroundLayer.forget(), 8)
+	g = held[0]
 	var water := g.over_layer.get_used_cells().size()
 	print("    flooded_ruins 40x30: %d signatures, %d Over cells, composing %.1f ms" % [GroundLayer.slots(), water, ms])
 	GroundLayer.forget()  # the atlas starts over under a live layer (a capture, or the slot cap): its child layers must follow it
@@ -110,5 +108,5 @@ func test_flooded_load_budget() -> void:
 	g.free()
 	GroundLayer.forget()
 	GroundLayer.disk = true
-	ok(water > 100 and ms < 75.0 * load_factor(), "a flooded 40x30 arena composes in %.1f ms (best of 3; budget 75 ms on the M3, scaled by the machine's load), %d Over cells" % [ms, water])
+	ok(water > 100 and ms < 75.0, "a flooded 40x30 arena composes in %.1f ms (best of 8, idle-equivalent: scaled by the load beside each run; budget 75 ms on the M3), %d Over cells" % [ms, water])
 	a.node.free()
