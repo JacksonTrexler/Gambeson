@@ -324,3 +324,36 @@ func test_px_writes_a_drawn_parts_canvas_and_the_canvas_strokes_say_the_same_lin
 	ok(bl.item.art.parts[-1].pixels == null and bl.canvas.image.get_pixel(3, 3).a == 0.0, "undo takes the stroke off the part and the canvas")
 	back.free()
 	sb[0].free()
+
+# wt11-pypixels: `python3 Util/tile.py px` writes the same canvas as the Godot verb: the same lines give identical pixel bytes and an identical composed
+# tile, every tone, a clear, and a wipe back to no canvas (saved with no pixels).
+func test_px_python_writes_what_the_godot_verb_writes() -> void:
+	var lines := ["px foam 3 3,3 4,3 5,3 10,10", "px foam 1 4,3 20,31 0,0", "px foam 2 31,31 7,7", "px foam 0 8,8", "px foam clear 5,3 0,0"]
+	var ops := TileOps.new(TileDraft.of(Terrain.new()), ForgeLog.new())
+	ops.say("ground loam")
+	var dir := ProjectSettings.globalize_path("user://") + "pypx/"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var src := ProjectSettings.globalize_path("res://Assets/tiles/parts/foam.tres")
+	var tool := ProjectSettings.globalize_path("res://Util/tile.py")
+	var made := dir + "foam_0.tres"
+	var cur := src
+	var failed := 0
+	for i in lines.size():
+		var w: Array = Array(lines[i].split(" ")).slice(1)
+		ops.say(lines[i])
+		made = dir + "foam_%d.tres" % i
+		failed += OS.execute("python3", [tool, "px"] + w + ["--src", cur, "--out", made], [], true)
+		cur = made
+	ok(failed == 0 and FileAccess.file_exists(cur), "the Python px runs on every line")
+	var theirs := ResourceLoader.load(cur, "", ResourceLoader.CACHE_MODE_IGNORE) as TilePart
+	var mine: TilePart = ops.terrain().art.parts[-1]
+	ok(theirs != null and theirs.canvas_bytes() == mine.canvas_bytes() and not mine.canvas_bytes().is_empty(), "the same lines leave the same canvas bytes (Godot's and Python's)")
+	var look: TileLook = ForgeLog.deep(ops.terrain().art)
+	look.parts[-1] = theirs
+	ok(TileCompose.full(look).get_data() == TileCompose.full(ops.terrain().art).get_data(), "and the same composed tile")
+	ok(failed == 0 and OS.execute("python3", [tool, "px", "foam", "9", "1,1", "--src", cur, "--out", dir + "bad.tres"], [], true) != 0, "a tone past the ramp is refused")
+	var wipe := dir + "wipe.tres"
+	OS.execute("python3", [tool, "px", "foam", "clear", "--src", cur, "--out", wipe], [], true)
+	var blank := ResourceLoader.load(wipe, "", ResourceLoader.CACHE_MODE_IGNORE) as TilePart
+	ops.say("px foam clear")
+	ok(blank != null and blank.canvas_bytes().is_empty() and (ops.terrain().art.parts[-1] as TilePart).canvas_bytes().is_empty(), "clear alone wipes it to no canvas in both")

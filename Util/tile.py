@@ -20,7 +20,7 @@ A tile Battle.paint()s gets its art from Terrain.look, so a scene needs --scene 
 Replace Tiles/<id>.png with art any time (32x32). An AI-made name gets " ??" (CLAUDE.md); --human for a
 name a person gave.
 """
-import argparse, json, re, sys
+import argparse, json, os, re, sys
 
 from tres import Doc, ai_name, die, exists, files, import_project, literal, read, readers, sections, typed, write, add_ext, free_id, ext_id_for
 import icon
@@ -168,6 +168,44 @@ def part(a):
     return 0
 
 
+def px(a):
+    """`px <part> <tone|clear> x,y ...`: TileOps._px on a part file. Each cell becomes the opaque grey whose luma reads back as that tone of the part's
+    first-slot ramp (grey = (tone * 256 + n - 1) // n), or clear; `clear` alone wipes; a blank canvas is saved as none. Godot's saved format."""
+    import base64, tileforge as tf
+    T = 32
+    src = a.src or "Assets/tiles/parts/%s.tres" % a.part
+    p = tf.load_part("res://" + src) if not os.path.isabs(src) else tf.load_part(src)
+    p["kind"] == "drawn" and p["slots"] or die("px %s: not a drawn part with a slot" % a.part)
+    n = len(tf.ramp(p, next(iter(p["slots"])), {"ramps": {}}))
+    clear = a.tone == "clear"
+    if not clear and not (a.tone.isdigit() and int(a.tone) < n):
+        die("px %s %s: tone 0-%d or clear" % (a.part, a.tone, n - 1))
+    if not a.cells and not clear:
+        die("px %s %s: a tone wants cells x,y" % (a.part, a.tone))
+    img = bytearray(p["pixels"]) if p["pixels"] and p["pixels_w"] == T else bytearray(T * T * 4)
+    if not a.cells:
+        img = bytearray(T * T * 4)
+    grey = 0 if clear else (int(a.tone) * 256 + n - 1) // n
+    for c in a.cells:
+        m = re.fullmatch(r"(\d+),(\d+)", c)
+        m and int(m[1]) < T and int(m[2]) < T or die("px: cell %r is not x,y inside the %d px tile" % (c, T))
+        i = (int(m[2]) * T + int(m[1])) * 4
+        img[i:i + 4] = bytes(4) if clear else bytes((grey, grey, grey, 255))
+    text = read(src) if not os.path.isabs(src) else open(src, encoding="utf-8").read()
+    text = re.sub(r'\[sub_resource type="Image" id="[^"]*"\]\ndata = \{.*?\n\}\n\n?', "", text, flags=re.S)
+    text = re.sub(r"^pixels = .*\n", "", text, flags=re.M)
+    if any(img[3::4]):
+        sub = ('[sub_resource type="Image" id="Image_px"]\ndata = {\n"data": PackedByteArray("%s"),\n"format": "RGBA8",\n"height": %d,\n'
+               '"mipmaps": false,\n"width": %d\n}\n\n' % (base64.b64encode(bytes(img)).decode(), T, T))
+        text = text.replace("[resource]", sub + "[resource]", 1).rstrip("\n") + '\npixels = SubResource("Image_px")\n'
+    if a.out:
+        open(a.out, "w", encoding="utf-8").write(text)
+        print("wrote", a.out)
+        return 0
+    write(src, text, False)
+    return 0
+
+
 def art(a):
     import tileforge as tf
     p = "Terrain/%s.tres" % a.id
@@ -301,6 +339,12 @@ def main():
     pp.add_argument("--stroke", action="append", default=[], help='a drawn part\'s polyline, "tone x,y x,y ..." (repeat for more)')
     pp.add_argument("--sprite", action="append", default=[], help="res://... PNG: a decal's sprites (repeat) or a prop's sprite, drawn in its ramp by luma")
     pp.add_argument("--dry-run", action="store_true")
+    px_ = sub.add_parser("px", help="a drawn part's canvas: px <part> <tone|clear> x,y ... (the Godot px verb: TileOps)")
+    px_.add_argument("part")
+    px_.add_argument("tone", help="0..N-1 of the part's first-slot ramp, or clear")
+    px_.add_argument("cells", nargs="*", help="x,y cells; clear alone wipes the canvas")
+    px_.add_argument("--src", help="read this part file instead of Assets/tiles/parts/<part>.tres")
+    px_.add_argument("--out", help="write here instead of over the part file")
     ar = sub.add_parser("art", help="a terrain's look from parts (Terrain.art), its icon and reference sheet")
     ar.add_argument("id")
     ar.add_argument("--parts", required=True, help="bottom-up, exactly one ground: turf,tufts")
@@ -312,7 +356,7 @@ def main():
     ar.add_argument("--dry-run", action="store_true")
     sub.add_parser("check", help="every terrain's art is there and imported; art draws what its parts say")
     a = ap.parse_args()
-    sys.exit({"new": new, "part": part, "art": art, "check": check}[a.cmd](a))
+    sys.exit({"new": new, "part": part, "px": px, "art": art, "check": check}[a.cmd](a))
 
 
 if __name__ == "__main__":
