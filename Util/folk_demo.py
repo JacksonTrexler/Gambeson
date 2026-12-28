@@ -3,7 +3,8 @@
 
   python3 Util/folk_demo.py art     the shadow greatsword (from the imported void-shades dark sword), the greataxe, the star nest
   python3 Util/folk_demo.py build   Assets/rigs/folk.d/78-demo.json (catalogue entries, item tags, the energetic modifier, lighting
-                                    defaults, the randomized party's pools)
+                                    defaults, the randomized party's pools, the spirits' template and types)
+  python3 Util/folk_demo.py spirits Assets/uv/folk/runtime/u-spirit-<type>-ai.json (docs/folk/spirits.md)
 
 Jackson, 2026-12-27: "what does gaunt/death knight look like using this system applies to one of the dark shadowey swords in imported
 assets?"; "demo scene of tired villager in a star nest, two nearby starmen ..."; "use composition / tags heavily".
@@ -273,6 +274,99 @@ ENERGETIC = {
     "hair": [["down", 1], None, ["up", 1], None, ["down", 1], None, ["up", 1], None],
 }
 
+# star_arms: the Starman's pose (Units/Starman.png: arms raised in a V, the figure a five-pointed star) in its resting loops: each arm
+# up and out at 45 degrees (angles from straight down), both drawn in front
+STAR_ARMS = {"title": "star arms: arms raised in a V, as the Starman stands ??",
+             "rules": [{"anims": ["idle", "ready", "waiting"], "set": {"al": [-135, -135], "ar": [135, 135], "back": []}}]}
+
+# ---- the spirits (docs/folk/spirits.md; Jackson, 2026-12-27: "keep the template and rename them as 'Spirit of' 'Lightning' / love to see
+# a sample of other spirit types / use starman sprite as base before ripping it apart and creating a composed version") ----
+# A spirit is the shared base (the composed starman: small, floating, a stiff wild crown that shines and wears a halo, glowing eyes, a
+# short starry robe whose pattern gives off light, one body light) merged with its type's fragment (dicts merge, anything else
+# replaces: FolkSpirit.figure does the same). Each type: its word (the title "Spirit of <Word> ??"), its effect tag (the magic tag its
+# robe pattern, hands and crown carry), its colours, its small part swaps (the crown's spikes, the robe's pattern), and `line`: the
+# Starman-sprite version (FolkSpirit.line_image: the Starman's ring head and one-pixel limbs drawn on the folk skeleton, in its colour).
+SPIRIT_BASE = {
+    "ai": True, "rig": "folk", "style": "steady", "species": "human", "body": "small", "modifiers": ["float"],
+    "textures": ["Assets/uv/pieces/folk/body-bare-ai.png", "Assets/uv/pieces/folk/pants-shorts-ai.png"],
+    "head": "Assets/uv/parts/folk/smooth-face-ai.png", "eyes": "open",
+    "hair_spec": {"style": "wild", "stiffness": 100, "spikes": 5, "spike_len": 3, "seed": 1},
+    "garb": {"robe": {"id": "short", "pattern": "stars", "sleeves": "short", "width": 0, "seed": 3}},
+    "part_tags": {"unit": ["light_radius=46", "light_power=90", "flicker=1"], "hair": ["light_radius=24", "light_power=60"]},
+}
+
+
+def _spirit(word, tag, skin, eye, crown, robe, trim, light, pants, line, hair=None, robe_more=None, tags=None, title=None):
+    frag = {"title": title or ("Spirit of %s ??" % word), "spirit": {"word": word, "tag": tag, "line": line},
+            "ramps": {"skin": skin, "eye": eye, "hair": crown, "pants": pants},
+            "hair_spec": dict({"ramp": crown}, **(hair or {})),
+            "garb": {"robe": dict({"color": robe, "trim": trim, "pattern_color": trim}, **(robe_more or {}))},
+            "material_tags": {"robe_pattern": ["%s=%s" % (tag, trim)]},
+            "part_tags": {"unit": ["light!=%s" % light] + list(BASE_UNIT), "hair": ["glow=%s" % crown, "aura=%s" % crown] + list(BASE_HAIR),
+                          "eyes": ["glow=%s" % eye]}}
+    for part, more in (tags or {}).items():
+        frag["part_tags"][part] = frag["part_tags"].get(part, []) + more
+    return frag
+
+
+BASE_UNIT = SPIRIT_BASE["part_tags"]["unit"]
+BASE_HAIR = SPIRIT_BASE["part_tags"]["hair"]
+# the types: lightning is the composed starman Jackson kept, as it was (its colours, crown and starry robe, radiating), its free hand now
+# crackling; the others swap the crown's spikes, the robe's pattern and the effect tag
+SPIRITS = {
+    "lightning": _spirit("Lightning", "radiating", "#9aaee8", "#ffd040", "#ffe680", "#2a3070", "#ffe680", "#e8e0c0", "#3a4080",
+                         {"color": "#e1f0ff", "glow": "#ffd040"}, tags={"hand_l": ["sparking!"]}),
+    "embers": _spirit("Embers", "embers", "#e09a6a", "#ffe070", "#ff9a40", "#5a1c12", "#ffb040", "#ffb070", "#3a1a10",
+                      {"color": "#ffd0a0", "glow": "#ff8a30"}, hair={"spikes": 4, "spike_len": 4, "seed": 4}, robe_more={"pattern": "sun"}),
+    "frost": _spirit("Frost", "frost", "#c8e4ff", "#a0e0ff", "#e8f8ff", "#24507a", "#d0f0ff", "#c0e0ff", "#203a60",
+                     {"color": "#e8f8ff", "glow": "#a0d8ff"}, hair={"spikes": 6, "spike_len": 2, "seed": 6}, robe_more={"pattern": "runes"}),
+    "radiant": _spirit("Radiance", "radiant", "#f4e0b8", "#ffffff", "#fff3a0", "#e8d8a8", "#ffd860", "#fff0c0", "#b09050",
+                       {"color": "#fff8e0", "glow": "#ffd860"}, hair={"spikes": 7, "spike_len": 2, "seed": 7}, robe_more={"pattern": "circle"}),
+    "shadow": _spirit("Shadow", "arcane", "#585070", "#c070ff", "#3a2c50", "#1a1424", "#8a5cc8", "#a070ff", "#141020",
+                      {"color": "#8a7aa8", "glow": "#c070ff"}, hair={"style": "long", "seed": 8}, robe_more={"pattern": "moons"},
+                      tags={"unit": ["shadow"]}),
+    "venom": _spirit("Venom", "venom", "#8cc070", "#e0ff60", "#70e060", "#1e3a1a", "#a0e060", "#a0e080", "#18301a",
+                     {"color": "#c8f0a0", "glow": "#70e060"}, hair={"style": "curly", "seed": 9}, robe_more={"pattern": "eyes"}),
+}
+SPIRIT_ORDER = ["lightning", "embers", "frost", "radiant", "shadow", "venom"]
+# the Starman sprite's own palette (Units/Starman.png: one pale blue) and the glow every starman wears, by its power
+STARMAN = {"sprite": "Units/Starman.png", "color": "#e1f0ff",
+           "_glow": "the glow by power (FolkSpirit.halo): level 0..4 from power / max power (any power: at least 1); ring: alpha of the "
+                    "1 px ring round the silhouette by level; outer: the faint second ring's (level 3 and up, flickering pixel by pixel); "
+                    "embers: rising sparks a loop by level; light: the body light's radius and power by level ??",
+           "glow": {"inner": "#ffd84a", "outer": "#ff9a30", "ring": [0, 48, 72, 96, 120], "outer_ring": [0, 0, 0, 32, 48],
+                    "embers": [0, 1, 2, 3, 4], "drop": [0, 22, 16, 12, 8], "flicker": [100, 88, 100, 76, 100, 94, 82, 100],
+                    "light_radius": [0, 26, 32, 38, 44], "light_power": [0, 35, 50, 65, 80], "fps": 8},
+           "_siphon": "the siphon's look (FolkSpirit): motes a tether, their life (s), the wobble (px) off the straight line, colours, the fade "
+                      "in / out (percent of life); pallor: steps 0..4 from the share of HP and Energy lost (half each), how far a step "
+                      "moves a colour toward its pale grey (percent), and the playback speed a step takes off (percent) ??",
+           "tether": {"motes": 5, "life": 2.4, "wobble": 2, "color": "#ffe680", "twinkle": "#fff8d8", "fade_in": 15, "fade_out": 30, "fps": 12},
+           "pallor": {"steps": 4, "pale": 18, "slow": 12}}
+
+
+def spirit_figure(kind):
+    """SPIRIT_BASE merged with the type's fragment, as FolkSpirit.figure merges them (dicts merge, anything else replaces)."""
+    import copy
+
+    def merge(a, b):
+        out = copy.deepcopy(a)
+        for k, v in b.items():
+            out[k] = merge(out[k], v) if isinstance(out.get(k), dict) and isinstance(v, dict) else copy.deepcopy(v)
+        return out
+    return merge(SPIRIT_BASE, SPIRITS[kind])
+
+
+def cmd_spirits():
+    """Assets/uv/folk/runtime/u-spirit-<type>-ai.json: every spirit type's figure, for Bioforge and the samples."""
+    for k in SPIRIT_ORDER:
+        out = os.path.join(ROOT, "Assets/uv/folk/runtime/u-spirit-%s-ai.json" % k)
+        fig = spirit_figure(k)
+        with open(out, "w") as f:
+            json.dump({"title": fig.pop("title"), **fig}, f, indent=1)
+            f.write("\n")
+        print("wrote", out)
+
+
 LIGHT = {
     "_note": "lighting tags (docs/folk/demo.md, FolkLight): what each tag emits from the part it's on: colour, radius (px), power "
              "(percent of full; negative darkens), flicker (0..3), whether the part itself shines (glow: drawn full-bright, not "
@@ -342,8 +436,9 @@ PARTY = {
 def cmd_build():
     out = {"items": {"catalogue": CATALOGUE, "more_tags": MORE_TAGS},
            "combat": {"energetic": ENERGETIC},
-           "modifiers": {"energetic": {"title": "energetic: a bouncy idle ??", "rules": []}},
+           "modifiers": {"energetic": {"title": "energetic: a bouncy idle ??", "rules": []}, "star_arms": STAR_ARMS},
            "light": LIGHT,
+           "spirits": {"base": SPIRIT_BASE, "types": SPIRITS, "order": SPIRIT_ORDER, "starman": STARMAN},
            "demo": {"party": PARTY}}
     with open(os.path.join(ROOT, OVERLAY), "w") as f:
         json.dump(out, f, indent=1)
@@ -352,4 +447,4 @@ def cmd_build():
 
 
 if __name__ == "__main__":
-    {"art": cmd_art, "build": cmd_build}[sys.argv[1] if len(sys.argv) > 1 else "build"]()
+    {"art": cmd_art, "build": cmd_build, "spirits": cmd_spirits}[sys.argv[1] if len(sys.argv) > 1 else "build"]()

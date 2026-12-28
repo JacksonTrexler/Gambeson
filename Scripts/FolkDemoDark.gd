@@ -15,6 +15,14 @@ extends Node2D
 # drawn through the battles' Ground layer (GroundLayer: the dual grid, each terrain's TileLook); the seven powered star tiles made with
 # `Util/god tile ... --agent` lie under seven units, who show what each tile does (auras, energy, a squint, wounds).
 
+# Later on 2026-12-27 (Jackson: "use starman sprite for starmen in this scenario"; "starmen should have a subtle yellow fiery glow /
+# magical glow. intensity should be based on their power / there is a subtle tether from them to nearby siphoned units: small glowing
+# yellow glitter / twinkling particles float away from siphoned unit towards siphoning starmen. / siphoned units become pale the more
+# health and energy they lose, they move slower too"; "another nearby villager in demo scene unconscious, have them kneel and use sleep,
+# full drain"): the starmen are the game's own Starman art (Units/Starman.png) floating, each glowing by its power (FolkSpiritFx); both
+# villagers are siphoned (SIPHON): tethers of glitter from each to the starmen draining it, pale and slowed by what they've lost; the
+# second villager kneels by the nest, asleep, drained dry (docs/folk/spirits.md).
+
 const SCENE := "res://Scenes/folk_demo_dark.tscn"
 const RUNTIME := "res://Assets/uv/folk/runtime/%s.json"
 const NEST := "res://Assets/props/star-nest-%s-ai.png"
@@ -37,6 +45,16 @@ const POWERED := {
 	"daze": ["res://Terrain/dazing_star.tres", "random_2"],
 	"damage": ["res://Terrain/searing_star.tres", "random_3"],
 }
+# The starmen: the game's Starman art (Units/Starman.png), floating (combat.float's air and bob), glowing by their power (now, most)
+const STARMAN_ART := "res://Units/Starman.png"
+const STARMEN := {"starman_w": [NEST_CELL + Vector2i(-1, 0), 18, 20], "starman_e": [NEST_CELL + Vector2i(1, 0), 7, 20]}
+# Who is siphoned, what it has left of its HP and Energy ([now, most]) and by which starmen (tethers run to each)
+const SIPHON := {"villager": {"hp": [15, 22], "energy": [5, 18], "by": ["starman_w", "starman_e"]},
+	"sleeper": {"hp": [1, 20], "energy": [0, 16], "by": ["starman_e"]}}
+# The unconscious villager kneels on both knees, shins back along the floor (the pose held under everything it plays), and sleeps
+# (its slump: the sleep emote's lean, head and arms); it kneels at the nest's near right rim (SLEEPER_AT off its cell's place)
+const KNEEL := {"ll": [-4, -85], "lr": [6, -80], "stage": "kneel", "weight": "both", "gravity": "low"}
+const SLEEPER_AT := Vector2(-6, -9)
 # What each tile shows on the unit standing on it (folk tags, modifiers, emotes, injuries; docs/folk/demo.md)
 const SHOWS := {
 	"heal": {"part_tags": {"unit": ["aura=#7ae89a", "light_power=0"]}},
@@ -56,6 +74,8 @@ var map: TileMapLayer
 var ground: GroundLayer
 var cells := {}  # Vector2i -> Terrain: the space map
 var units := {}  # name -> {tree, plan: [[seconds, anim]], at, cell}
+var starmen := {}  # name -> {sprite, cell, base (its place, the bob off), power, most, level, glow}
+var fx: FolkSpiritFx
 var t := 0.0
 var _emotes := {}  # name -> {steps, fps, loop_from, t}
 
@@ -67,9 +87,8 @@ func cast() -> Array:
 	var party := FolkParty.party(party_seed, 3)
 	return [
 		["death_knight", "u-death-knight-ai", SPUR, true, [[2.5, "attack"], [6.0, "ready"]]],
-		["starman_w", "u-starman-ai", NEST_CELL + Vector2i(-1, 0), false, [[4.0, "cast"]]],
-		["starman_e", "u-starman-ai", NEST_CELL + Vector2i(1, 0), true, []],
 		["villager", "u-villager-tired-ai", NEST_CELL, false, [[0.0, "emote:doze"], [4.0, "emote:sleep"]]],
+		["sleeper", "u-villager-drained-ai", NEST_CELL + Vector2i(1, 1), true, [[0.0, "emote:sleep"]]],
 		["wizard", "u-wizard-classic-ai", Vector2i(1, 3), false, [[1.0, "cast"], [5.5, "cast"]]],
 		["paladin", "u-paladin-ai", Vector2i(3, 4), false, [[3.0, "attack"]]],
 		["rogue", "u-rogue-hooded-ai", Vector2i(1, 6), false, [[0.5, "attack"], [1.3, "attack.combo"], [5.0, "attack"]]],
@@ -113,6 +132,10 @@ func _ready() -> void:
 	stars.material = rig.glow_mat
 	add_child(stars)
 	rig.add_static(nest_at + Vector2(20, 8), side.get("light_tags", []))
+	fx = FolkSpiritFx.new()
+	fx.manual = manual
+	add_child(fx)
+	_starmen()
 	for c: Array in cast():
 		var nm := String(c[0])
 		var fig: Dictionary = (UvFigure.json(RUNTIME % c[1]) if c[1] is String else (c[1] as Dictionary)).duplicate(true)
@@ -129,13 +152,16 @@ func _ready() -> void:
 		var at := Vector2(cell * T) + FOOT
 		if nm == "villager":
 			at = nest_at + Vector2(4, -16)  # sat in the nest
+		if nm == "sleeper":
+			tr.hold(KNEEL)
+			at += SLEEPER_AT
 		tr.position = at + (Vector2(32, 0) if c[3] else Vector2.ZERO)
 		tr.scale = Vector2(-1, 1) if c[3] else Vector2.ONE
 		tr.z_index = int(at.y) + 32
 		tr.repeat = false
 		tr.play("idle", FPS)
-		tr.playing = not manual
-		tr.set_process(not manual)
+		tr.playing = false  # (the scene steps every tree itself, at its own speed: advance)
+		tr.set_process(false)
 		tr.finished.connect(_back_to_idle.bind(tr))
 		var plan: Array = (c[4] as Array).duplicate()
 		if shows.has("emote"):
@@ -143,7 +169,58 @@ func _ready() -> void:
 		units[nm] = {"tree": tr, "plan": plan, "at": at, "cell": cell}
 	front.z_index = int(nest_at.y) + 40  # the nest's near rim over the villager's feet
 	stars.z_index = front.z_index + 1
+	_siphon()
 	rig.update()
+
+
+# The starmen: Units/Starman.png on their cells (its feet combat.float's air above the cell's floor line, centred), drawn full-bright (a
+# being of starlight), each with its glow by power (FolkSpirit.level, FolkSpiritFx) and a body light of that level (a static: they bob
+# a pixel, the light stays).
+func _starmen() -> void:
+	var F: Dictionary = UvFolk.R().get("combat", {}).get("float", {})
+	var air := int(F.get("air", 3))
+	var tex: Texture2D = load(STARMAN_ART)
+	var bottom := 0
+	var img := tex.get_image()
+	for y in img.get_height():
+		for x in img.get_width():
+			if img.get_pixel(x, y).a8 > 0:
+				bottom = maxi(bottom, y)
+	var i := 0
+	for nm: String in STARMEN:
+		var cell: Vector2i = STARMEN[nm][0]
+		var base := Vector2(cell * T) + Vector2(16 - img.get_width() / 2, 26 + FOOT.y - bottom - air)
+		var s := _sprite(STARMAN_ART, base, rig.glow_mat, int(Vector2(cell * T).y + FOOT.y) + 32)
+		s.name = nm
+		var lv := FolkSpirit.level(int(STARMEN[nm][1]), int(STARMEN[nm][2]))
+		var g := fx.add_glow(s, lv, 11 + i * 7)
+		var l := FolkSpirit.light(lv)
+		if not l.is_empty():
+			rig.add_static(base + Vector2(img.get_width() / 2, img.get_height() / 2), l)
+		starmen[nm] = {"sprite": s, "cell": cell, "base": base, "power": int(STARMEN[nm][1]), "most": int(STARMEN[nm][2]), "level": lv, "glow": g}
+		i += 1
+
+
+# The siphoned: each one's pallor (by what it has left) on its materials, and a tether of glitter from it to each starman draining it.
+func _siphon() -> void:
+	var i := 0
+	for nm: String in SIPHON:
+		if not units.has(nm):
+			continue
+		var S: Dictionary = SIPHON[nm]
+		var tr: FolkTree = units[nm]["tree"]
+		fx.set_pallor(tr, FolkSpirit.pallor(int(S["hp"][0]), int(S["hp"][1]), int(S["energy"][0]), int(S["energy"][1])))
+		for by: String in S["by"]:
+			if starmen.has(by):
+				var sp: Sprite2D = starmen[by]["sprite"]
+				fx.add_tether(func() -> Vector2: return tr.global_transform * Vector2(16, 18), func() -> Vector2: return sp.global_position + Vector2(7, 6),
+					31 + i * 13)
+				i += 1
+
+
+# A unit's playback speed (1; a siphoned one slower by its pallor).
+func speed_of(nm: String) -> float:
+	return fx.speed_of(units[nm]["tree"]) if fx and units.has(nm) else 1.0
 
 
 # A powered tile's show laid on a figure: its part tags joined to the figure's, its modifiers added.
@@ -305,7 +382,7 @@ func _stars(front: String, back: String, side: Dictionary) -> Sprite2D:
 
 func _back_to_idle(tr: FolkTree) -> void:
 	tr.play("idle", FPS)
-	tr.playing = not manual
+	tr.playing = false
 
 
 # Moves the whole scene on by dt: each unit's plan (an action at its time, then back to idle), the emotes, the trees, the lights.
@@ -325,12 +402,11 @@ func advance(dt: float) -> void:
 					_emote(nm, what.substr(6))
 				else:
 					tr.play(what, FPS)
-					tr.playing = not manual
-		if manual:
-			tr.advance(dt)
+					tr.playing = false
+		tr.advance(dt * speed_of(nm))
 	for nm: String in _emotes:
 		var e: Dictionary = _emotes[nm]
-		e["t"] = float(e["t"]) + dt
+		e["t"] = float(e["t"]) + dt * speed_of(nm)
 		var steps: Array = e["steps"]
 		var i := int(float(e["t"]) * float(e["fps"]))
 		if bool(e["loop"]) and i >= steps.size():
@@ -338,7 +414,15 @@ func advance(dt: float) -> void:
 			i = lf + (i - lf) % (steps.size() - lf)
 		var tr2: FolkTree = units[nm]["tree"]
 		tr2.set_fx(steps[mini(i, steps.size() - 1)] if i < steps.size() or bool(e["loop"]) else {})
+	var F: Dictionary = UvFolk.R().get("combat", {}).get("float", {})
+	var bob: Array = F.get("bob", [0, 0, 1, 1, 1, 1, 0, 0])
+	var j := 0
+	for nm: String in starmen:  # the float's slow bob: a phase every quarter second, each starman on its own beat
+		var st: Dictionary = starmen[nm]
+		(st["sprite"] as Sprite2D).position = (st["base"] as Vector2) - Vector2(0, int(bob[posmod(int(t * 4.0) + j * 3, bob.size())]))
+		j += 1
 	if manual:
+		fx.advance(dt)
 		rig.advance(dt)
 
 

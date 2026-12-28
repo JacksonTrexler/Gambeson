@@ -1,0 +1,73 @@
+{
+ "title": "Spirit of Frost ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "steady",
+ "species": "human",
+ "body": "small",
+ "modifiers": [
+  "float"
+ ],
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/pants-shorts-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "hair_spec": {
+  "style": "wild",
+  "stiffness": 100,
+  "spikes": 6,
+  "spike_len": 2,
+  "seed": 6,
+  "ramp": "#e8f8ff"
+ },
+ "garb": {
+  "robe": {
+   "id": "short",
+   "pattern": "runes",
+   "sleeves": "short",
+   "width": 0,
+   "seed": 3,
+   "color": "#24507a",
+   "trim": "#d0f0ff",
+   "pattern_color": "#d0f0ff"
+  }
+ },
+ "part_tags": {
+  "unit": [
+   "light!=#c0e0ff",
+   "light_radius=46",
+   "light_power=90",
+   "flicker=1"
+  ],
+  "hair": [
+   "glow=#e8f8ff",
+   "aura=#e8f8ff",
+   "light_radius=24",
+   "light_power=60"
+  ],
+  "eyes": [
+   "glow=#a0e0ff"
+  ]
+ },
+ "spirit": {
+  "word": "Frost",
+  "tag": "frost",
+  "line": {
+   "color": "#e8f8ff",
+   "glow": "#a0d8ff"
+  }
+ },
+ "ramps": {
+  "skin": "#c8e4ff",
+  "eye": "#a0e0ff",
+  "hair": "#e8f8ff",
+  "pants": "#203a60"
+ },
+ "material_tags": {
+  "robe_pattern": [
+   "frost=#d0f0ff"
+  ]
+ }
+}

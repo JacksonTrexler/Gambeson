@@ -5,7 +5,7 @@ extends Test
 # valid for every seed; the lighting tags reach the units round them, directionally, and what shines stays full-bright.
 
 const F := "res://Assets/uv/folk/runtime/%s.json"
-const PRESETS := ["u-death-knight-ai", "u-starman-ai", "u-villager-tired-ai", "u-wizard-classic-ai", "u-paladin-ai", "u-rogue-hooded-ai",
+const PRESETS := ["u-death-knight-ai", "u-spirit-lightning-ai", "u-villager-tired-ai", "u-wizard-classic-ai", "u-paladin-ai", "u-rogue-hooded-ai",
 	"u-barbarian-greataxe-ai", "u-fighter-curly-ai"]
 
 
@@ -103,7 +103,7 @@ func test_greataxe() -> void:
 
 
 func test_float() -> void:
-	var s := _fig("u-starman-ai")
+	var s := _fig("u-spirit-lightning-ai")
 	var airs := {}
 	var bent := true
 	for k in 8:
@@ -185,7 +185,7 @@ func test_lighting_reaches_neighbours() -> void:
 	var vil := FolkTree.new()
 	tree.root.add_child(star)
 	tree.root.add_child(vil)
-	star.build(_fig("u-starman-ai"))
+	star.build(_fig("u-spirit-lightning-ai"))
 	vil.build(_fig("u-villager-tired-ai"))
 	star.position = Vector2(192, 122)  # (as the demo stands them: the starman on the cell beside the nest)
 	vil.position = Vector2(224, 124)
@@ -241,7 +241,7 @@ func test_demo_scene_runs() -> void:
 	tree.root.add_child(demo)
 	for i in 36:
 		demo.advance(1.0 / 24.0)
-	ok(demo.units.size() == 12, "twelve units on the map (%d)" % demo.units.size())
+	ok(demo.units.size() == 11 and demo.starmen.size() == 2, "eleven folk units and two starmen on the map (%d, %d)" % [demo.units.size(), demo.starmen.size()])
 	var drawn := true
 	for nm: String in demo.units:
 		var t: FolkTree = demo.units[nm]["tree"]

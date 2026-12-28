@@ -16,6 +16,10 @@ Jackson, 2026-12-27 (later): "use gambeson starnest scenario: its in space, uses
 tile creator to spin up a few powered tiles: heal, empower, protect, energize, / negative: debuff, daze, damage / tone down darkness in
 demoscene slightly, unlit units should still be fairly visible, as if at night."
 
+Later (Dec 27): "use starman sprite for starmen in this scenario"; "starmen should have a subtle yellow fiery glow ... a subtle tether
+from them to nearby siphoned units ... siphoned units become pale ..., they move slower too"; "another nearby villager in demo scene
+unconscious, have them kneel and use sleep, full drain" (docs/folk/spirits.md).
+
 **Staging.** The sentence about who protects whom reads two ways; the scene stages it as: the two starmen float beside the star nest,
 guarding the tired villager dozing in it; the classic party comes in from the west, the randomized party (led by the energetic fighter)
 from the east; the gaunt death knight watches from the dark above the nest.
@@ -32,7 +36,8 @@ from the east; the gaunt death knight watches from the dark above the nest.
 - Data: `Assets/rigs/folk.d/78-demo.json` (written by `python3 Util/folk_demo.py build`: catalogue entries, item tags, the energetic
   modifier, lighting defaults, the party's pools). Art: `python3 Util/folk_demo.py art` (the shadow greatsword, the greataxe, the star
   nest, the night meadow tiles).
-- Presets (`Assets/uv/folk/runtime/`): `u-death-knight-ai`, `u-starman-ai`, `u-villager-tired-ai`, `u-wizard-classic-ai`,
+- Presets (`Assets/uv/folk/runtime/`): `u-death-knight-ai`, `u-spirit-lightning-ai` (was `u-starman-ai`; the spirits:
+  docs/folk/spirits.md), `u-villager-tired-ai`, `u-villager-drained-ai`, `u-wizard-classic-ai`,
   `u-paladin-ai`, `u-rogue-hooded-ai`, `u-barbarian-greataxe-ai`, `u-fighter-curly-ai`.
 - Tests: `Tests/folk_demo_test.gd`. Quick look at one figure: `godot --headless --path . -s Util/folk_demo_peek.gd -- <fig> <anim> <fps>
   <out.png>`.
@@ -133,11 +138,21 @@ smear as it swings. The two-handed preset (`twohand`) and the grip solve are the
 
 ## Starmen and the star nest
 
-`u-starman-ai`: small, modifier `float` (combat.md: 3 px up, a slow 1 px bob over 8 phases, legs hanging with the knees bent, swaying),
-blue-white skin, a stiff wild crown of gold spikes tagged `glow` and `aura` (a star), gold glowing eyes, a short starry robe whose
-pattern radiates, and `light!` on the body (parent_only: one light, radius 60). The star nest (`Assets/props/star-nest-*-ai.png`): a
-woven bowl in two halves, the back behind the villager, the front rim over its shins; its star motes drawn with the glow material; a
-static light. The villager (`u-villager-tired-ai`: `drowsy`, bags 1) plays the `doze` emote, then `sleep` (faces.md), on its tree.
+The starmen are **the game's Starman art** (`Units/Starman.png`, `STARMEN`), drawn full-bright (beings of starlight): centred on their
+cells, feet `combat.float.air` (3) px over the floor line, bobbing a pixel by `float.bob` (a phase every quarter second, each on its own
+beat). Each glows by its power (`STARMEN`: power, most; `FolkSpirit.level`, `FolkSpiritFx.add_glow`): the west one at 18 of 20 (level
+4), the east one at 7 of 20 (level 2), with a body light of that level (a static: the bob is a pixel). The composed starman is now the
+**Spirit of Lightning** (`u-spirit-lightning-ai`, the spirits' template) and shows in the spirit samples. The star nest
+(`Assets/props/star-nest-*-ai.png`): a woven bowl in two halves, the back behind the villager, the front rim over its shins; its star
+motes drawn with the glow material; a static light. The villager (`u-villager-tired-ai`: `drowsy`, bags 1) plays the `doze` emote,
+then `sleep` (faces.md), on its tree.
+
+**The siphon** (`SIPHON`): both villagers are being drained. The dozing villager (HP 15/22, Energy 5/18: pallor 2, 0.76 speed) by both
+starmen; the **sleeper** (`u-villager-drained-ai`, cell east-south of the nest, moved `SLEEPER_AT` to kneel at its near rim, facing it)
+by the east one, drained dry (HP 1/20, Energy 0/16: pallor 4, 0.52 speed). The sleeper holds `KNEEL` under everything it plays (both
+knees down, shins back along the floor: `ll [-4, -85]`, `lr [6, -80]`, stage kneel) and loops the `sleep` emote (its slump: lean, head,
+arms). A tether of glitter runs from each to each starman draining it (three; `FolkSpiritFx.add_tether`), and each takes its pallor on
+its own materials. The scene steps every tree itself (`advance`: dt x `speed_of(name)`, the emotes too), so a drained unit plays slower.
 
 ## The energetic fighter and the curls
 
