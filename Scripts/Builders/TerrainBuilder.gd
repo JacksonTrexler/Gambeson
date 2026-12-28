@@ -25,6 +25,8 @@ var neighbour: Terrain = load(NEIGHBOUR)
 var _came_from := ""  # the id of the tile it was copied from: it may keep that id only if it is that tile
 var _words_note := ""  # what the Words box last refused, with the nearest words
 var _words_label: Label
+var target := ""  # "": the canvas draws the tile's look; else the id of a drawn part in it, whose pixels its strokes write (`px`)
+var _shown := ""  # what the canvas holds now (target's value when it was loaded)
 
 
 func _init() -> void:
@@ -191,13 +193,85 @@ func show_item(o: Object) -> void:
 # The canvas on the tile's art as it is now (a new one when the size changed), its strokes into the builder's history.
 func _load_canvas() -> void:
 	var t: TileDraft = item
+	var part := target_part()
+	if part:
+		_load_part(part)
+		return
+	target = ""
 	var img := t.image()
-	if canvas.image == null or canvas.image.get_size() != img.get_size():
+	if canvas.image == null or canvas.image.get_size() != img.get_size() or _shown != "":
 		canvas.setup(img, t.tags)
 	else:
 		canvas.pixels = t.pixels
+	_shown = ""
 	canvas.set_zoom(ZOOM)
 	canvas.history = history
+
+
+# The drawn part of the look the canvas is aimed at, or null (the look).
+func target_part() -> TilePart:
+	var t: Terrain = item
+	for p in (t.art.parts if t and t.art else []):
+		if p and p.kind == &"drawn" and String(p.id) == target and not p.slots.is_empty():
+			return p
+	return null
+
+
+# Aims the canvas at a drawn part ("" the look): what its strokes write.
+func set_target(id: String) -> void:
+	target = id
+	_load_canvas()
+	form.snapshot()
+	_make_form.call_deferred()
+
+
+# The part's pixels as the canvas shows them: each px of alpha 128 or more in its tone of the first slot's ramp (as TileCompose.canvas reads it), the palette those tones.
+func _load_part(p: TilePart) -> void:
+	var ramp := TileCompose.ramp(p, p.slots.keys()[0], (item as Terrain).art)
+	var tones: Array[Color] = []
+	for c: Array in ramp:
+		tones.append(Color8(c[0], c[1], c[2]))
+	var T := TileCompose.TILE
+	var img := Image.create_empty(T, T, false, Image.FORMAT_RGBA8)
+	var d := p.canvas_bytes()
+	for i in d.size() / 4:
+		if d[i * 4 + 3] >= 128:
+			var tone: int = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) * ramp.size() / 256000
+			img.set_pixel(i % T, i / T, tones[clampi(tone, 0, tones.size() - 1)])
+	if _shown != String(p.id):
+		canvas.setup(img, [])
+		canvas.palette = [PixelCanvas.CLEAR] as Array[Color]
+		canvas.palette.append_array(tones)
+		canvas.color = tones[tones.size() - 1]
+		canvas.swatches.refresh()
+	else:
+		canvas.pixels = Marshalls.raw_to_base64(img.get_data())
+	_shown = String(p.id)
+	canvas.set_zoom(ZOOM)
+	canvas.history = ForgeLog.new()  # (the stroke is read off it, then said as a line: the builder's history holds the line)
+
+
+# A stroke on a part's canvas, said as the line an agent would say: `px <part> <tone|clear> x,y ...` for the cells it changed.
+func _part_stroke() -> void:
+	var e: Dictionary = canvas.history.events.back()
+	var b := Marshalls.base64_to_raw(e.b)
+	var a := Marshalls.base64_to_raw(e.a)
+	var p := target_part()
+	var T := TileCompose.TILE
+	var cells: Array = []
+	var tone := "clear"
+	for i in a.size() / 4:
+		if a.slice(i * 4, i * 4 + 4) != b.slice(i * 4, i * 4 + 4):
+			cells.append("%d,%d" % [i % T, i / T])
+			if a[i * 4 + 3] >= 128:
+				tone = str(canvas.palette.find(Color8(a[i * 4], a[i * 4 + 1], a[i * 4 + 2])) - 1)
+	if p == null or cells.is_empty():
+		_load_canvas()
+		return
+	if tone == "clear" and cells.size() == T * T:  # (nothing is left: the wipe)
+		cells = []
+	say_verb(&"px", [String(p.id), tone] + cells)
+	_load_canvas()
 
 
 func extend_form(f: Form) -> void:
@@ -206,6 +280,13 @@ func extend_form(f: Form) -> void:
 	f.move_child(card.get_parent().get_parent(), 2)
 	if canvas.get_parent():
 		canvas.get_parent().remove_child(canvas)
+	var t: Terrain = item
+	var drawn := (t.art.parts if t.art else []).filter(func(p: TilePart) -> bool: return p and p.kind == &"drawn" and not p.slots.is_empty())
+	if not drawn.is_empty():  # (a drawn part to write on: the canvas draws it, or the look)
+		var entries: Array[Dictionary] = [{label = "Look", on = target_part() == null, pick = set_target.bind("")}]
+		for p: TilePart in drawn:
+			entries.append({label = p.name, on = String(p.id) == target, pick = set_target.bind(String(p.id))})
+		Form.chips(card, "Draws", entries)
 	card.add_child(canvas)
 
 
@@ -391,6 +472,9 @@ func _after_history() -> void:
 
 # A stroke was recorded (by the canvas, into the history): the tile's art follows it.
 func _stroked() -> void:
+	if _shown != "":
+		_part_stroke()
+		return
 	(item as TileDraft).pixels = canvas.pixels
 	form.snapshot()  # (the form's copy of the look is the stroke's now: a later name edit must not note it again)
 	_changed(&"pixels")

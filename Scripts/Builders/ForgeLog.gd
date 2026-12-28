@@ -482,6 +482,8 @@ static func same(a: Variant, b: Variant) -> bool:
 				return true
 			if a == null or b == null or not a is Resource or not b is Resource:
 				return false
+			if a is Image and b is Image:  # a drawn part's canvas: by its pixels
+				return a.get_size() == b.get_size() and a.get_format() == b.get_format() and a.get_data() == b.get_data()
 			if a is ImageTexture and b is ImageTexture:  # a drawn look: by its pixels
 				var ia: Image = a.get_image()
 				var ib: Image = b.get_image()
@@ -567,6 +569,10 @@ static func encode(v: Variant) -> Variant:
 				return null
 			if not _internal(v):
 				return ref(v)
+			if v is Image:  # a drawn part's canvas
+				var im: Image = v.duplicate()
+				im.convert(Image.FORMAT_RGBA8)
+				return {px = Marshalls.raw_to_base64(im.get_data()), w = im.get_width(), h = im.get_height()}
 			if v is ImageTexture:  # a drawn look (a tile's): its pixels
 				var img: Image = v.get_image()
 				if img and img.get_format() != Image.FORMAT_RGBA8:
@@ -622,6 +628,8 @@ static func decode(v: Variant) -> Variant:
 		return v
 	if v.has("res"):
 		return resolve(v)
+	if v.has("px"):
+		return Image.create_from_data(int(v.w), int(v.h), false, Image.FORMAT_RGBA8, Marshalls.base64_to_raw(v.px))
 	if v.has("img"):
 		return ImageTexture.create_from_image(Image.create_from_data(int(v.w), int(v.h), false, Image.FORMAT_RGBA8, Marshalls.base64_to_raw(v.img)))
 	if v.has("pss"):

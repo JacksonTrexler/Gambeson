@@ -11,6 +11,7 @@ Worldforge makes ground: a kind of tile, the set pieces that lay it, and whole m
 - A mark's sliders sit under its card: **Density** (0 is one; n is up to n), **Scale** 1 to 3, **Offset** x and y, **Shift** (tones up or down, ground too) and **Alpha** (how much of the ground shows through). Each is `part <part> <setting> <value>` in Words, one event: `part foam alpha 70`.
 - Each chip, the name and the Words box make one event each, so undo takes back one change at a time, whichever way it was made.
 - **Look** is the tile's 32x32 art. **Pen**, **Fill**, **Line** and **Pick** work as in the icon editor; **B**, **G**, **L** and **I** are their keys. A stroke is one event, "Pixel".
+- **Draws** (when the tile has a drawn part) aims the canvas at that part's pixels instead of the look: the palette is its ramp's tones, a stroke says `px <part> <tone> x,y x,y` (`px <part> clear` wipes it), one undo step.
 - The preview is a 3x3 swatch with the tile among a neighbour (**Beside** picks which) and beside itself, so an edge that doesn't join shows. Below it, drawn as a battle draws them: a 6x6 **field** of the tile (a corner of the neighbour at two ends), an **island** of it in the neighbour and the neighbour in it, and the tile at 1x with a unit-sized figure on it, to see if a unit reads there.
 - **Start from** also lists a few named recipes (words to say): picking one says its words, so the recipe is the tile's history, undone a word at a time.
 - **Try it** lays a small patch of it in an arena and plays there.
