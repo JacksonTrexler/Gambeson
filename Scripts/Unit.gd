@@ -639,8 +639,13 @@ var on_passives: Array[Slot]:
 
 func _on_passives(tag := &"") -> Array[Slot]:
 	var s: Array[Slot] = []
-	var lost := unranked()
-	s.assign(slots.filter(func(x: Slot): return x.skill.passive and (tag == &"" or tag in x.skill.tags) and x.on and equipped(x.skill) and x.skill not in disabled and lost.get(x.skill, 0) < x.rank and not lapsed(x.skill)))
+	var lost: Variant = null  # (unranked(), found only once a slot asks: a tagged ask, Battle.react()'s, mostly finds none)
+	for x: Slot in slots:
+		if x.skill.passive and (tag == &"" or tag in x.skill.tags) and x.on and equipped(x.skill) and x.skill not in disabled:
+			if lost == null:
+				lost = unranked()
+			if lost.get(x.skill, 0) < x.rank and not lapsed(x.skill):
+				s.append(x)
 	return s
 
 
@@ -5796,11 +5801,14 @@ func _fx_key() -> Array:
 # A stretch with the key the cache was found at: the effects it holds stand; the values worked out from them and the rest of the unit go.
 func _carry_fx() -> void:
 	_fx_old = {}
+	var anyone: Variant = _fx.get(null)
 	for v in _fx.keys():
 		if v != null and not is_instance_valid(v):  # (a viewer that has left the fight)
 			_fx.erase(v)
 			continue
 		var h: Dictionary = _fx[v]
+		if v != null and is_same(h, anyone):
+			continue  # (a viewer that saw through nothing shares anyone's: carried with it)
 		var ps: Variant = h.vals.get(&"on_passives")
 		h.vals = {&"on_passives": ps} if ps != null else {}
 	if verify_fx:

@@ -4944,8 +4944,10 @@ func _break_free(u: Unit) -> bool:
 # Whether u goes ahead with walking to dest: the way it expects to go (walk() `expected`) and what it believes that costs it
 # (CertainDeath.walk_loss()); believed fatal, the wis check (CertainDeath.gate()). The player's walks and the AI's (its orders too) alike.
 func _dares_walk(u: Unit, dest: Vector2i) -> bool:
+	Unit.begin_read()  # (weighing only: each unit's effects found once for the walk's reads)
 	var path: Array = walk(u, dest, true).path
 	var loss := death.walk_loss(u, path) if not path.is_empty() else 0.0
+	Unit.end_read()
 	if path.is_empty() or (loss <= 0.0 and CertainDeath.dread(u) <= 0):
 		return true  # (no loss: believed fatal only by one Dread convinced)
 	return death.gate(u, loss, loss, [u.name, u.cell, dest, "walk"])
