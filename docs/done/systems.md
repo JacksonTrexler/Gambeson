@@ -786,3 +786,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **A subtle starry sky for the void tiles: Nebula, Dim stars, Star pins, Glints and a twinkle (wt9-starsky)**. (?955)
 - [x] **A drawn part's pixels written by the `px` verb and the Tile tab's Draws canvas (wt10-pixwrite)**. (?956)
 - [x] **Load budgets scaled by `Test.timed`: best of 8, the larger calibration factor (wt10-loadcal)**. (?957)
+- [x] **`Util/tile.py px`: a drawn part's pixels written from Python at 0 px parity (wt11-pypixels)**. (?958)
+- [x] **Scenario and map recipe examples, a words-recipe replay test and Help lines (wt11-recipes)**. (?959)

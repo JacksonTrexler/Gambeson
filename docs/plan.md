@@ -374,6 +374,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | wt8: stamp hover ghost, part-slider Help, a drawn part's `pixels` at parity, zone shading through the masks (?953) | `worldops_test.gd`, `tilecompose_test.gd`, `sight_test.gd` |
 | — | wt9: the Delete key hides the UI (?954); a subtle starry sky and twinkle for void tiles (?955) | `hide_ui_test.gd`, `tilecompose_test.gd` |
 | — | wt10: the `px` verb and the Tile tab's Draws canvas write a drawn part's pixels (?956); `Test.timed` scales the dress and ground-layer load budgets (?957) | `tileops_test.gd`, `dress_test.gd`, `groundlayer_test.gd` |
+| — | wt11: `Util/tile.py px` writes a drawn part's pixels from Python (?958); scenario and map recipe examples, a replay test and Help (?959) | `tileops_test.gd`, `forge_editor_test.gd` |
 | — | Cloud batch follow-ups: sweep reads `Skill.lasts()`, blessing mutations, Help numbers from tuning and a scrolling page list (?909, ?910) | `sweep_test.gd`, `gods_test.gd`, `glossary_test.gd`, `focus_walk_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
