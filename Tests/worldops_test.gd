@@ -126,6 +126,7 @@ const TOOLS := [
 	[&"ground", "stone", &"outline", 2, [Vector2i(1, 1), Vector2i(8, 6)], "rect stone 1,1 8,6 outline brush 2"],
 	[&"height", "3", &"brush", 4, [Vector2i(4, 4)], "height 3 4,4 brush 4"],
 	[&"anchor", "1", &"brush", 1, [Vector2i(3, 3), Vector2i(5, 5), Vector2i(7, 7)], "anchor 1 7,7"],
+	[&"stamp", "pillared", &"brush", 1, [Vector2i(6, 6)], "stamp pillared 6,6"],
 ]
 
 
@@ -158,6 +159,16 @@ func test_every_painter_tool_is_a_verb_with_a_ghost_and_one_undo() -> void:
 		said.free()
 		mouse.free()
 		view.free()
+	var land := ScenarioBuilder.new().blank() as ArenaSetup  # a stamp's ghost is under the pointer before any click, and goes when it leaves
+	var pv := RowsView.new(Locale.new())
+	var hover := WorldStroke.new()
+	var before: Object = ForgeLog.copy(land)
+	hover.hover(land, "pillared", Vector2i(6, 6), pv)
+	var lay := WorldOps.new(ForgeLog.copy(land)).ghost(&"stamp", ["pillared", "6,6"])
+	ok(pv.ghost.size() == 4 and pv.ghost == lay and ForgeLog.same_state(land, before), "a hovered stamp shows the piece's tiles as a ghost, the map untouched")
+	hover.hover(land, "pillared", Vector2i(-1, -1), pv)
+	ok(pv.ghost.is_empty(), "the pointer leaving takes the stamp's ghost")
+	pv.free()
 	var ring := ScenarioBuilder.new().blank() as ArenaSetup
 	ok(WorldOps.new(ring).say("rect stone 1,1 6,4 outline").ok and ring.ground.rows[1].substr(1, 6) == "######" and ring.ground.rows[2].substr(1, 6) == "#....#".replace(".", " ") and ring.ground.rows[4].substr(1, 6) == "######", "an outline is the border only: top and bottom rows whole, the middle rows their two ends")
 	var o := WorldOps.new(ScenarioBuilder.new().blank())

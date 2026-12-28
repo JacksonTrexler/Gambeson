@@ -380,6 +380,23 @@ static func decals(px: PackedByteArray, part: TilePart, look: TileLook, window: 
 			_mark(px, x, oy + d[1] * s, r[clampi(d[2] + part.shift + tw, 0, top)], wt, s)
 
 
+# A drawn part's canvas (`pixels`, TILE x TILE RGBA) in its first slot's ramp, each px with alpha 128 or more by its luma like a sprite's (299 587 114,
+# integers: tileforge.pixels), + offset, tones shifted, at the part's alpha; drawn before its strokes. density and size don't apply to a canvas.
+static func canvas(px: PackedByteArray, part: TilePart, look: TileLook) -> void:
+	var d := part.canvas_bytes()
+	if d.is_empty():
+		return
+	assert(not part.slots.is_empty(), "drawn %s: no slot" % part.id)
+	var r := ramp(part, part.slots.keys()[0], look)
+	var top := r.size() - 1
+	var w := part.pixels.get_width()
+	var wt := part.weight()
+	for i in d.size() / 4:
+		if d[i * 4 + 3] >= 128:
+			var tone: int = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) * r.size() / 256000
+			_mark(px, i % w + part.offset.x, i / w + part.offset.y, r[clampi(tone + part.shift, 0, top)], wt, 1)
+
+
 # A drawn part's strokes: polylines "tone x,y x,y ..." in tile px (+ offset), a pen `size` wide, in its first slot's ramp. density 0: every
 # stroke; n: n of them, from one the hash picks, so a field of cracks varies cell to cell.
 static func strokes(px: PackedByteArray, part: TilePart, look: TileLook, window: Vector2i, variant: int) -> void:
@@ -499,6 +516,7 @@ static func full_bytes(look: TileLook, window := Vector2i.ZERO, variant := 0, fr
 		if p.kind == &"decal":
 			decals(px, p, look, window, variant, frame)
 		elif p.kind == &"drawn":
+			canvas(px, p, look)
 			strokes(px, p, look, window, variant)
 		elif p.kind == &"glow":
 			glow(px, p, window, variant, frame)

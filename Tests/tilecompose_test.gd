@@ -191,7 +191,20 @@ const PROBE := [
 	["riverstones", {density = 0, shift = -1}],
 	["lilypads", {sprite = "res://Assets/tiles/sprites/riverstone.png", pattern = &"", density = 0, size = 3}],
 	["loam", {shift = -1}],
+	["foam", {pixels = "canvas", offset = Vector2i(2, -3), shift = -1, alpha = 0.8}],  # the canvas: bars by luma, a half-clear px, then the strokes
 ]
+
+
+# tileforge.canvas_probe: diagonal bars, grey by position, one px in nine half-clear, the rest clear.
+func _canvas() -> Image:
+	var T := TileCompose.TILE
+	var img := Image.create_empty(T, T, false, Image.FORMAT_RGBA8)
+	for y in T:
+		for x in T:
+			var on := (x * 3 + y * 5) % 11 < 4
+			var g := (x * 8 + y * 3) % 256
+			img.set_pixel(x, y, Color8(g, g, g, 255 if on and (x + y) % 9 != 0 else (100 if on else 0)))
+	return img
 
 
 func test_part_tunes_match_tileforge() -> void:
@@ -204,7 +217,7 @@ func test_part_tunes_match_tileforge() -> void:
 		var p: TilePart = ForgeLog.deep(load("res://Assets/tiles/parts/%s.tres" % PROBE[j][0]))
 		for f: String in PROBE[j][1]:
 			var v: Variant = PROBE[j][1][f]
-			p.set(f, load(v) if f == "sprite" else v)
+			p.set(f, load(v) if f == "sprite" else (_canvas() if f == "pixels" else v))
 		var lk := TileLook.new()
 		if p.kind != &"ground":
 			lk.parts.append(load("res://Assets/tiles/parts/loam.tres"))
@@ -215,6 +228,12 @@ func test_part_tunes_match_tileforge() -> void:
 		n += d
 		lines.append("%s %s: %d" % [PROBE[j][0], PROBE[j][1].keys(), d])
 	ok(n == 0, "the part sliders draw as tileforge.py does on every kind (%s)" % ", ".join(lines))
+	var a: TilePart = ForgeLog.deep(load("res://Assets/tiles/parts/foam.tres"))
+	var b: TilePart = ForgeLog.deep(a)
+	a.pixels = _canvas()
+	b.pixels = _canvas()
+	b.pixels.set_pixel(0, 0, Color.WHITE)
+	ok(a.token() != b.token() and a.token() != (load("res://Assets/tiles/parts/foam.tres") as TilePart).token() and a.token().ends_with("#" + a.canvas_bytes().hex_encode().md5_text().substr(0, 8)), "a canvas is part of a look's key: an edited canvas is a new look")
 
 
 # wt9-starsky: a decal with `twinkle` n animates its first n marks a tile (parity with tileforge is test_parity_with_tileforge, which draws every
