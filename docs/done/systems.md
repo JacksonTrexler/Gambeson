@@ -788,3 +788,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Load budgets scaled by `Test.timed`: best of 8, the larger calibration factor (wt10-loadcal)**. (?957)
 - [x] **`Util/tile.py px`: a drawn part's pixels written from Python at 0 px parity (wt11-pypixels)**. (?958)
 - [x] **Scenario and map recipe examples, a words-recipe replay test and Help lines (wt11-recipes)**. (?959)
+- [x] **The icon editor on the Ops verb layer: `pen`, `line`, `fill`, and icon recipes (wt12-iconops)**. (?960)
+- [x] **Work-count assertions beside the dress and ground-layer load budgets (wt12-workcount)**. (?961)
