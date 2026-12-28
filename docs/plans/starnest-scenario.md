@@ -20,7 +20,31 @@ Jackson, 2026-12-27: "turn demo scene into a scenario: what I see should be what
 7. Scenarios/starnest.tres via god build scenario.
 
 ## Calls
+- [T1] Name "Starnest" as Jackson gave it (no ??). Objective "Defeat every foe" (the game's existing words; the rule is last side standing), no invented objective.
+- [T1] Sides from existing factions, none invented: classic party Lancin (with_player: a starter's side takes them), randomized party + both villagers Wayfarers (beside the player), Spirits Starmen, death knight Unaligned.
+- [T1] Roles: barbarian = berserker, death knight = paladin, random party by held item (Util/starnest_scene.gd BY_ITEM). Spirits are starman.tscn with nick "Spirit of Lightning" (a data field; the Duet's rename swaps the figure/nick).
+- [T0] Levels: wizard 7 (the stand-in leader with no starter: HUD._stand_in takes the first highest), classic/random 6, death knight 7, villagers 1, spirits 6.
+- [T0] Second villager at (8,5), sleep emote, the tired villager figure: HOOK for the Duet's kneeling drained pose (OpeningLooks "Villager2" + its doll figure in Util/starnest_scene.gd).
+- [T1] Randomized party frozen at the demo's seed 7 into Assets/uv/folk/scenario/starnest-random-{1,2,3}.json (a doll names a file).
+- [T1] Map baked from FolkDemoDark.space_map()+POWERED by Util/starnest_scene.gd (base terrains, as the demo; not the Nexus's overlay layers). starnest_test fails if the demo's layout drifts.
+- [T2][taste] Full intel = Battle.full_intel(f): every unit/tile studied FULL_INTEL (9) and sight off. The powered tiles' light zones otherwise hide the units on them (a real rule, kept).
+- [T2] BattleCamera.framed (export): the scene's camera position held through PREP; Starnest's is the demo's (240,135) at zoom 1. hud_panels() now uses is_visible_in_tree (a hidden HUD no longer narrows the view).
+- [T1] ScenarioOps "map" takes a map scene's res:// path (scenes were only known once a scenario played them).
+- [T1] Lit isolated trees lose the sprite's DESATURATE material (downed units don't grey on a lit map). Known, small.
+- [T1] tile_light and the nest glints are copied into MapLight/LitProp, not moved: the demo is the Duet's. starnest_test holds MapLight.tile_light == FolkDemoDark.tile_light. Follow-up for the Duet: make the demo call MapLight/LitProp.
+
+## Duet-file edits (minimal)
+- addons/paperdoll/uv_doll.gd: `part_tags` export (+spec merge, signature, copy, to_dict/from_dict): a unit's doll carries the demo's auras/sparks.
+- addons/paperdoll/folk_tree.gd `_show`: isolated parts take lit/glow materials when a rig set them (2 lines).
 
 ## Done
+- Scenes/starnest.tscn, Scenarios/starnest.tres (+recipe via `god build scenario`), Scripts/MapLight.gd, LitProp.gd, OpeningLooks.gd, Battle.full_intel, BattleCamera.framed.
+- Tests/starnest_test.gd (3 tests). Mutations: full_intel studied loop off -> fail; MapLight add_tree off -> fail; tile_light radius +1 -> fail. scenarios_test TODAY list + Starnest.
+- Compare: S/starnest-scn/compare.png, compare.gif, crop-1x.png, crop-3x.png.
+- Play check (S/starnest-play.gd): prep, Begin, 13 turns, AI moved 8 units, no errors.
 
-## Next
+## Deliberate differences (prep vs demo)
+- Prep is idle: no scripted attack/cast loops; emotes loop (sleep, exhausted, squint).
+- Units stand ~6 px lower (the battle's foot point vs the demo's FOOT -6); spirits float as their kit says.
+- Second villager added (spec). Spirits' radiating robe lights pulse on a different phase.
+- A starter from the entry screen adds the player's own unit at (2,3).
