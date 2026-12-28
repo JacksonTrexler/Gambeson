@@ -77,6 +77,7 @@ func apply_at(c: Cast, cell: Vector2i) -> void:
 			var held := minf(p.amount, keep)
 			keep -= held
 			p.amount = held
+		Unit.changed()
 	overflow(c)
 
 

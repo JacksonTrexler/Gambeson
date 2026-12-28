@@ -72,9 +72,11 @@ static func learn(u: Unit, t: Unit) -> void:
 				m.who.append(String(t.name))
 			return
 	u.memories.append({sign = sign, who = [String(t.name)], settled = false})
+	Unit.changed()
 	var cap := slots(u)
 	while cap >= 0 and u.memories.size() > cap:
 		u.memories.pop_front()
+		Unit.changed()
 
 
 # u has rested: what it learned since stays.

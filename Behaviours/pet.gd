@@ -74,6 +74,7 @@ func apply(c: Cast) -> void:
 	Tether.bind(c, p)  # the shared summon rule: a bonded companion carries no tether
 	for x in p.ap:  # arrived this turn: nothing left to spend
 		x.amount = 0.0
+	Unit.changed()
 
 
 func terms(t: SkillTerms) -> void:

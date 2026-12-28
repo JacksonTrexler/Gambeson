@@ -447,6 +447,7 @@ var overcharge := 0:
 		overcharge = v
 		if v == 0:
 			timed.erase(OVERCHARGE)
+		changed()
 		overcharge_changed.emit(was, v)
 
 var stores: Dictionary[Reserve, int] = {}  # current amount of each reserve (below 0: debt, see _level_to())
@@ -920,6 +921,7 @@ func shape(f: StringName, el: StringName, r: int, turns: int) -> void:
 # Back to itself.
 func unshape() -> void:
 	timed.erase(HASTE)
+	changed()
 	form = &""
 	form_turns = 0
 	form_rank = 0
@@ -1635,6 +1637,7 @@ func show_bar(key: StringName) -> void:
 	for i in hotbar.size():
 		if hotbar[i] and not _bar_fixed(hotbar[i]):
 			hotbar[i] = null
+			changed()
 	bar_key = key
 	if bars.has(key):
 		var saved: Array = bars[key]
@@ -1642,12 +1645,14 @@ func show_bar(key: StringName) -> void:
 			var sk: Skill = saved[i]
 			if sk and not _bar_fixed(sk) and sk not in hotbar and base_rank(sk) > 0 and _room(sk, i):
 				hotbar[i] = sk
+				changed()
 	else:
 		for x in slots:
 			if x.rank > 0 and slot_cost(x.skill) > 0 and not _bar_fixed(x.skill) and x.skill not in hotbar and key in Tags.expand(x.skill.tags):
 				var i := free_slot(x.skill)
 				if i >= 0:
 					hotbar[i] = x.skill
+					changed()
 	_arrange()
 
 
@@ -1663,6 +1668,7 @@ func set_equipped(bar: Array) -> void:
 	for i in hotbar.size():
 		if hotbar[i] and not hotbar[i].pillar():
 			hotbar[i] = null
+			changed()
 	for i in mini(bar.size(), hotbar.size()):
 		if bar[i] is Skill and bar[i] not in hotbar:
 			bar_place(bar[i], i)
@@ -1699,6 +1705,7 @@ func sync_bar() -> void:
 		var i := hotbar.find(sk)
 		if i >= 0:
 			hotbar[i] = null
+			changed()
 	if auto_equip:
 		for sk in fresh:
 			equip_skill(sk)
@@ -1734,16 +1741,20 @@ func _auto_put(s: Skill) -> bool:
 		var i := _auto_slot(s)
 		if i >= 0:
 			hotbar[i] = s
+			changed()
 		return i >= 0
 	if s in bars[&""]:
 		return true
 	var shown := hotbar
 	hotbar = bars[&""].duplicate()
+	changed()
 	var j := _auto_slot(s)
 	if j >= 0:
 		hotbar[j] = s
+		changed()
 	bars[&""] = hotbar
 	hotbar = shown
+	changed()
 	return j >= 0
 
 
@@ -1799,6 +1810,7 @@ func bar_place(s: Skill, i: int) -> bool:
 	var old := hotbar.find(s)
 	if old >= 0:
 		hotbar[old] = null
+		changed()
 	var hit: Array[int] = []  # the skills it takes the place of: whoever has a slot it needs, spanning or not
 	for j in range(i, i + c):
 		var a := anchor(j)
@@ -1807,9 +1819,12 @@ func bar_place(s: Skill, i: int) -> bool:
 	var swap: Skill = hotbar[hit[0]] if hit.size() == 1 else null
 	for a in hit:
 		hotbar[a] = null
+		changed()
 	hotbar[i] = s
+	changed()
 	if old >= 0 and swap and _run_ok(swap, old, false) and range(old, old + swap.slots_taken()).all(func(j: int): return slot_free(j)):
 		hotbar[old] = swap  # one skill for another: it takes the slots s left, if it fits there
+		changed()
 	_settle(was)
 	return true
 
@@ -1838,6 +1853,7 @@ func bar_clear(i: int) -> void:
 	if a >= 0 and not hotbar[a].pillar():
 		var was := hotbar.duplicate()
 		hotbar[a] = null
+		changed()
 		_settle(was)
 
 
@@ -1856,14 +1872,18 @@ func _settle(was: Array) -> void:
 func level_up() -> void:
 	level += 1
 	skill_points += 1
+	changed()
 	var was := max_hp
 	take_flex()
 	take_path()
 	_spec_on_level()
+	changed()
 	refit()
+	changed()
 	if is_alive():
 		hp += maxi(max_hp - was, 0)  # what the level brings, it gets at once
 	_arrange()
+	changed()
 	leveled_up.emit(self)
 
 
@@ -2526,6 +2546,7 @@ var _filling := false  # in _fill_bar()'s read stretch, which changes its bar: w
 func _fill() -> void:
 	var fresh := hotbar.is_empty()
 	hotbar.resize(bar_size())
+	changed()
 	if slots.any(func(x: Slot): return x.skill.passive and x.on and slot_cost(x.skill) > 0):
 		sync_bar()  # a unit with a passive on fills in auto-equip order first (w17: the order the w14 read side effect gave)
 	_keys = _slot_keys()
@@ -2539,6 +2560,7 @@ func _fill() -> void:
 	for x in slots:
 		if x.skill.pillar() and slot_cost(x.skill) > 0 and pinned >= 0:  # pillar skills take the last sure slots
 			hotbar[pinned] = x.skill
+			changed()
 			pinned -= 1
 	for pass_ in 2:  # the slots its passives grant join as they go on
 		for x in slots.filter(func(y: Slot): return not y.skill.pillar() and (not y.skill.passive or y.skill.toggle) and slot_cost(y.skill) > 0):
@@ -2546,17 +2568,20 @@ func _fill() -> void:
 				var i := free_slot(x.skill)
 				if i >= 0:
 					hotbar[i] = x.skill
+					changed()
 		for x in slots.filter(func(y: Slot): return not y.skill.pillar() and y.skill.passive and not y.skill.toggle and slot_cost(y.skill) > 0):
 			if x.skill not in hotbar:
 				var i := _auto_slot(x.skill)
 				if i >= 0:
 					hotbar[i] = x.skill
+					changed()
 					_arrange()
 	for x in slots:  # a unit setting up elects to slot what its items lend optional if it has room left (one with a full bar doesn't)
 		if link(x.skill) == &"optional" and x.skill not in hotbar:
 			var i := free_slot(x.skill)
 			if i >= 0:
 				hotbar[i] = x.skill
+				changed()
 				_arrange()
 
 
@@ -2596,6 +2621,7 @@ func _arrange() -> void:
 				from = queues.get("clover", [])
 			out.append(from.pop_front() if not from.is_empty() else null)
 		hotbar = _gather(out, now)
+		changed()
 		_keys = now
 	if grew and auto_equip:
 		auto_fill()
@@ -2879,9 +2905,11 @@ func unheel() -> void:
 	if FOLLOWING not in timed:
 		return
 	timed.erase(FOLLOWING)
+	changed()
 	if _heel_ap:
 		_heel_ap.amount = 0.0
 		_heel_ap = null
+	changed()
 
 
 # Its standing with side f (Bio.clout): to f's units its persona goes this much further, or its
@@ -2997,6 +3025,7 @@ func hit(raw: float, tags: Array[StringName], by: Unit = null, rounds := 0) -> i
 		animate(&"hit")
 	if by and by != self and taken > 0:
 		by.wrongs[faction] = by.wrongs.get(faction, 0) + 1
+		changed()
 	return taken
 
 
@@ -3478,6 +3507,7 @@ func refit() -> void:
 	var bonus := roundi(stat(&"max_hp")) - roundi(stat(&"asphyxia") * grown) - int(burnt.get(&"hp", 0))
 	max_hp = maxi(grown + bonus, 1)
 	_hp_bonus = max_hp - authored
+	changed()
 	if hp > max_hp + over_max:
 		hp = max_hp + over_max
 	_arrange()  # items can grant slots (the Burning Bag)
@@ -3506,12 +3536,14 @@ func _sync_granted() -> void:
 		var i := hotbar.find(s)
 		if i >= 0:
 			hotbar[i] = null
+			changed()
 	var free := now.filter(func(s: Skill): return slot_cost(s) == 0)
 	var freed := false  # one on the bar that an item now lends free gives its slot up (it still works: not lost)
 	for s in free:
 		var i := hotbar.find(s)
 		if i >= 0:
 			hotbar[i] = null
+			changed()
 			_seen.erase(s)
 			freed = true
 	if freed or not lost.is_empty():
@@ -3964,6 +3996,7 @@ func _unprimed(e: Effect) -> void:
 	var a: Applied = timed[e]
 	if a.rank <= 0 and a.scale <= 0.0:
 		timed.erase(e)
+		changed()
 
 
 # An interruption ends every primed status; whether any was.
@@ -3972,6 +4005,7 @@ func unprime() -> bool:
 	for e in timed.keys():
 		if e.stat == &"primed":
 			timed.erase(e)
+			changed()
 			was = true
 	return was
 
@@ -4880,6 +4914,7 @@ func refresh() -> void:
 		if form_turns <= 0:
 			unshape()
 	ap = _pools(false)
+	changed()
 	dock_ap(ap_penalty())  # what its stats take off its AP (Interdict) is a penalty like any other: Con AP first
 	_ap_start.assign(ap.map(func(p: AP): return p.amount))
 	_walk_ap.assign(ap.map(func(_p: AP): return 0.0))
@@ -5000,6 +5035,7 @@ func walked(n: int, cost: float) -> void:
 		for e in timed.keys():
 			if timed[e].until_move:
 				timed.erase(e)
+				changed()
 
 
 # Energy back as its side's turn ends, by activity() - but never Power (powered()). Resting: (con mod + wis mod) / 2 a turn,
@@ -5145,6 +5181,7 @@ func absorb_ap(n: float) -> float:
 			var t := minf(p.amount, n - took)
 			p.amount -= t
 			took += t
+	changed()
 	return took
 
 
@@ -5240,6 +5277,7 @@ func refund(s: Skill, share: float) -> int:
 	var fund: Variant = paid_with
 	if not ap.is_empty():
 		ap[0].amount += paid_ap * share
+		changed()
 	var n := floori(cost_from(s, fund, paid_cut) * share + 0.0001)
 	if fund is Reserve:
 		set_store(fund, store(fund) + n)
@@ -5262,6 +5300,7 @@ func regain(n: float, pool := &"") -> float:
 		return 0.0
 	var got := clampf(_ap_start[i] - ap[i].amount, 0.0, n)
 	ap[i].amount += got
+	changed()
 	return got
 
 
@@ -5412,6 +5451,7 @@ func pay_move(mp: float) -> void:
 		var take := minf(p.amount, mp * price)
 		p.amount -= take
 		mp -= take / price
+	changed()
 
 
 # AP available for a use (&"move" or &"skill").
@@ -5431,6 +5471,7 @@ func pay(n: float, use: StringName) -> bool:
 		var take := minf(p.amount, n)
 		p.amount -= take
 		n -= take
+	changed()
 	return true
 
 
@@ -5466,6 +5507,7 @@ func afflict(e: Effect, turns: int, at_rank := 1, source: Variant = null) -> App
 		_log_harm({effect = e, turns = turns, rank = at_rank})
 	var r := maxi(at_rank, timed[e].rank) if e in timed else at_rank
 	timed[e] = Applied.new(turns, r)
+	changed()
 	if e.stat == "forgotten":
 		sync_forgotten()
 	if e.stat in ["level", "disarm"]:
@@ -5490,6 +5532,7 @@ func disable(s: Skill, turns: int, curse := false, by: Unit = null, src: Skill =
 			postponed[x] = [maxi(was[0], d.turns), was[1] or d.curse]
 			continue
 		disabled[x] = maxi(disabled.get(x, 0), d.turns)
+		changed()
 		if src:
 			disabled_by[x] = src
 		if d.curse:
@@ -5514,6 +5557,7 @@ func release() -> void:
 		return
 	for x in postponed:
 		disabled[x] = maxi(disabled.get(x, 0), postponed[x][0])
+		changed()
 		if postponed[x][1]:
 			cursed[x] = true
 	postponed.clear()
@@ -5600,6 +5644,7 @@ func tick() -> void:
 		disabled[s] -= 1
 		if disabled[s] <= 0:
 			disabled.erase(s)
+			changed()
 			disabled_by.erase(s)
 			cursed.erase(s)
 			changed = true
@@ -5625,6 +5670,7 @@ func tick() -> void:
 			a.turns = 1
 		else:
 			timed.erase(e)
+			changed()
 	if OVERCHARGE not in timed:
 		overcharge = 0
 	sync_forgotten()
@@ -5742,6 +5788,7 @@ func wake() -> void:
 	for e in timed.keys():
 		if e.stat == "sleep":
 			timed.erase(e)
+			changed()
 	if doll is UvDoll and sprite:
 		FolkFx.stop(sprite)  # its sleepy emote ends
 
@@ -5831,6 +5878,39 @@ func _verify_fx() -> void:
 	reading = was
 
 
+# (Tests, verify) What a unit's held values are worked out from, as it stands; in a stretch that a change ends (a turn's, an action's:
+# changed()), a cache found again with the stamp moved is a change that didn't call changed(): counted in fx_stale.
+func _stamp() -> Array:
+	var ke := _key_epoch
+	var kk := _key_kept
+	_key_epoch = -2
+	var k := _fx_key()
+	_key_epoch = ke
+	_key_kept = kk
+	return [hp, max_hp, energy, overcharge, stores.hash(), k, suspicion.hash(), assumed.hash(), ap.map(func(p: AP): return p.amount), unease, rested_turns, uses_turn, dbno != null, ambush_rolls, memories.size(), wrongs.hash(), ground.hash(), resting]
+
+
+var _fx_stamp: Array  # (verify) _stamp() as the held values were begun
+
+
+func _verify_stamp() -> void:
+	var now := _stamp()
+	if now == _fx_stamp:
+		return
+	fx_stale += 1
+	if fx_stale <= 60:
+		var diff := []
+		for i in now.size():
+			if now[i] != _fx_stamp[i]:
+				diff.append(i)
+				if i == 5:
+					for j in now[5].size():
+						if j >= _fx_stamp[5].size() or now[5][j] != _fx_stamp[5][j]:
+							diff.append("k%d" % j)
+		print("STALE held of %s: stamp fields %s changed without changed() at %s" % [name, diff, " < ".join(get_stack().slice(2, 8).map(func(f): return "%s:%d" % [f.function, f.line]))])
+	_fx_stamp = now
+
+
 func _held_fx(viewer: Unit) -> Dictionary:
 	var moved: bool = _fx_at != cell or _fx_ground != footing or _fx_steady != steadied
 	if _fx_epoch != _epoch or moved:
@@ -5845,6 +5925,10 @@ func _held_fx(viewer: Unit) -> Dictionary:
 		_fx_at = cell
 		_fx_ground = footing
 		_fx_steady = steadied
+		if verify_fx:
+			_fx_stamp = _stamp()
+	elif verify_fx and reading <= _turn_level and not _filling:
+		_verify_stamp()
 	elif _filling:  # the bar changes as it fills: keep what was found for the last two states of it (F25), so a state it comes back to is not found again
 		var bar := hotbar.hash()
 		if bar != _fx_bar:
@@ -5991,17 +6075,19 @@ static func end_read() -> void:
 # ever - and taken up again after it (resume()), with everything found afresh (a new epoch). Battle's actions put it by
 # themselves (Journal.open()); the AI's own few changes outside them (AI._change()) and the frames a paced turn lets by
 # (Pace.breathe()) too. Returns what resume() takes. (w15-aiturn: one stretch a turn, not ~140, halved a busy turn.)
-static func suspend() -> Vector2i:
-	var was := Vector2i(reading, _turn_level)
+static func suspend() -> Vector3i:
+	var was := Vector3i(reading, _turn_level, _action_level)
 	reading = 0
 	_turn_level = 0
+	_action_level = 0
 	return was
 
 
-static func resume(was: Vector2i) -> void:
+static func resume(was: Vector3i) -> void:
 	if was.x > 0:
 		reading = was.x
 		_turn_level = was.y
+		_action_level = was.z
 		_epoch += 1
 
 
@@ -6019,6 +6105,31 @@ static func release_turn(was: int) -> void:
 
 
 static var _turn_level := 0  # the `reading` a turn's stretch holds at (hold_turn()); 0: none
+
+
+# An action's own stretch (Journal.HELD: a cast), a turn's stretch in all but one thing: what happens in it really happens (planning() is false
+# at its level), where a turn's level is still the AI weighing. Each change in it ends what was found before (changed()). Returns what release_action() takes.
+static func hold_action() -> Vector2i:
+	var was := Vector2i(_turn_level, _action_level)
+	begin_read()
+	_turn_level = reading
+	_action_level = reading
+	return was
+
+
+static func release_action(was: Vector2i) -> void:
+	_turn_level = was.x
+	_action_level = was.y
+	end_read()
+
+
+static var _action_level := 0  # the `reading` an action's stretch holds at (hold_action()); 0: none
+
+
+# Whether what is asked now is only weighed (a read, a forecast, the AI's planning: a stretch open past an action's own), not done: a check
+# passed or a use begun then wakes no passive (Battle._passed(), Battle._begin_use()).
+static func planning() -> bool:
+	return reading > _action_level
 
 
 # Something a read reads changed (a unit's suspicion, HP, Energy, a slot, where one stands): inside a turn's stretch and no stretch

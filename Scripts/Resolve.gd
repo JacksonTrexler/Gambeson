@@ -22,6 +22,7 @@ func _init(b: Battle) -> void:
 # A battle begins for u: no Resolve, and Resolute's conversions are fresh.
 func begin(u: Unit) -> void:
 	u.timed.erase(STATUS)
+	Unit.changed()
 	u.remove_meta(&"resolved")
 
 

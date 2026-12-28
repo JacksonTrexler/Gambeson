@@ -1198,7 +1198,7 @@ func check(a: Unit, stat: Variant, b: Unit, against: Variant, o := {}) -> Check.
 
 # u passed a check it rolled (check(), roll_attack()): its side's passives hear of it (Behaviour.passed(): Harmony).
 func _passed(u: Unit) -> void:
-	if Unit.reading > 0 or u == null or not u.faction:
+	if Unit.planning() or u == null or not u.faction:
 		return
 	for o in members(u.faction):
 		for h in o.hooks():
@@ -2091,6 +2091,7 @@ func _caught(caster: Unit, skill: Skill, t: Unit, felt := false) -> void:
 	if felt or check(t, &"wisdom", null, Difficulty.dc(Perception.CATCH)).won:
 		if skill.hostile:
 			caster.wrongs[t.faction] = caster.wrongs.get(t.faction, 0) + 1
+			Unit.changed()
 		suspect(t, caster)
 
 
@@ -2263,6 +2264,7 @@ func roll_attack(caster: Unit, target: Unit, c: Check) -> Check.Roll:
 		_dex_dodge(caster, target, hit)
 	if ambushes(caster, target):
 		caster.ambush_rolls += 1  # (a miss spends it too)
+		Unit.changed()
 	caster.rolls_made += 1
 	var v := use_of(caster)
 	hit.use = v.id if v else 0
@@ -2325,7 +2327,7 @@ func _begin_use(caster: Unit, skill: Skill) -> Behaviour.Volley:
 	caster.friction = _friction_next(v)
 	_uses[caster] = v
 	v.first = first_to_act(caster)
-	if Unit.reading == 0:
+	if not Unit.planning():
 		_open(v)
 	return v
 
@@ -2455,6 +2457,7 @@ func _end_use(v: Behaviour.Volley) -> void:
 			_blow(v.caster, t, v.dealt, v.tags)
 	v.caster.friction = 0
 	v.caster.uses_turn += 1  # a skill used this turn (first_use effects stop: Surge)
+	Unit.changed()
 	_uses.erase(v.caster)
 
 
@@ -2761,16 +2764,19 @@ func react_cast(u: Unit, s: Skill, target: Unit, pool := &"move") -> bool:
 	var kept := u.ap
 	var lent := AP.new(held, s.pays_with if s.pays_with else &"skill")
 	u.ap = [lent] as Array[AP]
+	Unit.changed()
 	_reactor = u
 	var done := can_afford(u, s, target) and cast(u, s, target)  # (cast() says no to a target out of reach, nothing spent)
 	_reactor = null
 	u.ap = kept
+	Unit.changed()
 	var spent := held - lent.amount
 	for p in kept:
 		if p.only == pool:
 			var take := minf(p.amount, spent)
 			p.amount -= take
 			spent -= take
+	Unit.changed()
 	return done
 
 
@@ -2805,6 +2811,7 @@ func _open_interrupt() -> void:
 		_interrupt_chain = next[3]
 		_interrupt_ap = AP.new(INTERRUPT_AP, &"skill")
 		u.ap.push_front(_interrupt_ap)  # drawn before any skill-only AP of its own
+		Unit.changed()
 		interrupt_cause = {by = next[6].get("by"), skill = next[6].get("skill"), aimed = next[4] != null} if not next[6].is_empty() else {}
 		interrupt_began.emit(u)
 		if next[4] != null:
@@ -2970,6 +2977,7 @@ func _act_end_interrupt() -> void:
 	u.allowed = {}
 	_interrupt_chain = {}
 	u.ap.erase(_interrupt_ap)
+	Unit.changed()
 	_interrupt_ap = null
 	_interrupt_left = 0
 	interrupt_ended.emit(u)
@@ -3768,6 +3776,7 @@ func _strip(t: Unit, r: int, way: int) -> int:
 		left -= ceili(off / float(e.ease))
 		if a.rank <= 0:
 			t.timed.erase(e)
+			Unit.changed()
 	t.release()
 	t._arrange()  # a level effect may have gone
 	t.refit()  # or Asphyxia
@@ -4462,6 +4471,7 @@ func _act_unshackle(u: Unit, how: StringName) -> bool:
 	if done:
 		for e in u.timed.keys().filter(func(x: Effect): return x.stat == "shackled"):
 			u.timed.erase(e)
+			Unit.changed()
 		u.trinket = u.stowed
 		u.stowed = null
 		u.refit()
@@ -4583,6 +4593,36 @@ func _linked_read(o: Unit, target: Variant, shared := 0.0) -> Read:
 # the poorer its charisma (Judgement.shares(): a recon level lost per level of it short, none at all from the very poor), and a Sycophant's
 # report is skewed (Perception.report()): the more capable allies and itself, the less foes, unless o's wisdom sees through it.
 func read(o: Unit, target: Variant) -> Read:
+	var r := _read_held(o, target)
+	if Unit.verify_fx and Unit.reading > 0 and Unit.reading <= Unit._turn_level:
+		_verify_read(o, target, r)
+	return r
+
+
+# (Tests, verify) A read in a stretch that a change ends (a turn's, an action's: Unit.changed()) against the same read found afresh, the
+# stretch's caches out of it (a stretch of its own, under an epoch of its own); a difference is a change that didn't call changed() (Unit.fx_stale).
+func _verify_read(o: Unit, target: Variant, held: Read) -> void:
+	var was := [Unit._epoch, Unit.reading, Unit._turn_level]
+	_verify_epoch -= 1
+	Unit._epoch = _verify_epoch
+	Unit.reading = 0
+	Unit._turn_level = 0
+	var fresh := _read_held(o, target)
+	Unit._epoch = was[0]
+	Unit.reading = was[1]
+	Unit._turn_level = was[2]
+	var diff := Read.differ(held, fresh)
+	if diff.is_empty():
+		return
+	Unit.fx_stale += 1
+	if Unit.fx_stale <= 60:
+		print("STALE read %s of %s: %s differ at %s" % [o.name, target.name if target is Unit else str(target), diff, " < ".join(get_stack().slice(2, 8).map(func(f): return "%s:%d" % [f.function, f.line]))])
+
+
+static var _verify_epoch := -1000000  # (verify) epochs of their own for the fresh reads, below any a stretch takes
+
+
+func _read_held(o: Unit, target: Variant) -> Read:
 	Unit.begin_read()  # its effects held still for the read's length (Unit._effects())
 	if target is Unit and target != o and sight and not Faction.friends(o.faction, target.faction):
 		var far := _afar(o, target)  # too far to make out, with nothing hiding it: what that reads as, without the work of Perception.unit()
@@ -6080,6 +6120,7 @@ func _mend(u: Unit) -> void:
 	if SICKNESS in u.timed:  # gone if it starts the turn whole; else it takes its toll, never the last HP
 		if u.hp >= u.max_hp:
 			u.timed.erase(SICKNESS)
+			Unit.changed()
 		elif u.hp > 0:  # (it never lifts one Downed)
 			u.hp = maxi(u.hp - maxi(roundi(SICKNESS.amount * u.max_hp), 1), 1)
 	var regen := u.stat(&"regen", u.state_tags())  # regen tagged downed: only while Downed (Bless)
@@ -6119,6 +6160,7 @@ func _regen_source(u: Unit) -> Skill:
 func drive(u: Unit, e: Effect, a: Unit.Applied) -> void:
 	if e.stat == "unshape":
 		u.timed.erase(e)  # nothing stays on
+		Unit.changed()
 		unshape(u, a.by)
 		return
 	var dir: int = DRIVES.get(StringName(e.stat), 0)
@@ -6128,6 +6170,7 @@ func drive(u: Unit, e: Effect, a: Unit.Applied) -> void:
 		displace(u, a.by.cell, dir, roundi(e.amount * (a.rank if e.per_rank else 1) * a.strength(e)), false, [StringName(e.stat)] as Array[StringName], a.by)
 	if e.stat == "shove" and u.timed.get(e) == a:
 		u.timed.erase(e)
+		Unit.changed()
 
 
 # As its side's turn starts, each fear and entrance still on u drives it again - not the turn it was put on,
@@ -6191,6 +6234,7 @@ func lives_left(f: Faction) -> int:
 # effects, nothing it was channeling - until the turn ends (end_turn()).
 func _on_downed(u: Unit) -> void:
 	u.timed.clear()
+	Unit.changed()
 	u.disabled.clear()
 	u.sync_alt_bar()
 	u.disabled_by.clear()
@@ -7158,10 +7202,12 @@ func interrupt(u: Unit) -> Array[StringName]:
 		var a: Unit.Applied = u.timed[e]
 		if a.until_move:
 			u.timed.erase(e)
+			Unit.changed()
 			if &"hiding" not in ended:
 				ended.append(&"hiding")
 		elif a.skill and a.skill.behaviour(&"guard"):
 			u.timed.erase(e)
+			Unit.changed()
 	if u.guard:
 		u.guard = false
 		ended.append(&"guard")
@@ -7397,9 +7443,11 @@ func _drain(side: Faction) -> void:
 func _let_go(u: Unit, s: Skill) -> void:
 	for e in s.effects:
 		u.timed.erase(e)
+		Unit.changed()
 	for e in u.timed.keys():
 		if u.timed[e].lasting and u.timed[e].skill == s:
 			u.timed.erase(e)  # a grip its behaviour put on (Hitch)
+			Unit.changed()
 
 
 # Forced movement (Behaviours/displace.gd, Kick, Send Off, the shove, fear and entrance effects): t moves up
@@ -7586,11 +7634,13 @@ func mend(t: Unit, hp: int, power: int, per_wound := 0, rounded := 0, tags: Arra
 			t.timed[e].rank -= maxi(power, 1)
 			if t.timed[e].rank <= 0:
 				t.timed.erase(e)
+				Unit.changed()
 			return 0
 	var n := 0
 	for e in t.timed.keys():
 		if e.wound and t.timed[e].rank <= power:
 			t.timed.erase(e)
+			Unit.changed()
 			n += 1
 	t.heal(hp + per_wound * n, true, rounded, tags)
 	return n
@@ -7989,6 +8039,7 @@ func _starkind(u: Unit, ending: bool) -> void:
 	stacks = stacks + 1 if on and u.energy >= u.max_energy else maxi(stacks - 1, 0)
 	if stacks <= 0:
 		u.timed.erase(REFORMING)
+		Unit.changed()
 		return
 	var a := u.afflict(REFORMING, 1, stacks)
 	a.rank = stacks
@@ -8498,6 +8549,7 @@ func _on_died(u: Unit) -> void:
 		units.erase(u.cell)
 		_vacated(u.cell)
 	u.timed.clear()  # nothing ticks for the dead
+	Unit.changed()
 	end_channel(u)
 	neutralize(u, &"killed")
 	_award(u)

@@ -857,6 +857,7 @@ static func assault(b: Battle, units: Array[Unit], targets: Array[Unit], per := 
 	for p: Unit in units:
 		for e: Effect in shared:
 			p.timed.erase(e)
+			Unit.changed()
 	return log
 
 
