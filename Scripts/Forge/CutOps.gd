@@ -11,7 +11,7 @@ extends Ops
 #   ops.say("hole hair auto")            # the hidden cells to fill: auto (under the slots over it), none, or x,y cells added
 #   ops.say("fill hair mirror")          # mirror | continue | tone: the hole estimated (CutPx.fill)
 #   ops.say("brush hair #5a3a20 4,1 5,1")  # the cleanup brush: pixels of a slot in a colour (the screen's pick takes it off the image)
-#   ops.say("tones own")                 # ramp (snapped to ramps.json, the default) | own (the sprite's own, four a material)
+#   ops.say("tones own")                 # own (the default: the sprite's own, four a material) | ramp (snapped to ramps.json)
 #   ops.say("save all skirmisher")       # file lines (no event): a slot or all as folk parts, then CutPx.save writes them
 
 const FILES := [&"save"]

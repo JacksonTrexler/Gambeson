@@ -44,7 +44,7 @@ def check(d, rep):
             old = parts.ROOT
             parts.ROOT = d  # the .tres names res:// paths as if d were the project (a staging copy)
             try:
-                parts.check_part(png, rep, spec, bodies, wc, None)
+                parts.check_part(png, rep, spec, bodies, wc, {})
             finally:
                 parts.ROOT = old
         if not side.get("title", "").endswith("??"):

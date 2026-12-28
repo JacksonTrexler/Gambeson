@@ -285,6 +285,7 @@ func _build() -> void:
 		_show(_play_k))
 	add_child(_play)
 	_build_paint(tabs)
+	BioforgeCut.attach(tabs)  # bio-cut: the Cut tab, all in Scripts/BioforgeCut.gd
 	_wire_focus(tabs, back)
 
 
