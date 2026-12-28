@@ -36,6 +36,8 @@ func _build(args: PackedStringArray) -> int:
 	# --- end wt4-share
 	if kind == "bioforge":
 		return _bio(_options(args))
+	if kind == "cut":
+		return _cut(_options(args))
 	var said: Array = []  # god tile's (god map's, god piece's) name and words, before its first --flag
 	var world := false  # said are a map's or a piece's (WorldOps), not a tile's
 	if kind in ALIASES:
@@ -153,6 +155,34 @@ func _bio(opt: Dictionary) -> int:
 		printerr("bioforge: the lines changed no frame, painted nothing and wrote no file")
 		return 1
 	print("added %s%s" % [", ".join(wrote), " (then python3 Util/folk.py bake)" if not edit.is_empty() else ""])
+	return 0
+
+
+# Bioforge's Cut tab in words (CutOps, docs/plans/bio-cut.md): the lines on a fresh CutDoc, then its save lines written as the Save button
+# writes them (CutPx.save), under --to <dir> when given (a staging copy laid out like the project), else into the project. Exit 0 when a part
+# was written. `god build cut --say "import <png>" --say guess --say "fill hair continue" --say "save all <name>" --to <dir>`.
+func _cut(opt: Dictionary) -> int:
+	var doc := CutDoc.new()
+	var ops := CutOps.new(doc, ForgeLog.new())
+	if opt.has("words"):
+		return _words_of(ops, str(opt.words) if opt.words is String else "")
+	var says: Array = opt.get("say", [])
+	if says.is_empty() and (not opt.has("recipe") or not FileAccess.file_exists(str(opt.recipe))):
+		printerr("god build cut --recipe <file> | --say \"<verb> <words>\": no such recipe")
+		return 2
+	var text := FileAccess.get_file_as_string(str(opt.recipe)) if opt.has("recipe") else JSON.stringify({kind = "cut", say = says})
+	if not ForgeLog.apply_recipe(doc, text, ops):
+		printerr("%s: not a recipe" % opt.get("recipe", "--say"))
+		return 2
+	if not ops.refused.is_empty():
+		for r: Dictionary in ops.refused:
+			printerr("%s: %s%s" % [r.line, r.why, " (%s)" % ", ".join(r.near) if not r.near.is_empty() else ""])
+		return 1
+	var wrote := BioforgeCut.write_outs(doc, str(opt.to) if opt.has("to") else "res://")
+	if wrote.is_empty():
+		printerr("cut: no save line wrote a part (say \"save all <name>\")")
+		return 1
+	print("added %s%s" % [", ".join(wrote), "" if opt.has("to") else " (then god import)"])
 	return 0
 
 

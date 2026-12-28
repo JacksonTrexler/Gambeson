@@ -345,9 +345,13 @@ static func fill(doc: CutDoc, slot: String, how: String) -> PackedByteArray:
 	var o := doc.over(slot)
 	o = o.duplicate() if not o.is_empty() else blank(W * H * 4)
 	var ax := axis(doc, slot, hl)
+	var scalp := Color(0, 0, 0, 0)  # under hair or a helmet a head is skin (split-head's scalp): the skin between its eyes, else its commonest
+	if slot == "head":
+		var e := find_eyes(img)
+		scalp = img.get_pixel(e.at.x + 1, e.at.y) if not e.is_empty() else _commonest(img, orig)
 	for p: Vector2i in order:
-		var c := Color(0, 0, 0, 0)
-		if how == "mirror":
+		var c := scalp
+		if c.a == 0 and how == "mirror":
 			var q := Vector2i(roundi(2.0 * ax - p.x), p.y)
 			if q.x >= 0 and q.x < W and orig[q.y * W + q.x]:
 				c = img.get_pixel(q.x, q.y)
@@ -365,6 +369,19 @@ static func fill(doc: CutDoc, slot: String, how: String) -> PackedByteArray:
 		o[i * 4 + 2] = c.b8
 		o[i * 4 + 3] = 255
 	return o
+
+
+# The colour the most known pixels show.
+static func _commonest(img: Image, known: PackedByteArray) -> Color:
+	var n := {}
+	var best := Color(0, 0, 0, 0)
+	for i in known.size():
+		if known[i]:
+			var c := img.get_pixel(i % img.get_width(), i / img.get_width())
+			n[c] = n.get(c, 0) + 1
+			if best.a == 0 or n[c] > n[best]:
+				best = c
+	return best
 
 
 # The hole's cells by their 4-step distance from what's known (cells no path reaches last, in reading order).
@@ -395,19 +412,37 @@ static func _nearest_first(hl: PackedByteArray, known: PackedByteArray, W: int, 
 	return queue
 
 
-# The column continued, else the row: the nearest shown pixel at distance d, reflected (the pixel d-1 beyond it) when that one is shown too.
+# The column continued, else the row: from the nearest shown pixel q, the run of shown pixels beyond it read as a repeating pattern (period 1
+# to 3, the one its pixels agree with best) and carried on back to the cell, so stripes, checks and a row's shading continue, not smear.
 static func _along(img: Image, orig: PackedByteArray, p: Vector2i, W: int, H: int) -> Color:
 	for axis_step: Array in [[Vector2i(0, 1), Vector2i(0, -1)], [Vector2i(1, 0), Vector2i(-1, 0)]]:
 		var lim := H if axis_step[0].y != 0 else W
 		for d in range(1, lim):
+			var run: Array[Color] = []  # the longer of the two runs met at this distance
 			for s: Vector2i in axis_step:
 				var q := p + s * d
-				if q.x < 0 or q.y < 0 or q.x >= W or q.y >= H or not orig[q.y * W + q.x]:
-					continue
-				var r := q + s * (d - 1)
-				if r.x >= 0 and r.y >= 0 and r.x < W and r.y < H and orig[r.y * W + r.x]:
-					return img.get_pixel(r.x, r.y)
-				return img.get_pixel(q.x, q.y)
+				var one: Array[Color] = []
+				var r := q
+				while one.size() < 6 and r.x >= 0 and r.y >= 0 and r.x < W and r.y < H and orig[r.y * W + r.x]:
+					one.append(img.get_pixel(r.x, r.y))
+					r += s
+				if one.size() > run.size():
+					run = one
+			if not run.is_empty():
+				var period := 1
+				var best := -1.0
+				for P in range(1, 4):
+					if run.size() < P + 1:
+						break
+					var agree := 0
+					for k in run.size() - P:
+						if run[k].is_equal_approx(run[k + P]):
+							agree += 1
+					var score := agree / float(run.size() - P)
+					if score > best + 1e-6:
+						best = score
+						period = P
+				return run[(period - d % period) % period]
 	return Color(0, 0, 0, 0)
 
 
@@ -570,11 +605,19 @@ static func snap(doc: CutDoc, slot: String, cls := "") -> Dictionary:
 	var eyes := {}
 	if slot == "head":
 		eyes = find_eyes(lay, r.position.y, r.end.y - 1)
+	var eye_px := {}  # the eyes found, and the same colour straight above or below (a two-row eye): the eye layer draws them
+	if not eyes.is_empty():
+		for at: Vector2i in [eyes.at, eyes.at + Vector2i(eyes.gap, 0)]:
+			var ec := lay.get_pixel(at.x, at.y)
+			for dy in [-1, 0, 1]:
+				var q: Vector2i = at + Vector2i(0, dy)
+				if doc.inside(q) and lay.get_pixel(q.x, q.y).is_equal_approx(ec):
+					eye_px[q] = true
 	var counts := {}
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
 			var c := lay.get_pixel(x, y)
-			if c.a > 0 and not (not eyes.is_empty() and (Vector2i(x, y) == eyes.at or Vector2i(x, y) == eyes.at + Vector2i(eyes.gap, 0))):
+			if c.a > 0 and not eye_px.has(Vector2i(x, y)):
 				counts[c] = counts.get(c, 0) + 1
 	var t := tones_of(counts, slot, doc.tones)
 	var toned := Image.create_empty(doc.w, doc.h, false, Image.FORMAT_RGBA8)
@@ -582,7 +625,7 @@ static func snap(doc: CutDoc, slot: String, cls := "") -> Dictionary:
 		for x in range(r.position.x, r.end.x):
 			var c := lay.get_pixel(x, y)
 			if c.a > 0:
-				toned.set_pixel(x, y, t.map.get(c, t.skin))  # the eyes: the skin's base (the eye layer draws them at eye_at)
+				toned.set_pixel(x, y, t.skin if eye_px.has(Vector2i(x, y)) else t.map.get(c, t.skin))  # the eyes: the skin's base (the eye layer draws them at eye_at)
 	var side := {"title": "", "ai": true, "slot": slot, "cut": doc.source, "tolerance": 0, "materials": t.materials}
 	if slot in RIDE:
 		var img := toned.get_region(r)
@@ -651,6 +694,13 @@ static func _held(doc: CutDoc, slot: String, toned: Image, side: Dictionary, cls
 		var y: int = int(g[1]) + best[2] * q.x + best[3] * q.y
 		if x >= 0 and y >= 0 and x < img.get_width() and y < img.get_height():
 			img.set_pixel(x, y, toned.get_pixel(p.x, p.y))
+	if cls == "":  # the class by the length as drawn on the canvas (what parts.py check measures)
+		var placed := img.get_used_rect()
+		var c2 := class_of(slot, maxi(placed.size.x, placed.size.y))
+		var spec2: Dictionary = (wc.get("classes", {}) as Dictionary).get(c2, {})
+		if String(spec2.get("rest", "nne")) == rest:
+			c = c2
+			spec = spec2
 	side.merge({"body": "medium", "class": c, "rig": UvFolk.RIG})
 	var poses := {}
 	for o: String in spec.get("drawn", []):

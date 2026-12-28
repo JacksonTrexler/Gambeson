@@ -7,7 +7,8 @@ extends RefCounted
 #   mask:<slot>   which source pixels the slot takes (PackedByteArray, w*h, 1 = its): a pixel is one slot's at most
 #   over:<slot>   pixels the slot has that the source doesn't show (gap fills, the cleanup brush): RGBA8, w*h*4, alpha 0 = none
 #   hole:<slot>   cells hidden under a covering part, to be filled (w*h, 1 = hole); empty: `fill` works it out (CutPx.auto_hole)
-#   tones         "ramp" (snapped to a material's ramp in ramps.json) or "own" (the sprite's own colours, four a material)
+#   tones         "own" (the sprite's own colours, four a material, declared as its tones: 1 to 1 with the art) or "ramp" (snapped to
+#                 a material's ramp in ramps.json); either way every pixel is a declared tone, so a dye recolours it
 #   outs          the save lines said: [slot, name, class] each; the screen or the CLI writes them (CutPx.save), then clears it
 # Held arrays are never changed in place (ForgeLog keeps packed arrays by reference): every write sets a fresh one.
 
@@ -22,7 +23,7 @@ var src: Image = Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
 var masks := {}  # slot -> PackedByteArray
 var overs := {}
 var holes := {}
-var tones := "ramp":
+var tones := "own":
 	set(v):
 		tones = v
 		dirty["tones"] = true

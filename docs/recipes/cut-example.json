@@ -1,0 +1,11 @@
+{
+	"kind": "cut",
+	"say": [
+		"import res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-skirmisher.png",
+		"guess",
+		"paint helmet 3,5 3,6 9,5 9,6",
+		"fill hair continue",
+		"fill head continue",
+		"save all skirmisher"
+	]
+}
