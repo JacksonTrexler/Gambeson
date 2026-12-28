@@ -128,6 +128,8 @@ Combos, flourish inserts with a glint or gleam, holds by state, knee bend and th
 
 ## Draw rate
 
+Jackson, 2026-12-28: "Keep every key". When an animation's keys come faster than its rate (walk 16 a second, attack 20), every key is still drawn, so it plays faster than the cap; the cap only thins the in-betweens.
+
 Jackson, 2026-12-27: "throttle it to 10 per second / adjust based on how fine grained the animation data is / configurable by animation
 via slider or write in within bioforge. / key poses should get frame priority". `FolkRate` (addons/paperdoll/folk_rate.gd) says how many
 drawings a second the live tree makes of an animation; the unit's timing track still says when each key comes.
