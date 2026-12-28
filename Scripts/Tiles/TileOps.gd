@@ -29,6 +29,7 @@ func verbs() -> Dictionary:
 		&"name": {args = ["name"], rest = true, min = 0, title = "Name", doc = "what it is called"},
 		&"ground": {args = ["part"], title = "Ground", doc = "the ground part its look is made on"},
 		&"part": {args = ["part", "setting", "value"], min = 1, key = 1, title = "Part", doc = "a part drawn over the ground; with a setting, its slider (density, scale, offset, shift, alpha)"},
+		&"px": {args = ["part", "tone", "cells"], min = 2, rest = true, key = 1, each = true, title = "Pixels", doc = "a drawn part's canvas: tone 0-3 of its ramp (or clear) at cells x,y x,y; clear alone wipes it"},
 		&"unpart": {args = ["part"], key = 1, title = "No part", doc = "takes a part away"},
 		&"tint": {args = ["colour"], title = "Tint", doc = "the ground's colour: a word, a ramp or #rrggbb"},
 		&"glow": {args = ["level"], title = "Glow", doc = "glows 0-3 (and is light)"},
@@ -87,7 +88,7 @@ func canon(verb: StringName, words: Array) -> Array:
 		return out
 	var w := str(out[0]).to_lower()
 	match verb:
-		&"ground", &"part", &"unpart", &"edge":
+		&"ground", &"part", &"unpart", &"edge", &"px":
 			var p := _part_word(verb, w)
 			if p:
 				out[0] = String(p.id)
@@ -97,7 +98,7 @@ func canon(verb: StringName, words: Array) -> Array:
 				out[0] = e.resource_path.get_file().get_basename()
 		&"tint", &"tag", &"untag", &"save":
 			out[0] = w
-	if verb == &"part" and out.size() > 1:
+	if verb in [&"part", &"px"] and out.size() > 1:
 		out[1] = str(out[1]).to_lower()
 	return out
 
@@ -119,6 +120,13 @@ func words_for(verb: StringName, arg: int, said: Array = []) -> PackedStringArra
 				for pid: String in TileCompose.knobs().get("dress", {}).get(w, []):
 					sigils[pid] = true
 			return PackedStringArray(Array(TileWords.part_ids([&"decal", &"sheen", &"liquid", &"prop", &"drawn"])).filter(func(id: String) -> bool: return not sigils.has(id)))
+		&"px":
+			if arg == 0:
+				return TileWords.part_ids([&"drawn"])
+			var p := _tuned_part(str(said[0]) if said.size() > 0 else "")
+			if arg != 1 or p == null or p.kind != &"drawn" or p.slots.is_empty():
+				return PackedStringArray()
+			return PackedStringArray(range(_tones(p)).map(func(i: int) -> String: return str(i)) + ["clear"])
 		&"unpart":
 			var out := PackedStringArray()
 			for p in (t.art.parts if t.art else []):
@@ -204,6 +212,8 @@ func plan(verb: StringName, words: Array) -> Dictionary:
 			if not lk.parts.any(func(x: TilePart) -> bool: return x and x.id == p.id):
 				lk.parts.append(p)
 			return _art(lk, p.tags, [p.name])
+		&"px":
+			return _px(words)
 		&"unpart":
 			var named := func(x: TilePart) -> bool: return x != null and x.kind != &"ground" and (String(x.id) == w0 or w0 == "glow" and x.kind == &"glow")
 			if not t.art or not t.art.parts.any(named):
@@ -334,6 +344,59 @@ func _tune(words: Array) -> Dictionary:
 	var r := _art(lk, p.tags, [p.name, setting.capitalize(), v])
 	r.key_words = 2
 	return r
+
+
+# `px <part> <tone|clear> <x,y>...`: one stroke on a drawn part's canvas (the part added first when the look hasn't it): each cell opaque grey whose
+# luma TileCompose.canvas reads back as that tone of the part's first-slot ramp, or clear. `px <part> clear` alone wipes the canvas (a blank one is no canvas).
+func _px(words: Array) -> Dictionary:
+	var w0 := str(words[0])
+	var lk := _look()
+	var at := -1
+	for i in lk.parts.size():
+		if lk.parts[i] and String(lk.parts[i].id) == w0:
+			at = i
+	var p: TilePart = lk.parts[at] if at >= 0 else _part_word(&"px", w0)
+	if p == null or p.kind != &"drawn" or p.slots.is_empty():
+		return refuse(&"bad_word", &"px", 0, w0)
+	var tone := str(words[1])
+	var n := _tones(p)
+	var clear := tone == "clear"
+	if not clear and (not tone.is_valid_int() or int(tone) < 0 or int(tone) >= n):
+		return refuse(&"bad_word", &"px", 1, tone, [w0])
+	var T := TileCompose.TILE
+	var img: Image = p.pixels.duplicate() if p.pixels != null and not p.pixels.is_empty() else Image.create_empty(T, T, false, Image.FORMAT_RGBA8)
+	img.convert(Image.FORMAT_RGBA8)
+	if words.size() == 2:
+		if not clear:
+			return refuse(&"bad_word", &"px", 2, "", [w0, tone])
+		img.fill(Color(0, 0, 0, 0))
+	var grey := (int(tone) * 256 + n - 1) / n if not clear else 0  # (its luma lands in tone: luma * n / 256 rounds down)
+	for c in words.slice(2):
+		var xy := str(c).split(",")
+		if xy.size() != 2 or not xy[0].is_valid_int() or not xy[1].is_valid_int() or int(xy[0]) < 0 or int(xy[1]) < 0 or int(xy[0]) >= T or int(xy[1]) >= T:
+			return refuse(&"bad_word", &"px", 2, str(c), [w0, tone])
+		img.set_pixel(int(xy[0]), int(xy[1]), Color(0, 0, 0, 0) if clear else Color8(grey, grey, grey, 255))
+	var q: TilePart = ForgeLog.deep(p)
+	q.pixels = null if _alpha_free(img) else img
+	if at >= 0:
+		lk.parts[at] = q
+	else:
+		lk.parts.append(q)
+	return _art(lk, p.tags, [p.name, tone, str(words.size() - 2)])
+
+
+# Whether no px of img shows (every alpha 0).
+static func _alpha_free(img: Image) -> bool:
+	var d := img.get_data()
+	for i in d.size() / 4:
+		if d[i * 4 + 3] != 0:
+			return false
+	return true
+
+
+# The tones a drawn part's first slot has (its ramp's length, a look's override first: the look the part is in is the tile's).
+func _tones(p: TilePart) -> int:
+	return TileCompose.ramp(p, p.slots.keys()[0], _look()).size()
 
 
 # The part a word names in the tile's look, else as `part` would add it (a slider's words).

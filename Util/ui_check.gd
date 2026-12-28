@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage", "soulforge_dress", "soulforge_roster", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "prep_hidden", "turn", "turn_hidden", "adjust", "docked", "aim_tile", "aim_area", "log", "spellbook", "sheet", "sheet_tonic", "help", "sounds", "soulforge_starter"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_pixels", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage", "soulforge_dress", "soulforge_roster", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "prep_hidden", "turn", "turn_hidden", "adjust", "docked", "aim_tile", "aim_area", "log", "spellbook", "sheet", "sheet_tonic", "help", "sounds", "soulforge_starter"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena.tscn"  # the map Play.go lays
@@ -240,17 +240,26 @@ func _enter(state: String) -> bool:
 				fx._changed(&"amount")
 			elif state == "skillforge_icon":
 				current_scene.jump(sb, &"icon", &"icon")
-		"worldforge", "worldforge_piece":  # Worldforge: the Tile tab with a stroke and a name, or the Set piece tab with a Temple painted (drafts kept in a folder of their own)
+		"worldforge", "worldforge_pixels", "worldforge_piece":  # Worldforge: the Tile tab with a stroke and a name, or the Set piece tab with a Temple painted (drafts kept in a folder of their own)
 			Drafts.root = "user://forge_uicheck"
 			change_scene_to_file("res://Scenes/Forges/worldforge.tscn")
 			await _frames(8)
 			if current_scene == null:
 				return false
-			if state == "worldforge":
+			if state == "worldforge" or state == "worldforge_pixels":
 				var tile: TerrainBuilder = current_scene.current
 				tile.name_box.text = "Slate"
 				tile.name_box.text_changed.emit("Slate")
 				tile.say_words("green wet glowy pebbly")  # (a look of parts: the cards, the ramp chips and the views)
+				if state == "worldforge_pixels":  # (the Draws chips: the canvas aimed at a drawn part, a stroke said as a px line)
+					tile.say_words("part foam")
+					await _frames(4)
+					tile.set_target("foam")
+					tile.canvas.paint_stroke(&"line", [Vector2i(3, 3), Vector2i(26, 12)])
+					await _frames(8)
+					tile.form_scroll.ensure_control_visible(tile.canvas)  # (the Look card: the Draws chips over the canvas)
+					await _frames(4)
+					return true
 				tile.canvas.set_color(Color("#c9915a"))
 				tile.canvas.paint_stroke(&"line", [Vector2i(3, 3), Vector2i(26, 12)])
 				tile.canvas.paint_stroke(&"pencil", [Vector2i(5, 24), Vector2i(12, 24), Vector2i(12, 28)])
