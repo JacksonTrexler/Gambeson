@@ -91,6 +91,8 @@ static func palm(fig: Dictionary, pose: Dictionary, anim: String) -> Dictionary:
 		return pose
 	var hands := {}  # hand -> true
 	for h: String in ["hand_l", "hand_r"]:
+		if h == "hand_l" and pose.get("palm_off", false):  # a key that swings the near arm itself, its item gripped (the jump attack's balance: docs/folk/combat.md)
+			continue
 		if palm_item(item_in(fig, h)) and not ("al" if h == "hand_l" else "ar") in (pose.get("back", []) as Array):
 			hands[h] = true  # the orb rests on the open palm whenever it's held
 	var es := FolkCompose._energies(pose.get("energy"))

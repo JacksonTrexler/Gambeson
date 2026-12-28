@@ -19,7 +19,7 @@ ends = {}
 for n in names:
     t = 0.0
     seq = []
-    for path, dur, an, ph, sm in index[n]:
+    for path, dur, an, ph, sm, *_ in index[n]:
         seq.append((t, path, an, ph, sm))
         t += dur
     ends[n] = (seq, t)
@@ -61,7 +61,7 @@ if strip:
         seq = index[n]
         r = Image.new("RGB", (len(seq) * cell[0] * 4, cell[1] * 4 + 4), BG)
         dr = ImageDraw.Draw(r)
-        for j, (path, dur, an, ph, sm) in enumerate(seq):
+        for j, (path, dur, an, ph, sm, *_) in enumerate(seq):
             c = Image.open(path).convert("RGBA")
             bg = Image.new("RGBA", c.size, BG + (255,))
             bg.alpha_composite(c)

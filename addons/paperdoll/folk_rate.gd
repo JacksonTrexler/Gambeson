@@ -241,6 +241,7 @@ const TEMPO_SETTING := "gambeson/folk/tempo"
 const TEMPO_DEFAULT := 0.75
 const TEMPO_MIN := 0.1
 const TEMPO_MAX := 4.0
+const QUICK := ["strike", "launch"]  # the phases the density cap never draws out: a blow's strike, a jump's take-off (docs/folk/combat.md)
 const ATTACK_MOST := 14.0  # an attack's drawings a second at most (draw_rate.attack_most): its in-betweens thinned, its slow phases eased out for its keys
 
 
@@ -327,7 +328,7 @@ static func timed(fig: Dictionary, name: String, a: Dictionary) -> Dictionary:
 		var d := float((sub as Dictionary).get("dur", 1.0)) if sub is Dictionary else 1.0
 		durs.append(d)
 		total += d
-		if sub is Dictionary and String((sub as Dictionary).get("phase", "")) == "strike":
+		if sub is Dictionary and String((sub as Dictionary).get("phase", "")) in QUICK:
 			quick += d
 	var most := most_of(fig, subs)
 	if most > 0.0 and total > 0.0:
@@ -340,7 +341,7 @@ static func timed(fig: Dictionary, name: String, a: Dictionary) -> Dictionary:
 		if total < need - 1e-6 and total - quick > 1e-6:
 			var f := (need - quick) / (total - quick)
 			for i in subs.size():
-				if String((subs[i] as Dictionary).get("phase", "")) != "strike":
+				if not String((subs[i] as Dictionary).get("phase", "")) in QUICK:
 					durs[i] = float(durs[i]) * f
 	return {"fps": fps, "loop": bool(a.get("loop", false)), "frames": subs, "durs": durs, "most": most, "tempo": t}
 

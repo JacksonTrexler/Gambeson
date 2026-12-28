@@ -63,6 +63,33 @@ static func with_combos(A: Dictionary) -> Dictionary:
 	return out
 
 
+# ---- the jump attack (combat.jump, Assets/rigs/folk.d/84-jump.json; docs/folk/combat.md "Jump attack") ----
+# Animations with jump_attack added for the weapon set in use: its two-handed keys (both hands on the weapon: two, hold) for a set held
+# in two hands (grips.sets: a hand-and-a-half weapon taken in both hands, a two-hander), else its one-handed keys (the weapon arm, the other
+# arm posing itself for balance with whatever it holds: own_hand). Any style; the keys are whole poses (legs, lean, air, head, face).
+static func with_jump(A: Dictionary, wset: String) -> Dictionary:
+	var J: Dictionary = C().get("jump", {})
+	if J.is_empty() or A.has("jump_attack"):
+		return A
+	var src: Array = J.get("two" if jump_two(wset) else "one", [])
+	if src.is_empty():
+		return A
+	var out := A.duplicate()
+	out["jump_attack"] = {"title": String(J.get("title", "jump attack ??")), "fps": float(J.get("fps", 12)), "loop": false,
+			"frames": src.duplicate(true)}
+	return out
+
+
+# Whether a weapon set plays the two-handed jump attack: its grip is two hands (grips.sets) and it isn't one the jump keeps one-handed
+# (combat.jump.one_sets: a bow is drawn in the near hand).
+static func jump_two(wset: String) -> bool:
+	var plain := FolkCompose.plain_set(wset)
+	if ((C().get("jump", {}) as Dictionary).get("one_sets", []) as Array).has(plain):
+		return false
+	var G: Dictionary = (UvFolk.R().get("grips", {}) as Dictionary).get("sets", {})
+	return String(G.get(plain, "one")) == "two"
+
+
 static func _wrap(a: float) -> float:
 	var x := fmod(a + 180.0, 360.0)
 	if x <= 0.0:
@@ -225,6 +252,7 @@ static func _phase_all(out: Dictionary, plays: Array, A: Dictionary, fig: Dictio
 			names.append(n + k)
 	for act: Variant in (C().get("combo", {}) as Dictionary).get("acts", []):
 		names.append(String(act) + "_combo")
+	names.append("jump_attack")  # the jump attack: its own stages (combat.phase.stages: tense ... launch ... kneel, rise)
 	for n: String in names:
 		if out.has(n) and not (out[n]["frames"] as Array).is_empty():
 			out[n] = phased(out[n], A, end, fig)
@@ -725,12 +753,16 @@ static func gleam(px: Dictionary, drawn: Dictionary, ph: int, S: Dictionary) -> 
 static func fast(parts: Dictionary, sub: Dictionary) -> Dictionary:
 	var ph := String(sub.get("phase", ""))
 	var out := parts
-	if ph == "strike":
-		var sm: Array = (C().get("phase", {}) as Dictionary).get("smear", [2, 3])
+	if ph == "strike" or ph == "launch":
+		var PH: Dictionary = C().get("phase", {})
+		var sm: Array = PH.get("smear", [2, 3])
+		var which := {"main": int(sm[0]) if sm.size() > 0 else 0, "elbow_r": int(sm[1]) if sm.size() > 1 else 0}
+		if ph == "launch":  # a jump's take-off: the body smeared as it springs up, the weapon with it (phase.launch_smear: {part: degree})
+			which = PH.get("launch_smear", {"main": 2})
 		out = parts.duplicate()
-		for e: Array in [["main", 0], ["elbow_r", 1]]:
-			if String(parts.get(e[0], "")) != "0" and int(e[1]) < sm.size():  # a part tagged fast_motion=0 never smears
-				out[e[0]] = maxi(int(out.get(e[0], 0)), int(sm[e[1]]))
+		for part: String in which:
+			if String(parts.get(part, "")) != "0" and int(which[part]) > 0:  # a part tagged fast_motion=0 never smears
+				out[part] = maxi(int(out.get(part, 0)), int(which[part]))
 	elif ph != "":
 		out = {}
 	if int(sub.get("smear", 0)) <= 0:

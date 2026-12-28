@@ -208,6 +208,9 @@
   "heavy": [
    "attacking"],
   "agile": [
+   "attacking"],
+  "jump_attack": [
+   "heavy",
    "attacking"]},
  "uv": {
   "_note": "UV figures (UvDoll, docs/sprite-components.md section 10): each animation is frames of a drawn base (bases: one drawing each, every outfit, dye and body wears it), each frame moved by sub-frame offsets: dx, dy the figure; head [dx, dy] the head layers on the neck (a bob); look one of UvFigure.LOOK (the 8-way 1 px tilt); grip more 22.5 degree turns of the held weapon (counterclockwise on screen: 13 points a rest-nne blade forward); weapon over. Names are the tables unit_states and actions name (idle, walk, attack, hurt, cast...). A sub-frame's f may name a frame of its base (\"lunge\"); eyes (open, half, closed) swaps the eye layer; gleam marks the weapon's tip (the flourish). w69: styles, attacks, flourish, downed, twitchy below.",
@@ -361,6 +364,9 @@
    {
     "when": ["role:berserker", "!offensive"],
     "action": "roar"},
+   {
+    "when": ["jump", "offensive"],
+    "action": "jump_attack"},
    {
     "when": ["jump"],
     "action": "alert"},

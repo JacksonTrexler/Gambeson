@@ -375,6 +375,8 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 	var lights: Array = FolkLight.cut_hook(fig, placed) if fig.get("part_tags") or fig.get("material_tags") else []  # lighting tags: glowing layers, auras, lights (folk_light.gd)
 	if int(pose.get("roll", 0)) != 0 and FolkFacing.enabled:  # the head tipped (a reel: FolkCombat.reeled), every layer on it turned as one (the old head, parity: not)
 		rolled(placed, int(pose["roll"]))
+	if int(pose.get("veil", 0)) > 0 and FolkFacing.enabled:  # the face bowed under its hair (a jump attack's kneel: docs/folk/combat.md)
+		veiled(placed, int(pose["veil"]))
 	for i in placed.size():
 		placed[i]["z"] = i
 	return {"layers": placed, "joints": joints, "pose": pose, "lights": lights}
@@ -449,6 +451,72 @@ static func rolled(placed: Array, deg: int) -> void:
 			for q: Vector2i in drop:
 				out.erase(q)
 		(m[0] as Dictionary)["px"] = out
+
+
+# The fringe let fall over a bowed face (pose "veil": n rows): every column of the face whose hair ends on the face grows its hair down
+# over it, n rows (every other column a row shorter, so it hangs in strands), at least past an eye in that column, only over the face's own
+# pixels: the strand's colour, its tip the hair's darkest tone, a layer of its own over the eyes (under a helmet, which keeps its brim).
+# Nothing for a head with no hair on its face (a hood, a bald head: the bow alone shows).
+static func veiled(placed: Array, n: int) -> void:
+	var face := {}
+	var hair := {}
+	var eyes := {}
+	var dark := Color(1, 1, 1, 1)
+	var after := -1
+	for i in placed.size():
+		var L: Dictionary = placed[i]
+		if String(L["node"]) != "head":
+			continue
+		var nm := String(L["name"])
+		if nm.begins_with("hair"):
+			if not nm.begins_with("hair_back"):  # the hair over the face (the back hair is behind it)
+				hair.merge(L["px"], true)
+			for k: Vector2i in L["px"]:
+				var c: Color = L["px"][k]
+				if c.a8 > 0 and FolkMaterials.luma(c) < FolkMaterials.luma(dark):
+					dark = c
+			after = i
+		elif nm == "face" or nm == "face_shade" or nm.begins_with("eyes"):
+			face.merge(L["px"], true)
+			if nm.begins_with("eyes"):
+				eyes.merge(L["px"], true)
+				after = maxi(after, i)
+	for k: Vector2i in hair:  # the face as it shows: what the hair covers isn't the face's top
+		face.erase(k)
+	if face.is_empty() or hair.is_empty() or after < 0:
+		return
+	var cols := {}
+	for k: Vector2i in face:
+		cols[k.x] = true
+	var xs: Array = cols.keys()
+	xs.sort()
+	var out := {}
+	for x: int in xs:
+		var top := 1 << 20  # the face's top in this column
+		var eye_lo := -(1 << 20)
+		for k: Vector2i in face:
+			if k.x == x:
+				top = mini(top, k.y)
+				if eyes.has(k):
+					eye_lo = maxi(eye_lo, k.y)
+		var y := top - 1  # the hair resting on the face's top in this column
+		if not hair.has(Vector2i(x, y)):
+			continue
+		var len := n - (1 if posmod(x, 2) == 1 else 0)
+		if eye_lo > -(1 << 20):
+			len = maxi(len, eye_lo - y)
+		var src: Color = hair[Vector2i(x, y)]
+		for d in range(1, len + 1):
+			var q := Vector2i(x, y + d)
+			if not face.has(q):
+				break
+			out[q] = dark if d == len else src
+	if out.is_empty():
+		return
+	var V: Dictionary = (placed[after] as Dictionary).duplicate()
+	V["name"] = "hair_veil"
+	V["px"] = out
+	placed.insert(after + 1, V)
 
 
 const ROLL_RIGID := ["eyes", "face_shade", "brows", "nose", "mouth", "bags", "dirt", "blood", "earring"]  # moved whole on a roll, not sheared

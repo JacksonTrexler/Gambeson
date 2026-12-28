@@ -11,7 +11,7 @@ All composition and tags on the live tree (docs/folk/runtime.md), no per-weapon 
   unit is drowsy and paranoid, they'd hold their weapons somewhere in between"
 - "float animation style, legs hanging in air knees slightly bent ^ starmen use this."
 
-Code: `addons/paperdoll/folk_combat.gd` (`FolkCombat`). Data: `Assets/rigs/folk.d/74-combat.json` (`combat`, `items.more_tags`,
+Code: `addons/paperdoll/folk_combat.gd` (`FolkCombat`). Data: `Assets/rigs/folk.d/74-combat.json` and `84-jump.json` (`combat`, `items.more_tags`,
 `items.shine_rules`, the modifiers `alert`, `paranoid`, `relaxed`, `drowsy`, `float`). Tests: `Tests/folk_combat_test.gd`. Samples:
 `FOLK_CAPTURE=/tmp/ccap godot --headless --path . -s Tests/run.gd -- folk_combat`, then `python3 Util/folk_combat_samples.py /tmp/ccap`
 (`combat-*.png` strips and `combat-*.gif` at 8x, 24 fps, in screenshots/tavern). Attack phases and reels: below.
@@ -74,6 +74,57 @@ re-timed by its keys' stages, as sub-frame keys the timing track and the tree bo
   smoothness check). Samples: `godot --headless --path . -s Util/folk_attack_capture.gd -- out=/tmp/atk figs=... seq=attacking,attacking.combo,idle`
   then `python3 Util/folk_attack_gif.py /tmp/atk out.gif 8` (each drawing held its real time; a bar under each figure: blue in, red
   strike, green out, yellow settle): `r13-attacks.gif`.
+
+## Jump attack
+
+Jackson, 2026-12-28: "animation for 1.5h jump attack: unit tenses, crouches, smeared jump > unit in the air 1-2 hands above head with
+weapon raised above, mouth open > then smeared landing attack with unit ending in near knelt position, weapon ending in front held low,
+face tilted down such that hair covers it/face > recover / for 1h version use 1 hand with other adjusting for leverage / still holding
+offhand".
+
+- Code: `FolkCombat.with_jump` (from `UvFolk.played`, so every style and weapon set has `jump_attack`), `FolkCombat.jump_two`. Data:
+  `Assets/rigs/folk.d/84-jump.json` (`combat.jump`: `two` and `one`, 13 keys each, whole poses; the jump's stages in
+  `combat.phase.stages`; `phase.launch_smear`).
+- **Which one**: the two-handed keys when the weapon set in use is held in two hands (`grips.sets`: a bastard sword taken in both hands,
+  a claymore, maul, halberd), else the one-handed keys (`combat.jump.one_sets`: a bow jumps one-handed). A bastard sword with an off-hand
+  item is one-handed, as it is everywhere (docs/folk/weapons.md).
+- **Keys** (phased like every attack, "Attack phases" above, led in from and settled back into the idle's first key):
+
+  | stage | phase | what |
+  |---|---|---|
+  | tense, tense_hold | in | weight forward, knees giving, the head sunk between drawn-up shoulders, a squint; held still a beat |
+  | coil | in | the deep crouch, the weapon pulled back low behind |
+  | launch | **launch** | legs straight, 3 px up, the weapon swung up: smeared (the weapon at 2, pelvis and knees at 1), keys only |
+  | rise, peak | in (eased out, then in) | 6 then 7 px up (`air`), legs tucked, mouth open (`mouth: scream`, eyes wide), the head back (`roll` 8); two hands: both on the grip at the crown, the blade raised up and back; one hand: the sword arm overhead, the other arm thrown out behind for balance |
+  | swing, strike | strike | the down-cut through the landing, smeared (as every strike); the blow lands on the strike drawing (`FolkRate.hit_key`) |
+  | land, kneel, kneel_hold | out | near knelt (the front thigh level, the back shin along the ground), the weapon in front, point down and low; the head bowed (`roll` -15, `gaze` 12, eyes half) and the fringe let fall over the face (`veil` 2, then 3); the hair and curls bounce down and back, a robe's hem swings (`hair`, `sway`, `hem`); one hand: the other hand braced forward at the knee |
+  | rise_up, recover | out | up through a crouch to the guard, then the settle |
+
+- **One hand, the other arm**: its keys pose the near arm themselves (`own_hand`, and `palm_off` so a palm-up orb is gripped while it
+  swings: `FolkHold.palm`), so a shield, lantern, orb or tome stays in that hand the whole way, out for balance in the air and braced low
+  at the landing, never dropped.
+- **The launch phase** (`FolkRate.QUICK`): like the strike, the density cap never draws it out and its keys have no in-betweens; unlike the
+  strike, the blow doesn't land on it. `FolkCombat.fast` smears the parts in `phase.launch_smear` on its drawings.
+- **The veil** (`FolkTreePose.veiled`, pose `veil`: n rows, after the roll): every face column whose hair rests on the face grows it down
+  over the face, n rows (every other column a row shorter, so it hangs in strands; at least past an eye), its tip the hair's darkest tone,
+  only on the face's own pixels, a layer `hair_veil` over the eyes. A hood, a helmet or a bald head gets none (the bow alone shows).
+- **Battle**: an offensive skill tagged `jump` plays it (Assets/parts/anims.json `actions`; a figure without it plays its heavy attack:
+  `fallbacks`). The Tavern's preview has a **Leap** button.
+- Timing at the default tempo (0.75) and draw rate: 27 to 29 drawings in 2.17 s (tense and crouch about 0.6 s, the launch 63 ms, the air
+  0.3 s, the strike 2 x 70 ms, the kneel held about 0.35 s, the recovery and settle 0.6 s).
+- Tests: `Tests/folk_jump_test.gd` (built from the grip, stages and phases, the hit on the strike; the air's top 4 to 8 px off the ground,
+  mouth open, two hands together over the head or the other arm out; the off-hand item drawn in every drawing; smears only on the launch
+  and the strike; the near kneel, the weapon low in front, no eye pixel showing; the veil on the face only; back to idle pixel for pixel;
+  the smoothness check). Samples: `godot --headless --path . -s Util/folk_jump_capture.gd -- out=/tmp/jmp figs=... seq=jump_attack
+  [set=0:weapon=...]` (a tall canvas, so the leap and the raised blade aren't cut off), then `python3 Util/folk_jump_gif.py /tmp/jmp
+  out.gif 8 "labels|..." keys.png`: `r14-jump.gif`, `r14-jump-keys.png`.
+
+## Look samples
+
+Jackson, 2026-12-28: "samples for unit looking left, center, right, up, down". `godot --headless --path . -s Util/folk_look_capture.gd --
+/tmp/look`, then `python3 Util/folk_look_samples.py /tmp/look`: the villager, the elf with pointy ears, the helmeted knight, the curly
+fighter and the orc (hands empty) looking left (facing -3), center (0), right (3), up (gaze 4, roll 8, tilt 4) and down (gaze 12, roll -8,
+tilt 12), labelled (`r14-look.png`), and turning through them (`r14-look.gif`). See docs/folk/facing.md for the facing model.
 
 ## Reels: the head tips
 
@@ -156,6 +207,8 @@ and it leans 3 degrees in, so a walk drifts. Not while it falls, lies or dodges 
 - `FolkTreePose.cut`: `FolkCombat.shine` after the gleam; `FolkTree.pose`: `FolkCombat.fast` (and the smear hidden when nothing smears);
   `FolkRuntime._part_px` skips `shine@` layers; `FolkItems.entry`: `FolkCombat.tagged_entry`.
 - `Unit.animate`: `FolkCombat.combo`; `DollLook.dressed`: `FolkCombat.dressed`.
+- `UvFolk.played`: `FolkCombat.with_jump(..., wset)`; `FolkTreePose.cut`: `veiled` after `rolled`; `FolkHold.palm`: a pose's `palm_off`
+  leaves the near hand; `FolkRate.timed`: `QUICK` (strike, launch).
 - `FolkBuild.postured` / `Util/folk_body.py postured`: `kneed`; `Assets/rigs/tables/folk.json` build key `knee`; `FolkBuildUi.KEYS`.
 
 ## Not yet
@@ -165,3 +218,7 @@ and it leans 3 degrees in, so a walk drifts. Not while it falls, lies or dodges 
 - The off hand doesn't flourish its own item (it shines with the main hand's flourish).
 - The baked fallback (`UvFolk.frames`) gets the holds, the float and the follow-ups (through `pose_of`), but no glint (it draws `gleam`
   only).
+- The jump attack is one set of keys for every style and body (no heavy-style variant); the two-handed hands reach the crown, not above
+  it (32 px arms are shorter than the head is tall). Bioforge's pose editor doesn't list it (it edits a style's own animations); the
+  Tavern previews it. No skill in the catalogue is both `jump` and offensive yet, so battle only plays it once one is.
+- The veil needs hair resting on the face; a facing past 3/4 shows less face, so less of it.

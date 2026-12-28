@@ -14,7 +14,7 @@ const BASES := {"folk": "res://Assets/uv/folk/figures/t0-tavern-ai.json", "human
 		"canine": "res://Assets/uv/figures/w1-wolf-ai.json"}
 const PRESETS := "res://Assets/uv/folk/presets/"  # whole looks to start from (folk figure specs), drawn after the unit art
 const ANIMS := [["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["attacking", "Attack"], ["cast", "Cast"], ["flourish", "Flourish"],
-		["dodge", "Dodge"], ["hurt", "Hurt"], ["ready", "Ready"]]
+		["dodge", "Dodge"], ["hurt", "Hurt"], ["ready", "Ready"], ["jump_attack", "Leap"]]
 const ZOOMS := [2, 4]  # the preview's magnification, from the least to the most (fitted to the screen: _fit)
 const SIDE := 64  # the slot list's width
 const RIGHT_MIN := 190  # the grid and colours need at least this much beside the figure

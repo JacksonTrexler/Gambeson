@@ -1048,7 +1048,7 @@ static func played(style: String, wset: String) -> Dictionary:
 		_played_rig = Rg
 	var key := style + "|" + wset
 	if not _played.has(key):
-		_played[key] = FolkCombat.with_combos(FolkIdiom.with_routines(armed(anims(style), wset), style))  # each attack's follow-up (docs/folk/combat.md)
+		_played[key] = FolkCombat.with_jump(FolkCombat.with_combos(FolkIdiom.with_routines(armed(anims(style), wset), style)), wset)  # each attack's follow-up, the jump attack (docs/folk/combat.md)
 	return _played[key]
 
 
