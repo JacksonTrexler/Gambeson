@@ -3116,11 +3116,11 @@ func suspect(o: Unit, t: Variant, n := 1, told_of := false) -> void:
 	var hid := _hidden_from(o, who) if pleased else 0
 	var first := o.suspects(t) == 0
 	var k := o.suspects(t) + n
-	Unit.changed()  # (a read reads it: a turn's stretch finds afresh)
 	if k > 0:
 		o.suspicion[t] = k
 	else:
 		o.suspicion.erase(t)
+	_doubt_changed(o, who)  # (a read reads it: a turn's stretch finds afresh what it reaches)
 	if pleased:
 		_dialysis(o, who, was, hid)
 	var sleuth := roundi(o.stat(&"detective")) if n > 0 and not told_of else 0
@@ -3133,6 +3133,19 @@ func suspect(o: Unit, t: Variant, n := 1, told_of := false) -> void:
 			unmasked.emit(o, t, before)
 	if n > 0 and not told_of and o.faction and not (t is Unit and Faction.friends(o.faction, t.faction)):
 		spread(o, t)
+
+
+# o's suspicion of `who` (or of its tile) moved: in a stretch a change ends (Unit.changed()), what was found of the two goes (their held
+# values: Perception.trick_rank() is held on who per viewer) and the planners' located/tile reads (_located(), _tile_read()) go; the rest
+# stands, so the word spreading through a side (spread(): a read before and after each ally told) is found in one stretch, not one an ally.
+func _doubt_changed(o: Unit, who: Unit) -> void:
+	if Unit.reading <= 0 or Unit.reading > Unit._turn_level:
+		return
+	o.forget()
+	if who:
+		who.forget()
+	_seen_epoch = -1
+	_tiles_epoch = -1
 
 
 # o has grown suspicious of t, an enemy or a tile: it tells each ally within WORD + its cha mod tiles (at least 1)

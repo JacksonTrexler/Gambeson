@@ -5878,6 +5878,16 @@ func _verify_fx() -> void:
 	reading = was
 
 
+# What was worked out about it this stretch (held()) goes, its effects stand: a change that touches only what is held on it and on
+# the planners' reads of it (suspicion: Battle._doubt_changed()), where Unit.changed() would have every unit's found again. In a
+# stretch a change ends (a turn's, an action's) only, as changed().
+func forget() -> void:
+	if reading > 0 and reading <= _turn_level and _fx_epoch == _epoch:
+		_carry_fx()
+		if verify_fx:
+			_fx_stamp = _stamp()
+
+
 # (Tests, verify) What a unit's held values are worked out from, as it stands; in a stretch that a change ends (a turn's, an action's:
 # changed()), a cache found again with the stamp moved is a change that didn't call changed(): counted in fx_stale.
 func _stamp() -> Array:
