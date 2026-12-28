@@ -1,0 +1,8 @@
+{
+	"kind": "scenario",
+	"say": [
+		"name Recipe Hold Example",
+		"map duel",
+		"goal Hold the shrine"
+	]
+}

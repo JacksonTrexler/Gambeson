@@ -251,12 +251,47 @@ func test_a_recipe_rebuilds_the_unit_headless() -> void:
 func test_every_example_recipe_adds_its_thing() -> void:
 	var res := ProjectSettings.globalize_path("res://")
 	var to := ProjectSettings.globalize_path(SCRATCH)
-	var kinds := ["skill", "effect", "item", "terrain", "unit", "setpiece", "journey"]
+	var kinds := ["skill", "effect", "item", "terrain", "unit", "setpiece", "journey", "scenario", "map"]
 	for kind: String in kinds:
 		var out := []
 		var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", res, "-s", "res://Util/recipe.gd", "--", kind, "--recipe", res + "docs/recipes/%s-example.json" % kind, "--to", to], out, true)
 		var said := "".join(out)
 		ok(code == 0 and said.contains("added "), "%s-example.json adds a %s (exit %d: %s)" % [kind, kind, code, said.left(200)])
+	_clean()
+
+
+# The words recipes (a `say` list): one row a kind that has an Ops verb layer. Replaying the recipe is typing its lines (same document, same recipe
+# text), and a line that names nothing refuses the whole batch: `god build` exits 1 and adds nothing. (Icon has no Ops layer yet: no row.)
+func test_words_recipes_replay_as_typed_and_refuse_whole() -> void:
+	var res := ProjectSettings.globalize_path("res://")
+	var to := ProjectSettings.globalize_path(SCRATCH)
+	var rows := [
+		{kind = "scenario", cls = ScenarioTab, lines = ["name Words Row", "map duel", "goal Hold the shrine"], bad = "map nowhere_at_all", dir = "Scenarios"},
+		{kind = "map", cls = ScenarioBuilder, lines = ["name Words Row", "paint stone 3,4-8,4"], bad = "paint nothing_such 3,4", dir = "Arenas"},
+	]
+	for row: Dictionary in rows:
+		var kind: String = row.kind
+		var rb: Builder = row.cls.new()
+		var typed: Builder = row.cls.new()
+		var th := ForgeLog.new()
+		var made := typed.blank()
+		var tops := typed.ops_for(made, th)
+		var all_said := true
+		for l: String in row.lines:
+			all_said = tops.say(l).ok and all_said
+		ok(all_said and rb.rebuild(JSON.stringify({kind = kind, say = row.lines})) and rb.refused.is_empty(), "%s: the lines are all taken" % kind)
+		ok(ForgeLog.same_state(rb.item, made) and rb.history.recipe_text(kind) == th.recipe_text(kind), "%s: replaying the recipe is typing its lines" % kind)
+		var bad: Builder = row.cls.new()
+		ok(bad.rebuild(JSON.stringify({kind = kind, say = row.lines + [row.bad]})) and not bad.refused.is_empty(), "%s: a bad word is refused (%s)" % [kind, bad.refused])
+		var recipe := SCRATCH + "words_%s.recipe.json" % kind
+		Drafts.write_text(recipe, JSON.stringify({kind = kind, say = row.lines + [row.bad]}))
+		var out := []
+		var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", res, "-s", "res://Util/recipe.gd", "--", kind, "--recipe", ProjectSettings.globalize_path(recipe), "--to", to], out, true)
+		ok(code == 1 and not FileAccess.file_exists(SCRATCH + "%s/words_row.tres" % row.dir), "%s: nothing is added when one line is refused (exit %d)" % [kind, code])
+		for b: Builder in [rb, typed, bad]:
+			b.free()
+		if made is Node:
+			made.free()
 	_clean()
 
 

@@ -33,7 +33,7 @@ A recipe is a thing's History kept as words: each event is a short title and its
 "Temple": "Stone", "Large"
 ```
 
-`Util/god build <kind> --recipe <file>` replays one with no screen and adds the thing as Add to game does: skill, effect, item, terrain, unit, setpiece or journey. Add `--agent` and the name carries ` ??` until a person reviews it. Examples are in `docs/recipes/`.
+`Util/god build <kind> --recipe <file>` replays one with no screen and adds the thing as Add to game does: skill, effect, item, terrain, unit, setpiece, journey, scenario or map (a recipe's `say` list is lines of words: `god build map --recipe docs/recipes/map-example.json`; one refused line adds nothing). The icon editor has no verbs yet, so no recipe. Add `--agent` and the name carries ` ??` until a person reviews it. Examples are in `docs/recipes/`.
 
 ## Pad and keyboard
 Tab, the arrow keys and the d-pad move between fields and cards. **Esc** or **B** is Back.

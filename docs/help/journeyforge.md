@@ -21,7 +21,7 @@ Every control says a verb, so a click and a line of words make the same journey 
 ## Scenario
 A way to play as the start screen lists it: its name, the **Map** it plays (an arena, such as one painted in Worldforge's Map tab, or a map scene like the Museum), its **Sides**, an **Icon** and its **Objective**. An objective is a few goal words ("Defeat every foe"); a sentence is marked.
 
-Every control says a verb, so a click and a line of words make the same scenario and the same recipe. The **Words** box, and `god build scenario --say "..."`, take them (`god scenario words` lists them):
+Every control says a verb, so a click and a line of words make the same scenario and the same recipe. The **Words** box, and `god build scenario --say "..."`, take them (`god scenario words` lists them; `god build scenario --recipe docs/recipes/scenario-example.json` replays a saved list):
 - `map duel` picks an arena (a copy: the preset is left alone) or a map scene (`museum`); a new map clears the marks.
 - `side olent 3 7` adds or changes a side: faction, how many, what level; `side lancin 5 4 you` makes it yours. `unside olent` takes it away. Only an arena has sides.
 - `goal Hold the shrine` sets the goal words. `name Hold Fast` sets the name.
