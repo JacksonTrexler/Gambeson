@@ -97,3 +97,28 @@ func test_turn_stretch_finds_afresh_after_a_change() -> void:
 		ok(held == fresh and fresh != before, "%s inside a turn's stretch: read afresh (%s), not kept (%s)" % [what, held, before])
 	ok(Unit.reading == 0, "the turn's stretch closed")
 	u.learned.erase(slot_)
+
+
+# A cast is one stretch of its own (Journal.HELD, Unit.hold_action()): each change in it (AP paid, a blow, a status, suspicion) ends what was
+# found before it (Unit.changed()), so every read and held value inside reads what a fresh find gives (verify: Unit._stamp(), Battle._verify_read()),
+# and what it really does still wakes passives as outside one (Unit.planning() false at its level, true in a stretch inside it).
+func test_cast_stretch_reads_afresh_after_each_change() -> void:
+	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
+	soak(v(3))
+	v(1).learned.append(slot(hex)); v(1).sync_bar()
+	v(1).afflict(effect("trickery", 6), 9)  # (it lies: v(3)'s read of it moves with suspicion)
+	Unit.verify_fx = true
+	var stale := Unit.fx_stale
+	var levels: Array = []
+	b.used.connect(func(_c, _s, _t, _d): levels.append([Unit.reading, Unit.planning()]), CONNECT_ONE_SHOT)
+	for i in 3:
+		v(1).ap = v(1)._pools(false)  # (AP for each Strike)
+		b.cast(v(1), strike, v(3))
+	b.cast(v(1), hex, v(3))
+	ok(Unit.fx_stale == stale, "no read or held value in a cast was stale (%d)" % (Unit.fx_stale - stale))
+	ok(levels.size() == 1 and levels[0][0] > 0 and not levels[0][1], "inside a cast: a stretch (%s), and what happens is no plan" % [levels])
+	ok(Unit.reading == 0, "the cast's stretch closed")
+	Unit.begin_read()
+	ok(Unit.planning(), "a plain stretch is planning")
+	Unit.end_read()
+	Unit.verify_fx = false
