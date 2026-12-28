@@ -60,7 +60,7 @@
   "drag": {"keep": 0.25}
  },
  "ability": {
-  "_note": "How much of its own will an arm has: control 0..1 per arm segment (upper: the shoulder's tags; fore: the elbow's, which inherit the shoulder's as part tags do), the product of its part tags' entries (tags) and the unit's states (states: modifiers on the figure, put there by DollLook.dressed from the unit's health share, drained (health and energy both low) and effects: unit). At 1 an arm plays its purposeful keys; at 0 it hangs (limp): straight down (hang) under gravity, swinging after the body (inertia x the motion's push, lean_lag x the trunk's last turn, passive x its own swing one key late in the loops), a forearm trailing its upper arm (trail); between, the two blended the short way round. snap: a control this near 1 or 0 is taken as it. A limp hand drops a palm-up hold (palm_below).",
+  "_note": "How much of its own will an arm has: control 0..1 per arm segment (upper: the shoulder's tags; fore: the elbow's, which inherit the shoulder's as part tags do), the product of its part tags' entries (tags) and the unit's states (states: modifiers on the figure, put there by DollLook.dressed from the unit's health share, drained (health and energy both low) and effects: unit). At 1 an arm plays its purposeful keys; at 0 it hangs (limp): straight down (hang) under gravity, swinging after the body (inertia x the motion's push, lean_lag x the trunk's last turn, passive x its own swing one key late in the loops), a forearm trailing its upper arm (trail); between, the two blended the short way round. snap: a control this near 1 or 0 is taken as it. A limp hand drops a palm-up hold (palm_below); the energy a weak arm holds is drawn a size smaller under each shrink threshold (at least 1).",
   "tags": {"injured": 0.4, "numb": 0.3, "broken": 0.1, "paralyzed": 0.0, "limp": 0.0},
   "states": {
    "weak": 0.55, "very_weak": 0.2, "exhausted": 0.5, "drained": 0.4, "drained_dry": 0.12,
@@ -89,6 +89,7 @@
   "passive": 0.4,
   "passive_anims": ["idle", "waiting", "walk", "walk_in", "walk_out", "run", "run_in", "run_out"],
   "trail": 0.5,
-  "palm_below": 0.5
+  "palm_below": 0.5,
+  "shrink": [0.5, 0.2]
  }
 }

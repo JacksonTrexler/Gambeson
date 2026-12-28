@@ -333,6 +333,39 @@ static func limp(fig: Dictionary, pose: Dictionary, A: Dictionary, n: String, k:
 			var hs := "l" if arm == "al" else "r"
 			out.erase("palm_" + hs)
 			out.erase("palm_lift_" + hs)
+		out = _weaker(fig, out, arm, minf(float(c[0]), float(c[1])), B)
+	return out
+
+
+# The energy a weak arm holds (at its hand, or at the tip of the item it holds) drawn smaller: a size less for each `shrink` threshold its
+# control is under, never under 1 (a drained caster's spell is a spark, not a sun before its face).
+static func _weaker(fig: Dictionary, pose: Dictionary, arm: String, c: float, B: Dictionary) -> Dictionary:
+	var e: Variant = pose.get("energy")
+	if e == null:
+		return pose
+	var cut := 0
+	for th: Variant in B.get("shrink", []):
+		if c < float(th):
+			cut += 1
+	if cut == 0:
+		return pose
+	var hand := "hand_l" if arm == "al" else "hand_r"
+	var mine := [hand]
+	if FolkItems.main_hand(fig) == hand:
+		mine.append_array(["tip", "between_tip"])
+	var list: Array = []
+	var changed := false
+	for x: Variant in _energies(e):
+		var d: Dictionary = x
+		if mine.has(String(d.get("at", ""))):
+			d = d.duplicate()
+			d["size"] = maxi(1, int(d.get("size", 1)) - cut)
+			changed = true
+		list.append(d)
+	if not changed:
+		return pose
+	var out := pose.duplicate()
+	out["energy"] = list if e is Array else list[0]
 	return out
 
 
