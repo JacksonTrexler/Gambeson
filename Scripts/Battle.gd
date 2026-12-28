@@ -2494,7 +2494,7 @@ static func edge_of(skill: Skill, c: Behaviour.Cast) -> int:
 # x off the price before the roll (what the forecast shows and _cast() pays), y back on a hit.
 func rebate(caster: Unit, skill: Skill, target: Unit, foe: bool) -> Vector2:
 	var r := Vector2.ZERO
-	if not skill.behaviours.is_empty() and target:
+	if target and skill.behaviours.any(func(x: Behaviour): return x and x.overrides(&"rebate")):  # (the cast is a read of the target: only for a behaviour that asks it)
 		var c := cast_of(caster, skill, target, caster.rank(skill), foe)
 		for bh in skill.behaviours:
 			r += bh.rebate(c)
@@ -2631,7 +2631,7 @@ func unshape(u: Unit, _by: Unit = null) -> bool:
 # (Behaviour.react()) is asked, in a fixed order (reactors()), each passive at most once, and only while
 # its holder reacts() (not Jammed, not stopped). c is the cast under way (its target is what a reaction
 # swaps); null when there's none. Returns the moment as the reactions left it.
-func react(trigger: StringName, subject: Unit, by: Unit = null, c: Behaviour.Cast = null) -> Behaviour.Reaction:
+func react(trigger: StringName, subject: Unit, by: Unit = null, c: Behaviour.Cast = null, make := Callable()) -> Behaviour.Reaction:
 	var r := Behaviour.Reaction.new()
 	r.battle = self
 	r.trigger = trigger
@@ -2642,10 +2642,13 @@ func react(trigger: StringName, subject: Unit, by: Unit = null, c: Behaviour.Cas
 	_reacting += 1
 	for o in reactors(subject, by):
 		for x in reactions_of(o, REACTION):  # (what reacts carries the reaction tag: skill.py check)
+			if make.is_valid() and r.cast == null:  # `make`: the moment's cast, built only once a reaction is asked about it (a read of its target: w15-aiturn)
+				r.cast = make.call()
+				r.locked = r.cast.locked
 			react_with(r, o, x)
 	_reacting -= 1
-	if c:
-		c.locked = r.locked
+	if r.cast:
+		r.cast.locked = r.locked
 	return r
 
 
@@ -2738,7 +2741,7 @@ func _cast_moment(caster: Unit, skill: Skill, target: Unit) -> bool:
 	if _reacting > 0:
 		return true
 	var broke: int = _broken.get(caster, 0)
-	react(&"cast", caster, caster, cast_of(caster, skill, target, caster.rank(skill), skill.hostile))
+	react(&"cast", caster, caster, null, cast_of.bind(caster, skill, target, caster.rank(skill), skill.hostile))
 	return caster.is_alive() and _broken.get(caster, 0) == broke
 
 

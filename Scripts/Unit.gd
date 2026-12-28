@@ -3804,6 +3804,9 @@ func heal(h: int, heard := true, rounded := 0, tags: Array[StringName] = []) -> 
 # cha mod x rank; Stamina: (con mod + 2) x rank). A
 # passive switched off or disabled keeps its reserve, but nothing is spent from it (spends()).
 func pools() -> Dictionary[Reserve, int]:
+	var kept: Variant = held(&"pools")  # a stretch asks it for every skill it prices (funding(), runs_on()): found once
+	if kept != null:
+		return kept.duplicate()
 	var out: Dictionary[Reserve, int] = reserves.duplicate()
 	for c in role.choices if role else []:
 		if not c.all().any(func(t: SkillTab): return t and not t.reserves.is_empty()):
@@ -3819,6 +3822,7 @@ func pools() -> Dictionary[Reserve, int]:
 	for r in out:
 		var more := int(stat(&"pool_max", [pool_id(r)] as Array[StringName])) if lends(&"pool_max") else 0
 		out[r] = maxi(out[r] + more - int(burnt.get(r, 0)), 0)  # Starpower's rank; Recovery Endurance's loss
+	hold(&"pools", out.duplicate())
 	return out
 
 
@@ -4800,12 +4804,16 @@ func can_afford_after(s: Skill, steps: float, cut := 0.0, margin := 1.0) -> bool
 # Pays a skill's AP and cost from its funding: one use of it (Exhaustion.used()). False (and nothing
 # spent) if it can't.
 func pay_for(s: Skill, cut := 0.0) -> bool:
+	begin_read()  # the price worked out (its pools found once), before anything is paid
 	var fund: Variant = funding(s, cut)
-	if fund == null or not pay(ap_cost(s, fund, cut), s.pays_with if s.pays_with else &"skill"):
+	var ap_due := ap_cost(s, fund, cut) if fund != null else 0.0
+	var due := cost_from(s, fund, cut) if fund != null else 0
+	end_read()
+	if fund == null or not pay(ap_due, s.pays_with if s.pays_with else &"skill"):
 		return false
-	paid_ap = ap_cost(s, fund, cut)
+	paid_ap = ap_due
 	paid_cut = cut
-	var cost := cost_from(s, fund, cut) - _spend_overcharge(fund, cost_from(s, fund, cut))
+	var cost := due - _spend_overcharge(fund, due)
 	if fund is Reserve:
 		set_store(fund, store(fund) - cost)
 	else:
@@ -6672,6 +6680,12 @@ func restored() -> void:
 
 
 func _show_bars() -> void:
+	begin_read()  # (it changes nothing: its reserves and stats found once)
+	_show_bars_now()
+	end_read()
+
+
+func _show_bars_now() -> void:
 	var r := shown
 	var held := held_reserves()
 	var main: Reserve = held[0] if held.size() > 0 else null
