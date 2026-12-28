@@ -10,6 +10,7 @@
   python3 Util/icon.py unit Blinthe --color "#b07acc" [--text B]  # Units/Blinthe.png: a 20x25 figure
   python3 Util/icon.py item dagger                # Icons/Items/dagger.png: 32x32 drawn off Items/dagger.tres (slot, weapon's damage tag, trim)
   python3 Util/icon.py items                       # every item still missing one
+  python3 Util/icon.py scenario [id]               # Icons/Scenarios/<id>.png (a coloured square, its initials), wired onto Scenarios/<id>.tres icon
   python3 Util/icon.py check                       # fails an item without an icon (skill.py check runs it too)
   python3 Util/icon.py glyph study --shape magnifier  # Icons/UI/study.png: a small drawn mark the HUD shows by the cursor
   python3 Util/icon.py effect suspicion --shape eye [--text Su]  # Icons/Effects/suspicion.png: a status's icon on a unit card
@@ -570,6 +571,47 @@ def unit(name, rgb, text=None, dry=False):
     save("Units/%s.png" % name, w, h, px, dry)
 
 
+# --- scenarios: Icons/Scenarios/<id>.png, a coloured square with the name's initials, wired onto Scenarios/<id>.tres `icon`
+
+SCENARIO_ICONS = "Icons/Scenarios"
+
+
+def scenario_ids():
+    return sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, "Scenarios")) if f.endswith(".tres"))
+
+
+def scenario_icon(sid, dry=False):
+    p = os.path.join(ROOT, "Scenarios/%s.tres" % sid)
+    os.path.exists(p) or die("no Scenarios/%s.tres" % sid)
+    text = open(p, encoding="utf-8").read()
+    n = re.search(r'^name = "(.*)"$', text, re.M)
+    words = (n.group(1) if n else sid).replace("??", "").split()
+    mark = words[0][:1] + words[1][:1] if len(words) > 1 else words[0][:2]
+    h = sum(ord(c) * (i + 3) for i, c in enumerate(sid))
+    rgb = tuple(60 + (h >> s_) % 120 for s_ in (0, 3, 6)) + (255,)
+    dark = tuple(int(c * 0.6) for c in rgb[:3]) + (255,)
+    px = blank(32, 32, rgb)
+    for i in range(32):
+        px[0][i] = px[31][i] = px[i][0] = px[i][31] = dark
+    letters(px, mark, 2, (255, 255, 255, 255), (0, 0, 0, 150))
+    save("%s/%s.png" % (SCENARIO_ICONS, sid), 32, 32, px, dry)
+    if dry or "icon = ExtResource" in text:
+        return
+    text = re.sub(r"(\[ext_resource [^\n]*\n)(?!\[ext_resource)", r'\1[ext_resource type="Texture2D" path="res://%s/%s.png" id="icon_%s"]\n' % (SCENARIO_ICONS, sid, sid), text, count=1)
+    text = re.sub(r'^(name = .*)$', r'\1\nicon = ExtResource("icon_%s")' % sid, text, count=1, flags=re.M)
+    open(p, "w", encoding="utf-8").write(text)
+
+
+def check_scenarios():
+    problems = []
+    for sid in scenario_ids():
+        t = open(os.path.join(ROOT, "Scenarios/%s.tres" % sid), encoding="utf-8").read()
+        m = re.search(r'path="res://(%s/[^"]+\.png)"' % SCENARIO_ICONS, t)
+        if "icon = ExtResource" not in t or not m or not os.path.exists(os.path.join(ROOT, m.group(1))):
+            problems.append("Scenarios/%s.tres: no icon (python3 Util/icon.py scenario %s)" % (sid, sid))
+    return problems
+
+
 # --- stat icons (w66): Icons/Stats/<glyph>-<size>-ai.png, mod-<name>-<size>-ai.png, listed in stat-icons.json
 
 STAT_JSON = "Icons/Stats/stat-icons.json"
@@ -688,7 +730,9 @@ def main():
     i = sub.add_parser("item", help="Icons/Items/<id>.png")
     i.add_argument("id")
     sub.add_parser("items", help="every item missing an icon")
-    sub.add_parser("check", help="fail an item without an icon")
+    sc = sub.add_parser("scenario", help="Icons/Scenarios/<id>.png, wired onto Scenarios/<id>.tres (no id: every one)")
+    sc.add_argument("id", nargs="?")
+    sub.add_parser("check", help="fail an item or scenario without an icon")
     sub.add_parser("font", help="write Scripts/Builders/PixelFont.gd from FONT")
     e = sub.add_parser("effect", help="Icons/Effects/<id>.png")
     e.add_argument("id")
@@ -721,6 +765,9 @@ def main():
         glyph(a.id, a.shape, a.dry_run)
     elif a.cmd == "item":
         item_icon(a.id, a.dry_run)
+    elif a.cmd == "scenario":
+        for sid in [a.id] if a.id else scenario_ids():
+            scenario_icon(sid, a.dry_run)
     elif a.cmd == "items":
         for iid in missing_item_icons():
             item_icon(iid, a.dry_run)
@@ -745,7 +792,7 @@ def main():
             open(os.path.join(ROOT, PIXEL_FONT), "w", encoding="utf-8").write(font_gd())
             print("wrote", PIXEL_FONT)
     elif a.cmd == "check":
-        problems = check_items() + check_stats() + check_font()
+        problems = check_items() + check_scenarios() + check_stats() + check_font()
         print("\n".join(problems) or "icon.py: ok")
         sys.exit(1 if problems else 0)
     elif a.cmd == "effect":
