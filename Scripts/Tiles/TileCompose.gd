@@ -665,6 +665,7 @@ static func _compose(corners: Array, window: Vector2i, variant: int, heights: in
 # its looks' full tiles blitted through them (GroundLayer composes every frame of an animated signature).
 # corner_keys: each corner look's key() when the caller keeps them (GroundLayer, for a layer's life), else asked here.
 static func compose_frames(corners: Array, window: Vector2i, variant: int, heights: int, frame_list: Array, open: bool, mv := 0, corner_keys := []) -> Array[Image]:
+	composes += 1
 	var keys := []  # the distinct looks' keys in draw order (priority, key): an insertion sort of at most four, no lambdas (it runs per signature)
 	var present := []
 	var ck := [-1, -1, -1, -1]  # each corner's look, as its key for now
@@ -916,6 +917,8 @@ static func mask_variants() -> int:  # how many a display cell picks from (tiles
 
 static var _dress_parts := {}  # part id -> TilePart (Assets/tiles/parts)
 static var _dressed := {}  # look key | tags -> TileLook
+static var composes := 0  # compose_frames() calls (a test reads: work counts hold under load, where wall-clock budgets can't)
+static var dress_builds := 0  # dressed looks built (dress() cache misses; a test reads)
 
 
 # The tag dresser (tileparts 2.3; tiles.d/20-dress.json "dress": tag -> part ids): `look` with the parts its tile's tags call for,
@@ -943,6 +946,7 @@ static func dress(look: TileLook, tags: Array) -> TileLook:
 		return look
 	var key := look.key() + "|" + ",".join(add.map(func(p: TilePart) -> String: return String(p.id)))
 	if not _dressed.has(key):
+		dress_builds += 1
 		var d := look.duplicate() as TileLook
 		var parts: Array[TilePart] = []
 		parts.append_array(look.parts)

@@ -94,19 +94,28 @@ func test_flooded_load_budget() -> void:
 	GroundLayer.disk = false
 	GroundLayer.forget()
 	var g := GroundLayer.over(b.map, b.heights, b.layers)  # warms the composer
-	var held := [g]  # the best of eight, each from an empty atlas, scaled by the load right beside it (timed())
-	var ms := timed(func() -> void: held[0] = GroundLayer.over(b.map, b.heights, b.layers), func() -> void:
+	var held := [g, 0, 0]  # [layer, compose_frames calls, dressed-look builds of the last run]; the best of eight, each from an empty atlas, scaled by the load right beside it (timed())
+	var ms := timed(func() -> void:
+		var c0 := TileCompose.composes
+		var d0 := TileCompose.dress_builds
+		held[0] = GroundLayer.over(b.map, b.heights, b.layers)
+		held[1] = TileCompose.composes - c0
+		held[2] = TileCompose.dress_builds - d0, func() -> void:
 		held[0].free()
 		GroundLayer.forget(), 8)
 	g = held[0]
+	var sigs := GroundLayer.slots()
 	var water := g.over_layer.get_used_cells().size()
-	print("    flooded_ruins 40x30: %d signatures, %d Over cells, composing %.1f ms" % [GroundLayer.slots(), water, ms])
+	print("    flooded_ruins 40x30: %d signatures, %d compose calls, %d dress builds, %d Over cells, composing %.1f ms" % [sigs, held[1], held[2], water, ms])
 	GroundLayer.forget()  # the atlas starts over under a live layer (a capture, or the slot cap): its child layers must follow it
 	g.setup(b.map, b.heights, b.layers)
+	var composes: int = held[1]
+	var builds: int = held[2]
 	var same := [g.wash, g.rims, g.over_layer].all(func(l: TileMapLayer) -> bool: return l.tile_set == g.tile_set)
 	ok(same, "after the atlas starts over, Wash, Rims and Over draw from the new atlas (a stale one drew whole ground tiles as squares)")
 	g.free()
 	GroundLayer.forget()
 	GroundLayer.disk = true
+	ok(composes > 0 and composes <= sigs and builds == 0, "flooded arena: %d compose_frames calls for the signatures it holds, %d dressed-look builds (0: cached); counts, not time, so load can't hide a regression" % [composes, builds])
 	ok(water > 100 and ms < 75.0, "a flooded 40x30 arena composes in %.1f ms (best of 8, idle-equivalent: scaled by the load beside each run; budget 75 ms on the M3), %d Over cells" % [ms, water])
 	a.node.free()
