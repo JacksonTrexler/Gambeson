@@ -379,6 +379,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | wt13: a folder form of the world bundle (?962); the Party ui_check state, saved res:// icons read off disk, a `tag` verb that refuses beard (?963) | `bundle_test.gd`, `pixel_test.gd`, `soulops_test.gd` |
 | — | wt14: CheckBox icons and colours in the theme, Share menu folder export and import (?964); `unit.py new --say`, Look rows on verbs (?965) | `bundle_test.gd`, `tooling_test.gd`, `soulops_test.gd` |
 | — | wt15: the unit card in the Persona and Look previews, scenario icons (?966); the AI turn as one read stretch (?967) | `unitcard_test.gd`, `journeyforge_test.gd`, `epochs_test.gd` |
+| — | wt16: arenas in the content store, the unit build check, one place call (?968); AI cast turns under budget (?969) | `worldforge_test.gd`, `skillforge_test.gd`, `epochs_test.gd` |
 | — | Cloud batch follow-ups: sweep reads `Skill.lasts()`, blessing mutations, Help numbers from tuning and a scrolling page list (?909, ?910) | `sweep_test.gd`, `gods_test.gd`, `glossary_test.gd`, `focus_walk_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |

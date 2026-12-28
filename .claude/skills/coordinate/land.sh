@@ -47,6 +47,7 @@ for try in 1 2 3; do
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && echo "known_tags.json regenerated"
   fi
   OUT=$(caffeinate -dims $H/verify.sh $W 2>&1); echo "$OUT" | tail -12
+  # verify.sh runs the unit build check from the worktree; its FAILED line is caught by the "check FAILED" test below
   echo "$OUT" | grep -q " checks, 0 failed" || { echo "STOP: verify did not pass"; exit 1; }
   echo "$OUT" | grep -q "check FAILED" && { echo "STOP: a tool check failed"; echo "$OUT" | grep -A6 "check FAILED"; exit 1; }
   if git -C $W push -q origin HEAD:main; then

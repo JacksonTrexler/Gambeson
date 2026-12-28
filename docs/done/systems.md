@@ -796,3 +796,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **`unit.py new --say` forwards to `god build unit`; the Look tab's rows go through verbs (wt14-unitsay)**. (?965)
 - [x] **The unit card in the Persona and Look previews, scenario icons (wt15-forgebits)**. (?966)
 - [x] **AI turn as one read stretch: 20v20 p95 307 to 197 ms at x4 (wt15-aiturn)**. (?967)
+- [x] **Arenas in the content store, the unit build check, one paint-card place call (wt16-arenas)**. (?968)
+- [x] **AI turns that cast: p95 248-255 to 188-193 ms at x4 (wt16-castp95)**. (?969)
