@@ -77,5 +77,4 @@ CLI: `god build cut --say ... [--to dir]` / `--recipe docs/recipes/cut-example.j
 - ui_check bioforge, bioforge_paint, bioforge_cut (wide, four_three, portrait): errors only the Mac window-size one (before too); Cut tab
   warnings text-small/tap-small at portrait, as the other Bioforge tabs. Fixed on the way: part previews wrap (HFlowContainer), were spilling.
 - Updated test: `bioforge_test.test_bioforge_ui` counts 4 follow-focus columns (Animate's two + Cut's two), was 2; Cut's columns follow focus.
-- Full suite: 19444 checks, 2 failed: bioforge_ui (fixed above, rerun 0 failed) and dress_test flooded load budget (88 ms vs 75, under a
-  loaded machine; passes alone).
+- Full suite (final): 19444 checks, 1 failed (1918 tests): dress_test flooded load budget 75.9 ms vs 75 (timing under load; passes alone; not touched here). Earlier run: also bioforge_ui, fixed.
