@@ -10,3 +10,5 @@ Goal: budget tests also assert work counts, so a regression fails at any load.
 - [T1] "look cache" read as the dressed-look cache (`_dressed`) plus the slot cache (`_slots`).
 - [T0] residual gap: a pure injected sleep/delay does no countable work; only the timing check sees it, load-scaled.
 ## Mutations (4 concurrent full suites in background)
+- (a) dressed cache off (`if true or not _dressed.has(key)`): both count asserts failed in all 4 concurrent runs (flooded: 2 builds, ground: 1 build) even where timing passed (flooded 74 ms < 75). Reverted.
+- (b) slot cache off (`if false and _slots.has(sig)`, composes per cell): flooded 1465 composes > 963 sigs failed in all 4 runs. Reverted.
