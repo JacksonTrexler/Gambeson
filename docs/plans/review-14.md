@@ -28,6 +28,9 @@ Branch `review-14` off origin/folk-starnest 4e94367a (PR 20: PRs 17-19, review-1
 |---|---|---|---|---|
 | F1 | low | two-handed elbows flip front/back key to key: death knight walk r [1,1,1,1,-1,1,-1,-1], run; caster halberd idle (8 flips) | FolkGrip.solve tie (0.5 px) | note (elbow_tie tried: worse) |
 | F2 | taste | random_3's radiant axe: a lone warm spark pixel 3 px off the blade at idle (ptags@wrist_r, radiant sparkle): reads as a floating speck at 1x | radiant part tag | note (S/review14/inj-random3.png) |
+| F4 | high (perf) | PR 20 busy fights: 20 units with wounds+emotes 72 ms/frame warm on the M3 (review-10's base: 21), 40 units 147; a cold job (cut or in-between walk, fx_next walks) ~3.0 ms mean (review-13: ~1.6) | FolkTreePose.inbetween walk, fx_next | budget carried (3.7 / 4.1 ms) but 95 % of unit-frames late; note for the Duet |
+| F5 | high | PR 20 + main: 20 busy units hit the renderer's RID limit ("Element limit reached", 12289 cuts each a texture per part) | FolkTree._cuts clear at 4096 per look only | fixed: review-13's LRU caps + cuts_all_max 4000, skins_max 2000 (01b3acf9, cb89b5c2) |
+| F6 | low | `reverse folk` failed on PR 20: test_live_by_default_timing_track read a shared timing track an earlier test's unit had filled | Tests/folk_runtime_test.gd | fixed (9d350301) |
 | F3 | info | the capture leaks 4751 texture RIDs at exit (static FolkTree._shared cuts; exit only) | FolkTree._shared | note |
 
 ## Carried from review-11/12/13
@@ -45,7 +48,17 @@ Branch `review-14` off origin/folk-starnest 4e94367a (PR 20: PRs 17-19, review-1
 - Suite after main merge: 19562 checks, 0 failed (1925 tests). Targeted folk_runtime folk_tree folk_smooth bioforge forge_editor recipe
   after the carry: 449/0. folk grip: 2020/0.
 
-## Perf
+## Perf (M3, headless, foreground, S/review14/perf.sh: base = e8b41d95 (PR 20 + main) in S/wt-r14-base; after = HEAD, budget 3 ms;
+## after0 = HEAD no budget; 20 s runs; ms/frame avg / p95; late = unit-frames whose wanted drawing waits, last 4 s)
+| case | base first 3 s | base last 4 s | after first 3 s | after last 4 s (late) | after0 last 4 s |
+|---|---|---|---|---|---|
+| 20 warm | 19.0 / 33.4 | 1.05 / 1.50 | 5.2 / 8.2 | 3.80 / 6.54 (16 %, still warming) | 1.02 / 1.41 |
+| 20 wounds+emotes | 41.7 / 76.4 | 71.9 / 106 (RID limit) | 5.5 / 8.0 | 3.65 / 5.21 (95 %) | 54.2 / 86.5 (RID limit at old caps) |
+| 40 warm | 36.9 / 55.4 | 2.36 / 3.59 | 7.0 / 10.2 | 4.18 / 6.71 (46 %) | 2.15 / 2.78 |
+| 40 wounds+emotes | 83.6 / 126 | 147 / 197 (RID limit) | 7.5 / 10.8 | 4.09 / 5.55 (97 %) | 88.5 / 120 (no limit) |
+- Cold job mean (FolkTree._b_avg, 20 busy): 2.96 ms. The budget lets ~1 job a frame; the motion's cost per drawing is the lever (Duet:
+  the walk's pixel paths per in-between, fx_next solving a third pose; D4's 10 fps throttle cuts the asks).
+- Demo capture: 21 ms/frame windowed (12 trees + lights, render + PNG save).
 
 ## Look
 - S/review14/demo.gif (960x540, 24 fps, 8 s), still-0/62/130.png (3x), crops-all.png (12 units x 12 frames, 4x), crop-orc-damage.png.
