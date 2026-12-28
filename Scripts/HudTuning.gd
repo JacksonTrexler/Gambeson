@@ -4,6 +4,9 @@ extends Resource
 # How the HUD's newer parts look, as one resource to tweak (Tuning/hud.tres; HudTuning.current()): edit it in the Inspector or live
 # in the Remote scene tree, no recompile. All guesses until tuned in play (w35: parametize everything).
 
+@export_group("Hide UI")
+@export var ui_hide_seconds := 30.0  # the hide_ui key: seconds before the UI returns by itself (the user, 2026-12-27: "30 seconds later")
+@export var ui_double_press := 0.4  # two presses within this many seconds keep it hidden until pressed again ("unless it is hard pressed twice")
 @export_group("AP bar")
 @export var ap_overlap := 0.25  # of its neighbour's width, how far the pool a use draws on fades its colour into the shared one (the user, 2026-12-08: "25%")
 @export var ap_soft := 0.5  # opacity of an AP pool that isn't at the front while another is
