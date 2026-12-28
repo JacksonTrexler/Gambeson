@@ -254,7 +254,7 @@ func test_hair_and_hats_change_shape() -> void:
 		var c := _cut(knight, {"facing": f})
 		hw[f] = _width(_px(c, "helm"))
 		hs[f] = _shape(c, "helm")
-	ok(hs[0] != hs[2] and hs[4] != hs[2] and int(hw[4]) != int(hw[2]), "a helmet changes with the facing (widths %s)" % [hw])
+	ok(hs[0] != hs[4] and hs[4] != hs[2] and int(hw[4]) != int(hw[2]), "a helmet changes with the facing (widths %s)" % [hw])
 	ok(_connected(_px(_cut(knight, {"facing": 4}), "helm")) and _connected(_px(_cut(fig, {"facing": 0}), "hair_core")), "remapped, still one piece")
 
 

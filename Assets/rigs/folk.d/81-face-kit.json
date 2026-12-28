@@ -1,0 +1,298 @@
+{
+ "_face_kit": "the anchored face (docs/folk/face.md, facing.md; Jackson, 2026-12-27: \"face is mostly blank skin color with face shape shading / contours, configurable anchor points for eye distance, mouth nose ear position / players / agents can pick interchangeable options for eyes, nose, ears, facial accessories etc. / these components are anchored to their corresponding facial positions\"). A head drawn by the kit is a skin surface made per facing from its shape's rows ([a: half width across, cf: depth to the face's front, cb: depth to the skull's back], in pixels, rows from the eye row's offset), lit from a fixed world direction (light: x right, y down, z toward the viewer; never mirrored with the head). Anchors (eyes, brows, nose, mouth, ears, cheeks, lobes) sit on the face in 3D (x across, y down, z depth) and are projected per facing (yaw degrees by |facing|): near ones spread, far ones compress, ones turned away hide. Components draw at their anchor only: eyes (shapes: rows of tokens per eye, T/B the figure's eye colours top and bottom, W the white, L a lash (skin depth 2), l a lid (depth 1), c a lifted pale lid), brows, accessories, jewelry. defaults: what a figure's \"face\" leaves out. auto_heads: head drawings the kit draws even without a figure's \"face\".",
+ "face_kit": {
+  "auto_heads": ["smooth-face-ai"],
+  "yaw": [0, 15, 28, 50, 90],
+  "light": [0.35, -0.25, 0.9],
+  "levels": [0.9, 0.45, -0.2],
+  "defaults": {
+   "shape": "oval",
+   "eye_distance": 0,
+   "eye_height": 0,
+   "nose_y": 0,
+   "mouth_y": 0,
+   "ear_y": 0,
+   "eyes": "round",
+   "brows": "soft",
+   "accessories": [],
+   "jewelry": {}
+  },
+  "ranges": {
+   "eye_distance": [-2, 2],
+   "eye_height": [-1, 1],
+   "nose_y": [-1, 1],
+   "mouth_y": [-1, 1],
+   "ear_y": [-1, 1]
+  },
+  "anchor": {
+   "eye_x": 1.75,
+   "eye_step": 0.25,
+   "eye_inset": 1.35,
+   "nose_out": 0.7,
+   "mouth_inset": 0.6,
+   "brow_gap": 2,
+   "narrow": 0.55,
+   "hide": 0.1
+  },
+  "shapes": {
+   "oval": {
+    "title": "oval",
+    "rows": [
+     [1.5, 1.2, 1.8],
+     [2.6, 2.2, 3.3],
+     [3.4, 2.6, 4.1],
+     [3.5, 2.6, 4.1],
+     [3.3, 2.6, 3.6],
+     [2.6, 2.4, 2.4],
+     [1.6, 2.4, 1.0]
+    ]
+   },
+   "round": {
+    "title": "round",
+    "rows": [
+     [2.1, 1.4, 2.4],
+     [3.1, 2.3, 3.7],
+     [3.5, 2.6, 4.1],
+     [3.6, 2.7, 4.1],
+     [3.5, 2.7, 3.8],
+     [3.0, 2.5, 2.8],
+     [2.0, 2.1, 1.4]
+    ]
+   },
+   "long": {
+    "title": "long",
+    "rows": [
+     [1.5, 1.2, 1.8],
+     [2.6, 2.2, 3.3],
+     [3.3, 2.6, 4.0],
+     [3.4, 2.6, 4.0],
+     [3.3, 2.6, 3.6],
+     [2.9, 2.5, 2.9],
+     [2.3, 2.5, 1.8],
+     [1.4, 2.3, 0.8]
+    ]
+   },
+   "square": {
+    "title": "square jaw",
+    "rows": [
+     [2.0, 1.4, 2.2],
+     [3.0, 2.3, 3.5],
+     [3.4, 2.6, 4.1],
+     [3.5, 2.6, 4.1],
+     [3.5, 2.7, 3.8],
+     [3.2, 2.6, 3.2],
+     [2.5, 2.5, 1.6]
+    ]
+   },
+   "heart": {
+    "title": "heart (wide cheeks, a pointed chin)",
+    "rows": [
+     [2.0, 1.4, 2.2],
+     [3.1, 2.3, 3.6],
+     [3.6, 2.6, 4.1],
+     [3.6, 2.7, 4.1],
+     [3.1, 2.6, 3.4],
+     [2.1, 2.4, 2.0],
+     [1.0, 2.3, 0.6]
+    ]
+   },
+   "broad": {
+    "title": "broad",
+    "rows": [
+     [2.2, 1.5, 2.4],
+     [3.3, 2.4, 3.8],
+     [3.9, 2.7, 4.2],
+     [4.0, 2.8, 4.2],
+     [3.9, 2.8, 4.0],
+     [3.4, 2.6, 3.2],
+     [2.4, 2.3, 1.6]
+    ]
+   }
+  },
+  "shape_eye_row": 3,
+  "eyes": {
+   "_": "per shape: rows of tokens for one eye as the unit faces (the pupil toward its front); gaze moves the pupil inside an eye two wide (and the eye a pixel when one wide); a far eye narrowed keeps its front column; lid params (lid 0..4, squint) and the old eye names (open, half, closed, wide, squint, droopy) close it",
+   "dot": {
+    "title": "dot (1 x 2, the old eye)",
+    "rows": ["T", "B"]
+   },
+   "round": {
+    "title": "round (white and pupil)",
+    "rows": ["WT", "WB"]
+   },
+   "narrow": {
+    "title": "narrow (a lash over it)",
+    "rows": ["LL", "WB"]
+   },
+   "almond": {
+    "title": "almond",
+    "rows": ["lT", "WB"]
+   },
+   "wide": {
+    "title": "wide (a pale lid over it)",
+    "rows": ["WT", "WB"],
+    "above": "cc"
+   },
+   "droopy": {
+    "title": "droopy (heavy lids)",
+    "rows": ["ll", "WB"],
+    "below": ".L"
+   },
+   "sharp": {
+    "title": "sharp (a flick at the corner)",
+    "rows": ["LT", ".B"],
+    "flick": true
+   }
+  },
+  "white": "#ece6dc",
+  "white_mix": 150,
+  "brows": {
+   "_": "per shape: [dx, dy, depth] from an eye's back column on the brow row (dx past the eye's width runs toward its front), drawn as shading of the skin (or in the hair's dark tone with tone \"hair\")",
+   "none": {
+    "title": "none",
+    "marks": []
+   },
+   "soft": {
+    "title": "soft",
+    "marks": [
+     [0, 0, 1],
+     [1, 0, 1]
+    ]
+   },
+   "straight": {
+    "title": "straight",
+    "marks": [
+     [0, 0, 2],
+     [1, 0, 2]
+    ]
+   },
+   "arched": {
+    "title": "arched",
+    "marks": [
+     [0, 1, 1],
+     [1, 0, 1]
+    ],
+    "front": [
+     [2, 1, 1]
+    ]
+   },
+   "heavy": {
+    "title": "heavy",
+    "marks": [
+     [-1, 0, 1],
+     [0, 0, 2],
+     [1, 0, 2]
+    ],
+    "tone": "hair"
+   },
+   "stern": {
+    "title": "stern (low at the middle)",
+    "marks": [
+     [0, 0, 1],
+     [1, 1, 2]
+    ]
+   }
+  },
+  "accessories": {
+   "freckles": {
+    "title": "freckles",
+    "kind": "marks",
+    "at": "cheeks",
+    "marks": [
+     [0, 0, 1],
+     [1, 1, 1]
+    ]
+   },
+   "scar": {
+    "title": "scar (across the near brow)",
+    "kind": "marks",
+    "at": "eye_near",
+    "marks": [
+     [-1, -2, -1],
+     [0, -1, -1],
+     [0, 2, -1],
+     [1, 3, -1]
+    ]
+   },
+   "beauty_mark": {
+    "title": "beauty mark",
+    "kind": "marks",
+    "at": "mouth",
+    "marks": [
+     [2, -1, 2]
+    ]
+   },
+   "glasses": {
+    "title": "glasses",
+    "kind": "glasses",
+    "metal": "iron"
+   },
+   "eyepatch": {
+    "title": "eyepatch",
+    "kind": "patch",
+    "color": "#2a2420"
+   },
+   "studs": {
+    "title": "piercing studs (ear lobes)",
+    "kind": "studs",
+    "at": ["lobe"],
+    "metal": "silver"
+   },
+   "nose_stud": {
+    "title": "nose stud",
+    "kind": "studs",
+    "at": ["nose"],
+    "metal": "gold"
+   },
+   "brow_stud": {
+    "title": "brow stud",
+    "kind": "studs",
+    "at": ["brow"],
+    "metal": "silver"
+   }
+  },
+  "metals": {
+   "gold": {
+    "title": "gold",
+    "tones": ["#7a5418", "#c8962c", "#f0d070", "#fff4c0"]
+   },
+   "silver": {
+    "title": "silver",
+    "tones": ["#5a6068", "#9aa2ac", "#d4dae0", "#ffffff"]
+   },
+   "copper": {
+    "title": "copper",
+    "tones": ["#6a3418", "#b0643a", "#e0a070", "#ffe0c0"]
+   },
+   "iron": {
+    "title": "dark iron",
+    "tones": ["#2c2c34", "#4a4a54", "#7a7a86", "#b0b0bc"]
+   }
+  },
+  "gems": {
+   "ruby": "#c02838",
+   "sapphire": "#2850c0",
+   "emerald": "#20a050",
+   "amethyst": "#8040c0",
+   "pearl": "#e8e4f0"
+  },
+  "jewelry": {
+   "_": "chains hung on anchors: earrings from the ear lobes, a necklace round the neck (its ends on the neck's sides at the collar, its pendant down the chest). length: chain pixels; drop / pendant: plain (metal), gem (a gem's colour) or none; the pendant or drop swings with the motion (the hair's push and the motion's intensity, its chain redrawn so it never parts)",
+   "earrings": {
+    "title": "earrings",
+    "length": 1,
+    "drop": "gem",
+    "metal": "gold",
+    "gem": "ruby"
+   },
+   "necklace": {
+    "title": "chain necklace",
+    "length": 3,
+    "pendant": "gem",
+    "metal": "silver",
+    "gem": "sapphire"
+   },
+   "swing": [0, 1, 1, 2]
+  }
+ }
+}

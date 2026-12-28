@@ -98,6 +98,13 @@ static func knots(V: Dictionary, f: int) -> Array:
 	if String(S["far_mode"]) != "hidden":
 		pairs.append([int(V["far0"]), int(V["far0"]) + int(S["far"])])
 	pairs.append([int(V["hi"]), int(V["hi"]) + int(S["front"])])
+	return knots_of(pairs)
+
+
+# Knots from [src, dst] pairs (the last the front edge): sorted, both rising (a knot that would not is dropped; the front edge replaces
+# the knot it would not clear).
+static func knots_of(pairs: Array) -> Array:
+	pairs = pairs.duplicate()
 	pairs.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
 	var src: Array = []
 	var dst: Array = []
@@ -471,7 +478,7 @@ static func ears(fig: Dictionary, V: Dictionary, f: int) -> Dictionary:
 	var lit := UvFolkFace.shaded(base, -1)
 	var mid := UvFolkFace.shaded(base, 1)
 	var dark := UvFolkFace.shaded(base, 2)
-	var ey := (V["eye_at"] as Vector2i).y
+	var ey := int(V.get("ear_y", (V["eye_at"] as Vector2i).y))  # the ears' anchor row (the kit's ear_y), else the eyes'
 	var y0 := ey - (1 if rows_n >= 3 else 0) + (1 if rows_n == 1 else 0)
 	var ys: Array = []
 	for i in rows_n:
@@ -656,11 +663,114 @@ static func sway_curls(px: Dictionary, pose: Dictionary, side: Dictionary, perce
 	return out
 
 
+# ---- the hair as a facing shows it ----
+
+# The hair's parts [core, back, front] (hair coordinates; cx the head's middle there) for facing af: from 2 on, each remapped column by
+# column (knots K); a front view (0) grows the back side's hair on the front side too (the remapped back half mirrored about the middle,
+# the hairline opened in the middle as wide as the face shows it, a column of hair kept at each temple), a slight one (1) the same with
+# the front side a column narrower. face: the head's pixels for this facing in hair coordinates (where the hairline may open); ey: the
+# eye row in hair coordinates. Lit afterwards by relight (the light never turns with the head).
+static func hair_view(parts: Array, cx: int, K: Array, af: int, face: Dictionary, ey: int) -> Array:
+	var out: Array = []
+	for i in 3:
+		out.append(remap_free(parts[i], cx, K))
+	if af >= 2:
+		return [out[0], out[1], out[2], {}]
+	var from := {}  # a pixel grown on the front side -> the pixel it mirrors (for the light)
+	var narrow := 1 if af == 1 else 0
+	var grown: Array = []
+	for i in 3:
+		var P: Dictionary = out[i]
+		var g := {}
+		for k: Vector2i in P:
+			if k.x <= cx:
+				g[k] = P[k]
+		for k: Vector2i in P:
+			if k.x < cx:
+				var d := 2 * cx - k.x
+				if narrow > 0 and d > cx + 1:
+					d -= narrow
+				var q := Vector2i(d, k.y)
+				if not g.has(q):
+					g[q] = P[k]
+					from[q] = k
+		grown.append(g)
+	# the hairline: rows over the eyes and the eye rows, opened in the middle as the remapped core opens on the face's front side
+	var core: Dictionary = grown[0]
+	var src: Dictionary = out[0]
+	var rows := {}
+	for k: Vector2i in face:
+		rows[k.y] = true
+	for y: int in rows:
+		if y > ey + 1:
+			continue
+		var hi := -(1 << 20)
+		var lo := 1 << 20
+		for k: Vector2i in face:
+			if k.y == y:
+				hi = maxi(hi, k.x)
+				lo = mini(lo, k.x)
+		var open := 0
+		for x in range(cx + 1, hi + 1):
+			if face.has(Vector2i(x, y)) and not src.has(Vector2i(x, y)):
+				open += 1
+		if open <= 0:
+			continue
+		var r := mini(open, maxi(0, mini(cx - lo, hi - cx) - 1))
+		for x in range(cx - r + narrow, cx + r + 1):
+			var q := Vector2i(x, y)
+			if face.has(q):
+				core.erase(q)
+	return [_tidy(grown[0]), _tidy(grown[1]), _tidy(grown[2]), from]
+
+
+# The hair lit by the world's light: its tones (the hair's colours by brightness) a step up where a pixel now sits away from the shaded
+# side it was drawn on, a step down where it now sits on it (the shaded side: a pixel with no hair to its left, below the eyes, as the
+# hair was drawn: FolkHair.shade_base). from: pixels grown from others (hair_view); mir: the head is mirrored after, so the shaded side is
+# the right one here.
+static func relight(parts: Array, from: Dictionary, mir: bool, ey: int) -> Array:
+	if from.is_empty() and not mir:
+		return parts
+	var all := {}
+	for i in 3:
+		for k: Vector2i in parts[i]:
+			all[k] = parts[i][k]
+	var seen := {}
+	for k: Vector2i in all:
+		var c: Color = all[k]
+		seen[c.to_rgba32()] = c
+	var pal: Array = seen.values()
+	pal.sort_custom(func(a: Color, b: Color) -> bool: return UvFolkFace.luma(a) < UvFolkFace.luma(b) or (UvFolkFace.luma(a) == UvFolkFace.luma(b) and a.to_rgba32() < b.to_rgba32()))
+	if pal.size() < 2:
+		return parts
+	var idx := {}
+	for i in pal.size():
+		idx[(pal[i] as Color).to_rgba32()] = i
+	var shaded_side := func(k: Vector2i, side: int) -> bool:
+		return k.y > ey and not all.has(k + Vector2i(side, 0))
+	var out: Array = []
+	for i in 3:
+		var P: Dictionary = parts[i]
+		var Q := {}
+		for k: Vector2i in P:
+			var s: Vector2i = from.get(k, k)
+			var was := -1 if shaded_side.call(s, -1) else 0  # drawn: shaded on its left
+			var now := -1 if shaded_side.call(k, 1 if mir else -1) else 0
+			if not from.has(k) and not mir:
+				now = was
+			var t := clampi(int(idx[(P[k] as Color).to_rgba32()]) - was + now, 0, pal.size() - 1)
+			Q[k] = pal[t]
+		out.append(Q)
+	return out
+
+
 # ---- the head as a facing shows it ----
 
-# The head for this pose: {"back": hair behind the body (cell pixels), "layers": [[name, cell pixels, Vector2i.ZERO, owner], ...]} bottom
-# to top: far ears, the face, its shading and marks, a beard, the near ear, the hair's core, the eyes, the front strands (or a whole hair),
-# the ears' tips, the helmet (or the wrapped circlet). As UvFolk.head_stack and FolkFaces.head_layers, by the facing.
+# The head for this pose: {"back": hair behind the body (cell pixels), "layers": [[name, cell pixels, Vector2i.ZERO, owner], ...], "neck":
+# a necklace (cell pixels, drawn over the collar), "facing"} bottom to top: far ears, the face, its shading and marks, the brows and
+# marks under the eyes, a beard, the near ear, the hair's core, the eyes, glasses or a patch, the earrings, the front strands (or a whole
+# hair), the ears' tips, the helmet (or the wrapped circlet). As UvFolk.head_stack and FolkFaces.head_layers, by the facing; a head the
+# face kit draws (FolkFaceKit.on) is its view and its components.
 static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dictionary, neck: Vector2i) -> Dictionary:
 	var f := of(pose)
 	var af := absi(f)
@@ -668,31 +778,56 @@ static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dicti
 	var P := mirrored(pose) if mir else pose
 	var P0 := P.duplicate()
 	P0["turn"] = 0
-	var V := view(ctx, af)
-	var K: Array = V["knots"]
+	var kit := FolkFaceKit.on(fig, ctx)
+	var V := FolkFaceKit.view(fig, ctx, af, mir) if kit else view(ctx, af)
+	var K: Array = V["knots"] if not kit else kit_knots(ctx, V)
 	var pct := int((conf().get("dangle", {}) as Dictionary).get("percent", 60))
 	var at: Vector2i = neck + (ctx["head_at"] as Vector2i)
 	var stack: Array = []  # [pixels, top-left, owner, name]
 	var back := {}
 	var hparts: Array = []
+	var hair_dark: Variant = null
 	if not (ctx["hair"] as Dictionary).is_empty() and ctx.has("hair_parts"):
 		var ha: Vector2i = ctx["hair_at"]
 		var hj: Variant = FolkMaterials.hair_of(fig, ctx, P, FolkMaterials.HAIR)
 		if ctx.has("hair_side"):
 			hj = FolkHair.motion(hj, ctx["hair_side"])
 		var eh := (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y
-		var parts: Array = ctx["hair_parts"]
-		var hb := dangle(parts[1], hj, eh, pct)
-		var hf := dangle(parts[2], hj, eh, pct)
+		var tl := neck + ha
+		var cx := neck.x - tl.x
+		var hk := _hair_key(af, mir) + (100 if kit else 0)  # the still hair for this facing, once a look
+		if not ctx.has("_hair_view"):
+			ctx["_hair_view"] = {}
+		var hv: Dictionary = ctx["_hair_view"]
+		if not hv.has(hk):
+			var face_h := {}  # the head as this facing shows it, in hair coordinates
+			var dh := (ctx["head_at"] as Vector2i) - ha
+			for k: Vector2i in V["head"]:
+				face_h[k + dh] = true
+			var parts: Array = ctx["hair_parts"]
+			var vv := hair_view(parts, cx, K, af, face_h, eh)
+			hv[hk] = relight([vv[0], vv[1], vv[2]], vv[3], mir, eh)
+		var still: Array = hv[hk]
+		var hb := dangle(still[1], hj, eh, pct)
+		var hf := dangle(still[2], hj, eh, pct)
 		if ctx.has("hair_side") and int((ctx["hair_side"] as Dictionary).get("sway", 0)) > 0:
 			hb = sway_curls(hb, P, ctx["hair_side"], pct)
 			hf = sway_curls(hf, P, ctx["hair_side"], pct)
-		var tl := neck + ha
-		var cx := neck.x - tl.x
-		hparts = [remap_free(parts[0], cx, K), remap_free(hb, cx, K), remap_free(hf, cx, K), tl]
+		hparts = [still[0], hb, hf, tl]
 		back = _abs(hparts[1], tl)
+		hair_dark = _darkest(still[0])
+		if kit:  # the core covers the face where it lies (no eye under it): in head coordinates
+			var F2: Dictionary = (V["face"] as Dictionary).duplicate()
+			var cov := {}
+			var d2 := tl - at
+			for k: Vector2i in still[0]:
+				cov[k + d2] = true
+			F2["covered"] = cov
+			V = V.duplicate()
+			V["face"] = F2
 	var eyes_layer: Array = []
 	var ear: Dictionary = {}
+	var over := {}
 	var have_face := not (ctx["head"] as Dictionary).is_empty()
 	if have_face:
 		var jostled := UvFolk.jostle(V["head"], V.get("hair_mask", {}), FolkMaterials.hair_of(fig, ctx, P, FolkMaterials.HEAD), (ctx["eye_at"] as Vector2i).y, V.get("head_still"))
@@ -702,6 +837,13 @@ static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dicti
 				stack.append([ear["back"], at, FolkMaterials.HEAD, "ears_back"])
 		stack.append([jostled, at, FolkMaterials.HEAD, "face"])
 		stack.append([UvFolkFace.pixels(V, P0, jostled), at, FolkMaterials.HEAD, "face_shade"])
+		if kit:
+			var acc := FolkFaceKit.accessories(V, ear)
+			var under: Dictionary = FolkFaceKit.brows(V, hair_dark)
+			under.merge(acc[0], true)
+			if not under.is_empty():
+				stack.append([under, at, FolkMaterials.HEAD, "face_kit"])
+			over = acc[1]
 		if not ear.is_empty() and not (ear["near"] as Dictionary).is_empty() and (ear["tip"] as Dictionary).is_empty():
 			stack.append([ear["near"], at, FolkMaterials.HEAD, "ears"])  # a round ear under the hair
 		if ctx.has("beard"):
@@ -709,19 +851,29 @@ static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dicti
 			stack.append([remap_free(bl[0], neck.x - (bl[1] as Vector2i).x, K), bl[1], bl[2], "beard"])
 		var which: Variant = sub.get("eyes") if sub.get("eyes") else (P.get("eyes") if P.get("eyes") else ctx["eye"])
 		if which:
-			eyes_layer = [eyes(V, String(which), P, jostled, af), at, FolkMaterials.EYES, "eyes"]
+			var el := FolkFaceKit.eyes(V, String(which), P, jostled, af) if kit else eyes(V, String(which), P, jostled, af)
+			eyes_layer = [el, at, FolkMaterials.EYES, "eyes"]
+	var trinkets: Array = []  # over the eyes, under the front strands: glasses or a patch, the earrings
+	if not over.is_empty():
+		trinkets.append([over, at, FolkMaterials.HEAD, "face_over"])
+	if kit and not ear.is_empty():
+		var er := FolkJewelry.earrings(fig, ctx, P, V["kit"]["spec"], FolkFaceKit.lobes(ear, int(V["m"])), Vector2i.ZERO, false)
+		if not er.is_empty():
+			trinkets.append([er, at, FolkMaterials.HEAD, "earrings"])
 	if not hparts.is_empty():
 		stack.append([hparts[0], hparts[3], FolkMaterials.HAIR, "hair_core"])
 		if not ear.is_empty() and not (ear["near"] as Dictionary).is_empty() and not (ear["tip"] as Dictionary).is_empty():
 			stack.append([ear["near"], at, FolkMaterials.HEAD, "ears"])  # a pointed ear through the hair
 		if not eyes_layer.is_empty():
 			stack.append(eyes_layer)
+		stack.append_array(trinkets)
 		stack.append([hparts[2], hparts[3], FolkMaterials.HAIR, "hair_front"])
 	else:
 		if not ear.is_empty() and not (ear["near"] as Dictionary).is_empty() and not (ear["tip"] as Dictionary).is_empty():
 			stack.append([ear["near"], at, FolkMaterials.HEAD, "ears"])
 		if not eyes_layer.is_empty():
 			stack.append(eyes_layer)
+		stack.append_array(trinkets)
 	if not (ctx["hair"] as Dictionary).is_empty() and hparts.is_empty():
 		var ha2: Vector2i = ctx["hair_at"]
 		var hj2: Variant = FolkMaterials.hair_of(fig, ctx, P, FolkMaterials.HAIR)
@@ -744,7 +896,43 @@ static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dicti
 	for L: Array in layers:
 		var px := _abs(L[1], L[2])
 		out.append([L[0], _mirror(px, neck.x) if mir else px, Vector2i.ZERO, L[3]])
-	return {"back": _mirror(back, neck.x) if mir else back, "layers": out, "facing": f}
+	return {"back": _mirror(back, neck.x) if mir else back, "layers": out, "facing": f, "kit": kit}
+
+
+static func _hair_key(af: int, mir: bool) -> int:
+	return af * 2 + (1 if mir else 0)
+
+
+static func _darkest(px: Dictionary) -> Variant:
+	var best: Variant = null
+	for k: Vector2i in px:
+		var c: Color = px[k]
+		if best == null or UvFolkFace.luma(c) < UvFolkFace.luma(best):
+			best = c
+	return best
+
+
+# The hair's (a beard's, a hat's) knots for a kit's head: where the head drawing has its back edge, near eye, nose, far eye and front edge
+# (the hair was made for it) and where the kit's facing puts them (the near eye's back column, the far eye's front one).
+static func kit_knots(ctx: Dictionary, V: Dictionary) -> Array:
+	var W := view(ctx, 2)  # the drawing as it is
+	var KA: Dictionary = V["kit"]
+	var en: Dictionary = KA["eye_near"]
+	var ef: Dictionary = KA["eye_far"]
+	var ey: int = KA["ey"]
+	var cols: Dictionary = KA["cols"]
+	var near_d: int = int(en["cols"][0]) if en["shown"] and not (en["cols"] as Array).is_empty() else (KA["nose"] as Vector2i).x - 2
+	var back := 1 << 20
+	var front := -(1 << 20)
+	for y in range(ey - 1, ey + 2):  # the head's back and front round the eyes (a profile's nose and skull)
+		if cols.has(y):
+			back = mini(back, int(cols[y][0]))
+			front = maxi(front, int(cols[y][1]))
+	var pairs: Array = [[int(W["lo"]), back], [int(W["near0"]), near_d], [int(W["nose0"]), (KA["nose"] as Vector2i).x]]
+	if ef["shown"]:
+		pairs.append([int(W["far0"]), int(ef["front"])])
+	pairs.append([int(W["hi"]), front])
+	return knots_of(pairs)
 
 
 static func _abs(px: Dictionary, tl: Vector2i) -> Dictionary:

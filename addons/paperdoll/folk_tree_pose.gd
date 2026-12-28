@@ -288,6 +288,15 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		for hl: Array in UvFolk.head_stack(fig, ctx, pose, sub, neck, turn, hparts):
 			head_layers.append([hl[3], hl[0], hl[1], hl[2]])
 		FolkFaces.head_layers(fig, ctx, pose, turn, head_layers)  # eyes' bags, dirt, the face's blood; a wrapped circlet (folk_faces.gd)
+	if faced.get("kit", false):  # a necklace (folk_jewelry.gd): on the collar, under the near arm and the head
+		var nk := FolkJewelry.necklace(fig, ctx, pose, FolkFaceKit.spec(fig), O + PartData.v2(fr["neck"]), _px_of(layers, "torso_front"))
+		if not nk.is_empty():
+			var at_i := layers.size()
+			for i in layers.size():
+				if layers[i]["name"] == "torso_front":
+					at_i = i + 1
+					break
+			layers.insert(at_i, _layer("necklace", "torso", nk, null, {"src": FolkMaterials.HEAD, "ref": O + PartData.v2(fr["neck"])}))
 	var head_start := layers.size()
 	for hl: Array in head_layers:
 		var lpx: Dictionary = hl[1]
@@ -1116,3 +1125,10 @@ static func frames_at(fig: Dictionary, anim: String, fps: float) -> int:
 	var N: int = (K["poses"] as Array).size()
 	var span := N if K["loop"] else N - 1
 	return maxi(2, UvFolk.rnd(span * fps / float(K["fps"])) + (0 if K["loop"] else 1))
+
+
+static func _px_of(layers: Array, nm: String) -> Dictionary:
+	for L: Dictionary in layers:
+		if String(L["name"]) == nm:
+			return L["px"]
+	return {}
