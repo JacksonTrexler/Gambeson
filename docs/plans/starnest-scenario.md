@@ -48,3 +48,13 @@ Jackson, 2026-12-27: "turn demo scene into a scenario: what I see should be what
 - Units stand ~6 px lower (the battle's foot point vs the demo's FOOT -6); spirits float as their kit says.
 - Second villager added (spec). Spirits' radiating robe lights pulse on a different phase.
 - A starter from the entry screen adds the player's own unit at (2,3).
+
+## Checks
+- Full suite: 19592 checks, 0 failed (1929 tests). (t.sh's 450 s cap cut one run short; run direct.)
+- Tool checks uv, rig, folk, parts, tile, skill, unit, mechanic: 0 errors (known_tags refreshed).
+- ui_check quick sizes, entry/prep/prep_hidden: 3 errors, all the machine's portrait window (1170x2104), 94 warnings. Launch log clean.
+- Merged origin/main twice (213cceaa, then 4eaa1782 wt9-hideui); the capture uses HUD.hide_ui(0).
+
+## Next / undone
+- Duet: kneeling drained pose for Villager2 (hook in Util/starnest_scene.gd + OpeningLooks), Spirit rename (nick/figure), demo to call MapLight.tile_light / LitProp.glint_texture.
+- Prep uses the arena in ui_check; Starnest's own prep isn't a ui_check state.
