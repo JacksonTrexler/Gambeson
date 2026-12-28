@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Busy AI-vs-AI fights, timed (docs/plans/r-sims.md). Not in the suite. Run:
-#   godot --headless --path . -s Tests/sims/busy_fight.gd -- [15|20 ...] [n=2] [rounds=10] [skills=4] [lead] [squads] [swarm=60] [stats=off] [debug]
+#   godot --headless --path . -s Tests/sims/busy_fight.gd -- [15|20 ...] [n=2] [rounds=10] [skills=4] [lead] [squads] [swarm=60] [stats=off] [phases] [debug]
 # Each side fields N class units (a mix of the 12 classes, `skills` open skills each on their bar, level 1) on a 32 x 26 field,
 # 12 tiles apart with sight on; both sides see the others drawn up in the open, as a battle's start does. The sides play by the
 # AI (AI.act per unit, then end_turn) until one falls or `rounds`. Per fight size it prints the time of every unit's AI turn
@@ -22,6 +22,7 @@ extends SceneTree
 # ground (windowed only: the Ground layer draws only on a screen): the field is 40 x 30 and painted (ponds, reeds, weeds, rock, rough) as
 # the Meadows' ground is, and the Ground layer is put over it (GroundLayer.over; docs/plans/wt4-scale.md): "GROUND load" is its compose
 # time (no atlas on disk, the composer cold; then from disk), and the frames below are timed with it on, so a fight's frame ms includes it.
+# phases: AI.phasing on; per fight size, the ms of every AI phase (AI._phase()) over all unit turns and over the slowest 5% of them.
 # Frames: headless has none. Run it in a window (drop --headless; a display is needed) and it also awaits a frame after each
 # unit and prints the frame times (ms) between them: an AI turn is one frame's work, so its hitch is that frame's length.
 
@@ -63,6 +64,7 @@ func _initialize() -> void:
 	_squads = "squads" in args
 	_ground = "ground" in args and _windowed
 	Stats.enabled = "stats=off" not in args
+	AI.phasing = "phases" in args
 	var n := 2
 	var rounds := 10
 	var skills := 4
@@ -112,6 +114,8 @@ func _fight(size: int, n: int, rounds: int, skills: int) -> void:
 	var waits: Array = []  # per side turn: [one frame, frame per unit], ms here
 	var parts := [0.0, 0.0, 0.0]  # of the frame-per-unit stares, s on the target: -, acts (an opening look past the turn change among them), end_turns
 	var fallen := 0
+	var turn_phases: Array[Dictionary] = []  # phases: each unit turn's phase -> usec (AI.phases' growth over the act)
+	AI.phases.clear()
 	for seed in n:
 		var f: Variant = load(FIELD_SCRIPT).new()
 		var field := PAINTED if _ground else FIELD
@@ -173,9 +177,17 @@ func _fight(size: int, n: int, rounds: int, skills: int) -> void:
 						shown += lus / 1e6 * SLOWDOWN + FRAME
 				for u: Unit in f.b.members(side):
 					shows.at = 0.0
+					var before: Dictionary = AI.phases.duplicate(true) if AI.phasing else {}
 					var t0 := Time.get_ticks_usec()
 					var log: Array[String] = AI.act(f.b, u)
 					var us := Time.get_ticks_usec() - t0
+					if AI.phasing:
+						var grew := {}
+						for k in AI.phases:
+							var d: int = AI.phases[k][0] - before.get(k, [0, 0])[0]
+							if d > 0:
+								grew[k] = d
+						turn_phases.append(grew)
 					_digest = hash([_digest, log])
 					if shows.at > 0.0 or log.size() > 0:
 						did[u] = true
@@ -245,6 +257,8 @@ func _fight(size: int, n: int, rounds: int, skills: int) -> void:
 	_report("busy-%dv%d unit turn" % [_swarm if _swarm else size, size], acts, TURN_BUDGET_MS)
 	_report("busy-%dv%d unit turn using a skill" % [_swarm if _swarm else size, size], busy, TURN_BUDGET_MS)
 	_report("busy-%dv%d side end_turn" % [_swarm if _swarm else size, size], ends, SIDE_BUDGET_MS)
+	if AI.phasing:
+		_report_phases(size, acts, turn_phases)
 	_report("busy-%dv%d side turn (acts + end_turn)" % [_swarm if _swarm else size, size], turns, -1.0)  # no budget: its units are paced 450 ms apart anyway
 	if not frames.is_empty():
 		_report("busy-%dv%d frame (one unit's turn, rendered)" % [_swarm if _swarm else size, size], frames, TURN_BUDGET_MS)
@@ -325,6 +339,28 @@ func _paint_ground(b: Battle, seed: int) -> void:  # (a coroutine: the prewarm r
 	print("SIM GROUND load %dx%d, %d signatures: first-ever (no cache) here %.0f ms, target %.0f | composing (caches warm) here %.0f, target %.0f | from disk here %.0f, target %.0f (budget 300 ms)" % [PAINTED.x, PAINTED.y, n, cold, cold * SLOWDOWN, warm, warm * SLOWDOWN, disk, disk * SLOWDOWN])
 
 
+# phases: each AI phase's ms here over all turns and over the slowest 5% (at or above p95), heaviest first.
+func _report_phases(size: int, acts: Array[float], per: Array[Dictionary]) -> void:
+	var s := acts.duplicate()
+	s.sort()
+	var cut: float = s[mini(int(s.size() * 0.95), s.size() - 1)]
+	var all := {}
+	var top := {}
+	var tops := 0
+	for i in acts.size():
+		var slow := acts[i] >= cut
+		tops += 1 if slow else 0
+		for k in per[i]:
+			all[k] = all.get(k, 0) + per[i][k]
+			if slow:
+				top[k] = top.get(k, 0) + per[i][k]
+	var keys := all.keys()
+	keys.sort_custom(func(a, b): return all[a] > all[b])
+	print("SIM busy-%dv%d AI phases (ms here; all %d turns: total, mean a turn | slowest %d turns: mean a turn)" % [size, size, acts.size(), tops])
+	for k in keys:
+		print("PHASE %-10s %8.1f %6.2f | %6.2f" % [k, all[k] / 1000.0, all[k] / 1000.0 / acts.size(), top.get(k, 0) / 1000.0 / maxi(tops, 1)])
+
+
 # mean / p95 / max in ms here and on the target (x SLOWDOWN), against the budget there.
 func _report(name: String, ms: Array[float], budget: float) -> void:
 	if ms.is_empty():
@@ -336,7 +372,8 @@ func _report(name: String, ms: Array[float], budget: float) -> void:
 	for x in s:
 		sum += x
 	var mean := sum / s.size()
+	var p50: float = s[s.size() / 2]
 	var p95: float = s[mini(int(s.size() * 0.95), s.size() - 1)]
 	var worst: float = s[-1]
 	var verdict := "within" if p95 * SLOWDOWN <= budget and worst * SLOWDOWN <= budget else ("p95 within, max over" if p95 * SLOWDOWN <= budget else "OVER")
-	print("SIM %s (n=%d): here mean %.1f p95 %.1f max %.1f ms | target mean %.0f p95 %.0f max %.0f ms | %s" % [name, s.size(), mean, p95, worst, mean * SLOWDOWN, p95 * SLOWDOWN, worst * SLOWDOWN, ("budget %.0f ms: %s" % [budget, verdict]) if budget > 0.0 else "no budget"])
+	print("SIM %s (n=%d): here mean %.1f p50 %.1f p95 %.1f max %.1f ms | target mean %.0f p50 %.0f p95 %.0f max %.0f ms | %s" % [name, s.size(), mean, p50, p95, worst, mean * SLOWDOWN, p50 * SLOWDOWN, p95 * SLOWDOWN, worst * SLOWDOWN, ("budget %.0f ms: %s" % [budget, verdict]) if budget > 0.0 else "no budget"])
