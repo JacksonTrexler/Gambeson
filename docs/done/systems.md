@@ -790,3 +790,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Scenario and map recipe examples, a words-recipe replay test and Help lines (wt11-recipes)**. (?959)
 - [x] **The icon editor on the Ops verb layer: `pen`, `line`, `fill`, and icon recipes (wt12-iconops)**. (?960)
 - [x] **Work-count assertions beside the dress and ground-layer load budgets (wt12-workcount)**. (?961)
+- [x] **A folder form of the world bundle: `<id>.gworld.d/` (wt13-bundle)**. (?962)
+- [x] **The Party ui_check state, saved res:// icons read off disk, a `tag` verb that refuses beard, the wiring first-run note (wt13-smalls)**. (?963)
