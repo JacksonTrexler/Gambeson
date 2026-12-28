@@ -31,7 +31,7 @@ static func forget() -> void:
 
 # The timing track for a figure: UvFolk.tables's animations as SpriteFrames of blank frames (each marked folk_blank), "default" drawn.
 static func clock(fig: Dictionary, held: StringName, pad := 8) -> SpriteFrames:
-	var key := JSON.stringify(fig, "", true) + "|" + String(held) + "|%d" % pad
+	var key := JSON.stringify(fig, "", true) + "|" + String(held) + "|%d|%s" % [pad, FolkRate.project_tempo()]  # (the tempo: FolkRate.timed)
 	if _clocks.has(key):
 		return _clocks[key]
 	var cell := int(UvFolk.R()["cell"])
@@ -41,12 +41,14 @@ static func clock(fig: Dictionary, held: StringName, pad := 8) -> SpriteFrames:
 	var all := UvFolk.tables(fig, held)
 	for n: String in all:
 		var a: Dictionary = all[n]
+		var T := FolkRate.timed(fig, n, a)  # the tempo and an attack's density, as the tree times it (FolkTreePose.table_keys)
 		if n != "default":
 			f.add_animation(n)
-		f.set_animation_speed(n, float(a.get("fps", 8)))
+		f.set_animation_speed(n, float(T["fps"]))
 		f.set_animation_loop(n, bool(a.get("loop", false)) and n != "default")
-		for sub: Dictionary in a["frames"]:
-			f.add_frame(n, blank, float(sub.get("dur", 1.0)))  # a key's own length (the attack phases: docs/folk/combat.md)
+		var D: Array = T["durs"]
+		for i in (a["frames"] as Array).size():
+			f.add_frame(n, blank, float(D[i]))  # a key's own length (the attack phases: docs/folk/combat.md)
 	if f.get_frame_count(&"default") > 0:
 		f.set_frame(&"default", 0, ImageTexture.create_from_image(still(fig, pad)))
 	f.set_meta(&"folk_clock", true)

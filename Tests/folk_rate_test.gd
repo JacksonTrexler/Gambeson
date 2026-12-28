@@ -213,3 +213,227 @@ func test_bioforge_rate() -> void:
 	ok(b.preview == null and b.body.visible, "Play off: back to the editable body")
 	b.free()
 	DirAccess.remove_absolute(path)
+
+
+# ---- the tempo (docs/folk/runtime.md "Tempo") ----
+# Jackson, 2026-12-28: "in general, lower fps somewhat without dropping frames per animation" and "Keep every key": every key and every
+# drawing kept, held longer: the project's tempo 0.75 scales every animation's key timing; an attack is no denser than 14 a second.
+
+const ANIMS := ["walk", "run", "idle", "attacking", "attacking.combo", "hurt", "cast"]
+
+
+static func _secs(K: Dictionary) -> float:
+	return _sum(FolkTreePose.key_durs(K))
+
+
+func test_tempo_scales_length_keeps_every_key() -> void:
+	ok(is_equal_approx(float(ProjectSettings.get_setting(FolkRate.TEMPO_SETTING, -1)), 0.75) and is_equal_approx(FolkRate.project_tempo(), 0.75),
+			"the project setting %s: 0.75" % FolkRate.TEMPO_SETTING)
+	var fig := UvFigure.json(RT % "u-orc-tiara-ai")
+	fig["held"] = String(FolkSmooth.held_of(fig))
+	var all_keys := true
+	var scaled := true
+	var said: Array = []
+	for an: String in ANIMS:
+		var f1 := fig.duplicate()
+		f1["tempo"] = 1.0
+		f1["attack_most"] = 0  # the keys as written (no density cap)
+		var K1 := FolkTreePose.table_keys(f1, an)
+		var K := FolkTreePose.table_keys(fig, an)
+		var N: int = (K["keys"] as Array).size()
+		ok(N == (K1["keys"] as Array).size(), "%s: the same keys at any tempo" % an)
+		for tp: float in [0.5, 0.75, 1.0, 1.5]:
+			var ft := fig.duplicate()
+			ft["tempo"] = tp
+			var Kt := FolkTreePose.table_keys(ft, an)
+			for r: float in [0.0, 8.0, 16.0]:
+				var S := FolkTreePose.table_schedule(ft, Kt, r)
+				var seen := {}
+				for d: Dictionary in S:
+					if int(d["step"]) == 0:
+						seen[int(d["key"])] = true
+				all_keys = all_keys and seen.size() == N
+			if not FolkRate.phased(Kt["keys"].map(func(k: Array) -> Dictionary: return k[1])):
+				scaled = scaled and absf(_secs(Kt) - _secs(K1) / tp) < 1e-6  # (an attack's density may draw its slow phases out further)
+			else:
+				scaled = scaled and _secs(Kt) >= _secs(K1) / tp - 1e-6
+		said.append("%s %.2f s > %.2f s" % [an, _secs(K1), _secs(K)])
+	ok(all_keys, "every key drawn at tempos 0.5 to 1.5, rates 0 to 16")
+	ok(scaled, "the length of time scales as 1 / tempo (%s)" % ", ".join(PackedStringArray(said)))
+	var t := FolkTree.new()
+	t.build(fig)
+	t.play("walk")
+	var f1 := fig.duplicate()
+	f1["tempo"] = 1.0
+	ok(absf(_sum(t.durs) - _secs(FolkTreePose.table_keys(f1, "walk")) / 0.75) < 1e-6 and t.frame_count() == 8,
+			"a playing tree's walk: its 8 keys, a third longer each (%.3f s)" % _sum(t.durs))
+	t.free()
+
+
+func test_tempo_overrides() -> void:
+	var fig := UvFigure.json(RT % "u-orc-tiara-ai")
+	var f := fig.duplicate()
+	f["tempo"] = {"walk": 1.0, "attack": 0.5}
+	ok(is_equal_approx(FolkRate.tempo_of(f, "walk"), 1.0) and is_equal_approx(FolkRate.tempo_of(f, "attack!"), 0.5), "the figure's own tempo by animation (attack! is attack)")
+	ok(is_equal_approx(FolkRate.tempo_of(f, "cast"), 0.75), "the rest: the project's")
+	f["tempo"] = 0.9
+	ok(is_equal_approx(FolkRate.tempo_of(f, "cast"), 0.9), "a number for the whole figure")
+	var T: Dictionary = UvFolk.R()["tempo"]
+	(T["anims"] as Dictionary)["cast"] = 0.6
+	T["styles"] = {UvFolk.style_of(fig): {"cast": 1.2}}
+	ok(is_equal_approx(FolkRate.tempo_of(fig, "cast"), 1.2), "the rig's tempo for the figure's style wins over the rig's own")
+	T["styles"] = {}
+	ok(is_equal_approx(FolkRate.tempo_of(fig, "cast"), 0.6), "the rig's tempo for the animation")
+	FolkRuntime.forget()
+	var clk := FolkRuntime.clock(fig, FolkSmooth.held_of(fig), 8)
+	var K := FolkTreePose.table_keys(fig, "cast")
+	ok(is_equal_approx(clk.get_animation_speed(&"cast"), float(K["fps"])), "the timing track and the tree agree on it (%s keys a second)" % K["fps"])
+	Bioforge.forget_rig()
+	ok(is_equal_approx(FolkRate.tempo_of(fig, "cast"), 0.75), "the rig read again: the project's")
+	ok(FolkRate._tnorm("fast") == null and is_equal_approx(float(FolkRate._tnorm(9)), FolkRate.TEMPO_MAX), "a tempo as written: a number (0.1..4) or nothing")
+
+
+# The timing track (what battle waits on) and the tree time every animation alike: speeds, each key's length, the drawings.
+func test_clock_and_tree_agree() -> void:
+	var fig := UvFigure.json(RT % "u-fighter-curly-ai")
+	var held := FolkSmooth.held_of(fig)
+	fig["held"] = String(held)
+	FolkRuntime.forget()
+	var clk := FolkRuntime.clock(fig, held, 8)
+	var s := AnimatedSprite2D.new()
+	s.sprite_frames = clk
+	var t := FolkTree.new()
+	s.add_child(t)
+	t.build(fig)
+	t.follow(s, UvFolk.tables(fig, held), 8)
+	var same := true
+	var said: Array = []
+	for an: String in ANIMS:
+		var K := FolkTreePose.table_keys(fig, an, t.host_tables)
+		var KD := FolkTreePose.key_durs(K)
+		var sp := clk.get_animation_speed(StringName(an))
+		var ck := 0.0
+		for i in clk.get_frame_count(StringName(an)):
+			same = same and absf(clk.get_frame_duration(StringName(an), i) / sp - float(KD[i])) < 1e-6
+			ck += clk.get_frame_duration(StringName(an), i) / sp
+		s.play(StringName(an))
+		var hs := _sum(t.host_steps(an))
+		var ts := FolkTreePose.table_schedule(fig, K, t.draw_rate(an)).size()
+		same = same and int(hs) == ts
+		said.append("%s %.2f s %d" % [an, ck, ts])
+	ok(same, "the track's frames last as the tree's keys, and the tree draws as many drawings following it as playing it (%s)" % ", ".join(PackedStringArray(said)))
+	s.free()
+
+
+# An attack: no denser than 14 drawings a second at the default tempo; no key lost; the strike still fast against the slow ends.
+func test_attack_density_cap() -> void:
+	var all := true
+	var said: Array = []
+	for n: String in ["u-orc-tiara-ai", "u-fighter-curly-ai", "u-starman-ai"]:
+		var fig := UvFigure.json(RT % n)
+		fig["held"] = String(FolkSmooth.held_of(fig))
+		for an: String in ["attacking", "attacking.combo", "heavy", "attacking!"]:
+			var K := FolkTreePose.table_keys(fig, an)
+			var S := FolkTreePose.table_schedule(fig, K, FolkRate.rate_of(fig, an, K))
+			var secs := _secs(K)
+			var dense := float(S.size()) / secs
+			var keys := {}
+			var strike := []
+			var slow := []
+			var KD := FolkTreePose.key_durs(K)
+			for i in (K["keys"] as Array).size():
+				var ph := String((K["keys"][i][1] as Dictionary).get("phase", ""))
+				if ph == "strike":
+					strike.append(KD[i])
+				elif ph in ["in", "settle"]:
+					slow.append(KD[i])
+			for d: Dictionary in S:
+				if int(d["step"]) == 0:
+					keys[int(d["key"])] = true
+			var good := dense <= 14.0 + 1e-6 and keys.size() == (K["keys"] as Array).size() and not strike.is_empty()
+			good = good and _sum(strike) / strike.size() * 2.0 < _sum(slow) / maxf(1, slow.size())  # a strike key under half a slow one
+			all = all and good
+			if an == "attacking":
+				said.append("%s %d in %.2f s (%.1f a second)" % [n.trim_prefix("u-").trim_suffix("-ai"), S.size(), secs, dense])
+	ok(all, "attacks at most 14 drawings a second, every key drawn, strike keys under half a slow key's length (%s)" % ", ".join(PackedStringArray(said)))
+	var d := FolkRate.steps([0.1, 0.1, 0.1, 0.1], false, 8.0, [3, 3, 3, 1], 20.0, [true, false, false, false])
+	ok(_sum(d) == 8.0 and int(d[0]) == 3 and d.all(func(x: int) -> bool: return x >= 1), "the cap: 8 drawings in 0.4 s, the spared key's in-betweens kept (%s)" % [d])
+	ok(FolkRate.steps([0.1, 0.1], false, 8.0, [4, 1], 1.0) == [1, 1], "a cap below the keys: keys only, none lost")
+	ok(FolkCombat.combo({"at": 1000, "n": 0}, &"attacking", 5000, 0.5) == &"attacking.combo" and FolkCombat.combo({"at": 1000, "n": 0}, &"attacking", 5000, 1.0) == &"attacking",
+			"the combo window as long as the attacks: twice as long at half the tempo")
+
+
+# Battle: a target's reaction (its hurt animation, wince, flash) waits for the attacker's strike drawing on the scaled timing track.
+func test_hit_lands_on_the_strike_drawing() -> void:
+	var a := Battle.from_role(lancin, load("res://Roles/fighter.tres"), "Striker")
+	var da := UvDoll.new()
+	da.figure = "res://Assets/uv/folk/figures/t0-tavern-ai.json"
+	a.doll = da
+	tree.root.add_child(a)
+	var v := Battle.from_role(lancin, load("res://Roles/fighter.tres"), "Struck")
+	var dv := UvDoll.new()
+	dv.figure = "res://Assets/uv/folk/figures/a-wanderer-ai.json"
+	v.doll = dv
+	tree.root.add_child(v)
+	ok(a.strikes_live() and v.strikes_live(), "two folk units on the live tree")
+	var was := v.sprite.animation
+	v.hit(3.0, [], a)
+	ok(v.sprite.animation == was and a._on_strike.size() == 2, "the blow is worked out, but its target doesn't reel yet (%s, %d waiting)" % [v.sprite.animation, a._on_strike.size()])
+	var anim := a.animate(&"attacking", {"crit": false})
+	var subs: Array = (a.folk_tree.host_tables[String(anim)] as Dictionary)["frames"]
+	var k := FolkRate.hit_key(subs)
+	var K := FolkTreePose.table_keys(a.folk_tree.fig, String(anim), a.folk_tree.host_tables)
+	var at := _sum(FolkTreePose.key_durs(K).slice(0, k))
+	var f1: Dictionary = a.folk_tree.fig.duplicate()
+	f1["tempo"] = 1.0
+	var at1 := _sum(FolkTreePose.key_durs(FolkTreePose.table_keys(f1, String(anim))).slice(0, k))
+	ok(k > 0 and String((subs[k] as Dictionary).get("phase")) == "strike" and absf(a.hit_time(anim) - at / a.sprite.speed_scale) < 1e-4,
+			"the blow lands on the strike's contact (key %d), %.3f s in on the scaled track (%.3f s at tempo 1)" % [k, a.hit_time(anim), at1])
+	ok(a.hit_time(anim) > at1 / maxf(a.sprite.speed_scale, 0.01) + 1e-3, "later than unscaled: the wind-up takes the tempo")
+	a.sprite.frame = k
+	a.folk_tree.sync_host()
+	ok(String((a.folk_tree.host_tables[String(anim)]["frames"][a.sprite.frame] as Dictionary).get("phase")) == "strike" and not a.folk_tree.smear_px.is_empty(),
+			"the drawing on show then: the strike, smeared")
+	ok(v.sprite.animation == was, "not before the strike")
+	a._struck(a._strike_gen)  # the strike's timer
+	ok(v.sprite.animation == &"hit", "on the strike: its target reels (%s)" % v.sprite.animation)
+	ok(a._on_strike.is_empty(), "nothing left waiting")
+	v.hit(1.0, [])
+	ok(true, "a blow from nobody: shown at once")
+	for u: Unit in [a, v]:
+		tree.root.remove_child(u)
+		u.free()
+
+
+# Bioforge: a Tempo beside the draw rate (Default or Fixed, a slider and a typed value), live in the preview, saved with the rate.
+func test_bioforge_tempo() -> void:
+	var path := "user://tempo_test_overlay.json"
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+	var b: Bioforge = load(Bioforge.SCENE).instantiate()
+	b.travels = false
+	b.rate_path = path
+	tree.root.add_child(b)
+	b.anim = "walk"
+	b.load_anim()
+	ok(not b.find_children("TempoMode", "OptionButton", true, false).is_empty() and not b.find_children("SaveTempo", "Button", true, false).is_empty(), "the Animate tab has a tempo and Save tempo")
+	var ui: Dictionary = b.get_meta(&"tempo_ui")
+	ok(b.tempo_mode == "default" and String((ui["shown"] as Label).text).begins_with("Default: 0.75"), "Default: the project's 0.75 (%s)" % (ui["shown"] as Label).text)
+	(b.find_children("Play", "CheckButton", true, false)[0] as CheckButton).button_pressed = true
+	var len0 := _sum(b.preview.durs)
+	(ui["spin"] as SpinBox).value = 1.5
+	ok(b.tempo_mode == "fixed" and is_equal_approx(b.tempo_value, 1.5) and is_equal_approx((ui["slider"] as HSlider).value, 1.5), "a typed 1.5: fixed, the slider follows")
+	ok(absf(_sum(b.preview.durs) - len0 * 0.75 / 1.5) < 1e-6, "the preview live at it: half as long (%.3f s, was %.3f s)" % [_sum(b.preview.durs), len0])
+	(ui["slider"] as HSlider).value = 0.5
+	ok(absf(_sum(b.preview.durs) - len0 * 0.75 / 0.5) < 1e-6, "the slider: live, at 0.5")
+	BioforgeRate.save_tempo(b)
+	var o := UvFigure.json(path)
+	ok(is_equal_approx(float(o.get("tempo", {}).get("anims", {}).get("walk", -1)), 0.5), "Save tempo writes it beside the rate (%s)" % [o])
+	(ui["mode"] as OptionButton).select(0)
+	(ui["mode"] as OptionButton).item_selected.emit(0)
+	BioforgeRate.save_tempo(b)
+	o = UvFigure.json(path)
+	ok(not (o.get("tempo", {}).get("anims", {}) as Dictionary).has("walk"), "Default saved: the entry taken away")
+	(b.find_children("Play", "CheckButton", true, false)[0] as CheckButton).button_pressed = false
+	b.free()
+	DirAccess.remove_absolute(path)

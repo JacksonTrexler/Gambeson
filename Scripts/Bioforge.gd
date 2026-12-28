@@ -68,6 +68,8 @@ var preview: FolkTree  # Play: the live tree playing the animation at its draw r
 var rate_mode := "default"  # the animation's draw rate (BioforgeRate): default, auto or fixed (rate_value drawings a second)
 var rate_value := 10.0
 var rate_path := BioforgeRate.RATE_OVERLAY  # where Save rate writes (a test points it at a file of its own)
+var tempo_mode := "default"  # the animation's tempo (BioforgeRate, docs/folk/runtime.md "Tempo"): default or fixed (tempo_value)
+var tempo_value := FolkRate.TEMPO_DEFAULT
 var hair_pick: OptionButton
 var wind_pick: OptionButton
 var stage_label: Label

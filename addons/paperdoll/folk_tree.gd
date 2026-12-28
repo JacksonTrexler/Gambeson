@@ -521,7 +521,7 @@ func host_steps(an: String) -> Array:
 		var mins: Array = []
 		for sub: Dictionary in fr:
 			mins.append(int(sub.get("draw", 1)))
-		_rates[k] = FolkRate.steps(d, bool((host_tables[an] as Dictionary).get("loop", false)), D, mins)
+		_rates[k] = FolkRate.steps(d, bool((host_tables[an] as Dictionary).get("loop", false)), D, mins, FolkRate.most_of(fig, fr), FolkRate.spared(fr))
 	return _rates[k]
 
 

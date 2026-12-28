@@ -194,6 +194,8 @@ func test_raised_staff_moments_stay_raised() -> void:
 	var grounded := 0
 	for an: String in ["staff_raise", "staff_attack", "run", "attack"]:
 		for f: Array in FolkTreePose.table_keys(fig, an)["keys"]:
+			if String((f[1] as Dictionary).get("a", "")) == "idle":
+				continue  # an attack's lead and last settle key are the end pose, the idle's first key, where the staff rests (docs/folk/combat.md "Attack phases")
 			if (f[0] as Dictionary).has("staff_ground"):
 				grounded += 1
 	ok(grounded == 0, "the raise, the spiral, the run and the swing keep the staff off the ground (%d grounded keys)" % grounded)

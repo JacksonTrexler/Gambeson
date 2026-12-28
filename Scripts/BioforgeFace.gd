@@ -55,7 +55,7 @@ static func play(bio: Node, name: String, k: float) -> Array:
 	var steps := FolkFx.scaled(e.get("steps", []), k)
 	if e.get("loop", false):
 		steps = steps + steps
-	var gap := 1.0 / float(e.get("fps", 12))
+	var gap := 1.0 / (float(e.get("fps", 12)) * FolkRate.tempo_of(BioforgeRate.fig_of(bio), name))  # (the tempo, as FolkFx)
 	var body: FolkBody = bio.body
 	var was: Variant = bio.get_meta(&"emote") if bio.has_meta(&"emote") else null
 	if was is Tween and (was as Tween).is_valid():

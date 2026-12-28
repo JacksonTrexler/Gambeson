@@ -66,7 +66,9 @@ re-timed by its keys' stages, as sub-frame keys the timing track and the tree bo
   by state and float and all) and settles back into it. So attack > attack.combo > attack > ... joins with no snap (0 px at a boundary;
   from an idle frame mid-loop at most 1), either goes back to idle exactly (the attack's last drawing is the idle's first, pixel for
   pixel), and `Unit.animate`'s window still alternates the two (`FolkCombat.combo`).
-- Drawings an attack makes now, at 8 a second (orc and starman): attacking 17 in 0.6 s, the combo 17 (before: 8 in 0.4 s).
+- Drawings an attack makes now, at 8 a second (orc and starman): attacking 17 in 0.6 s, the combo 17 (before: 8 in 0.4 s). With the tempo
+  (docs/folk/runtime.md "Tempo": 0.75, and attacks at most 14 drawings a second): attacking and its combo 15 in 1.07 s, the strike's keys
+  still keys only and smeared, the slow phases drawn out; a target's reaction waits for the strike drawing.
 - Tests: `Tests/folk_attack_phase_test.gd` (slow, fast, slow step sizes per phase for a sword, a greatsword, a dagger and a maul; smears
   only on strike drawings; the settle's bounce and its stillness on the idle's first key; combo boundaries; reels; the rate; the
   smoothness check). Samples: `godot --headless --path . -s Util/folk_attack_capture.gd -- out=/tmp/atk figs=... seq=attacking,attacking.combo,idle`

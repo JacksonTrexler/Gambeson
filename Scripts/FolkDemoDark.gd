@@ -464,7 +464,8 @@ func _emote(nm: String, emote: String) -> void:
 	if e.is_empty():
 		return
 	var steps := FolkFx.scaled(e.get("steps", []), 1.0)
-	_emotes[nm] = {"steps": steps, "fps": float(e.get("fps", 12)), "loop": bool(e.get("loop", false)),
+	var tr: FolkTree = units[nm]["tree"]
+	_emotes[nm] = {"steps": steps, "fps": float(e.get("fps", 12)) * FolkRate.tempo_of(tr.fig, emote), "loop": bool(e.get("loop", false)),  # (the tempo, as FolkFx)
 		"loop_from": FolkFx.scaled_index(e.get("steps", []), int(e.get("loop_from", 0)), 1.0), "t": 0.0}
 
 

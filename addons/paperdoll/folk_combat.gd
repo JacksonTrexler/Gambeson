@@ -146,11 +146,11 @@ static func follow(a: Dictionary) -> Dictionary:
 
 # Which animation an attack plays (Unit.animate): each second attack within the window of the one before plays its follow-up
 # (<name>.combo; DollLook.resolve falls back to the name itself where there is none). state: the unit's own {at, n}; now: msec.
-static func combo(state: Dictionary, named: StringName, now: int) -> StringName:
+static func combo(state: Dictionary, named: StringName, now: int, tempo := 1.0) -> StringName:
 	var CB: Dictionary = C().get("combo", {})
 	if not (CB.get("plays", []) as Array).has(String(named)):
 		return named
-	var within := state.has("at") and now - int(state["at"]) <= int(CB.get("window_ms", 2500))
+	var within := state.has("at") and now - int(state["at"]) <= roundi(float(CB.get("window_ms", 2500)) / maxf(tempo, 0.01))  # the window as long as the attacks are (the tempo: FolkRate)
 	state["n"] = int(state.get("n", 0)) + 1 if within else 0
 	state["at"] = now
 	return StringName(String(named) + ".combo") if int(state["n"]) % 2 == 1 else named

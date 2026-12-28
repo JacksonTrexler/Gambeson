@@ -61,6 +61,11 @@ static func _norm(v: Variant) -> Variant:
 
 # The names an animation is looked up by: as played, then its stems, then the animation its keys come from (frames[0].a).
 static func chain(name: String, K := {}) -> Array:
+	return chain_subs(name, (K.get("keys", []) as Array).map(func(k: Array) -> Dictionary: return k[1]))
+
+
+# chain() from a table's sub-frames (its "frames") rather than its keys.
+static func chain_subs(name: String, subs: Array) -> Array:
 	var out: Array = [name]
 	var n := name
 	if n.ends_with("!"):
@@ -69,12 +74,11 @@ static func chain(name: String, K := {}) -> Array:
 	while n.contains("."):
 		n = n.substr(0, n.rfind("."))
 		out.append(n)
-	var keys: Array = K.get("keys", [])
 	var k0 := 0
-	while k0 < keys.size() - 1 and (keys[k0][1] as Dictionary).get("lead", false):
+	while k0 < subs.size() - 1 and (subs[k0] as Dictionary).get("lead", false):
 		k0 += 1  # an attack's lead from the idle (FolkCombat.phased) isn't where its keys come from
-	if not keys.is_empty():
-		var a := String((keys[k0][1] as Dictionary).get("a", ""))
+	if not subs.is_empty():
+		var a := String((subs[k0] as Dictionary).get("a", ""))
 		if a != "" and not out.has(a):
 			out.append(a)
 	return out
@@ -126,10 +130,9 @@ static func auto(fig: Dictionary, K: Dictionary, lo := -1.0, hi := -1.0) -> floa
 		hi = b.y
 	var P: Array = K.get("keys", [])
 	var N := P.size()
-	var kfps := maxf(float(K.get("fps", 8)), 0.01)
 	if N <= 1:
 		return lo
-	var key := [fig.hash(), P.hash(), kfps, bool(K.get("loop", false))].hash()
+	var key := [fig.hash(), P.hash(), bool(K.get("loop", false))].hash()
 	var steps := 0
 	if _auto.has(key):
 		steps = _auto[key]
@@ -144,9 +147,10 @@ static func auto(fig: Dictionary, K: Dictionary, lo := -1.0, hi := -1.0) -> floa
 			_auto.clear()
 		_auto[key] = steps
 	var span2 := N if bool(K.get("loop", false)) else N - 1
-	var secs := 0.0  # the moves' time (keys of their own lengths: sub "dur")
+	var secs := 0.0  # the moves' time (keys of their own lengths: sub "dur", the tempo and the attack's density: timed())
+	var D := FolkTreePose.key_durs(K)
 	for i in span2:
-		secs += float(((P[i] as Array)[1] as Dictionary).get("dur", 1.0)) / kfps
+		secs += float(D[i])
 	var r := float(steps) / maxf(secs, 1e-6)
 	return clampf(roundf(r), lo, hi)
 
@@ -168,7 +172,10 @@ static func pixel_steps(fig: Dictionary, a: Dictionary, b: Dictionary, sa := {},
 # Key priority: the drawings each key gets (itself and the in-betweens after it), from each key's length of time (seconds), at rate
 # drawings a second. A running count gives the drawings a second over the whole animation; every key gets one at least (never skipped);
 # one that doesn't loop holds its last key (one drawing). 0: keys only.
-static func steps(durs: Array, loop: bool, rate: float, mins: Array = []) -> Array:
+# most: above 0, the most drawings a second over the whole animation (an attack's density, timed()): in-betweens are taken away, the
+# biggest share first (the earliest of equals), the spared keys' last (spare: the slow ends', spared()), never a key; the keys themselves
+# may come faster (timed() makes room for them and the slow ends' in-betweens).
+static func steps(durs: Array, loop: bool, rate: float, mins: Array = [], most := 0.0, spare: Array = []) -> Array:
 	var n := durs.size()
 	var out: Array = []
 	if n == 0:
@@ -185,6 +192,28 @@ static func steps(durs: Array, loop: bool, rate: float, mins: Array = []) -> Arr
 		var s := maxi(maxi(1, int(mins[i]) if i < mins.size() else 1), want - drawn)  # a key's own fewest (sub "draw": a slow phase's in-betweens)
 		out.append(s)
 		drawn += s
+	if most > 0.0:
+		var total := 0.0
+		for d: Variant in durs:
+			total += float(d)
+		var budget := maxi(n, floori(total * most + 1e-6))
+		var extra := 0
+		for s: int in out:
+			extra += s
+		extra -= budget
+		while extra > 0:
+			var at := -1
+			for pass_ in 2:
+				for i in n:
+					var kept := i < spare.size() and bool(spare[i])
+					if kept == (pass_ == 1) and int(out[i]) > 1 and (at < 0 or int(out[i]) > int(out[at])):
+						at = i
+				if at >= 0:
+					break
+			if at < 0:
+				break
+			out[at] = int(out[at]) - 1
+			extra -= 1
 	return out
 
 
@@ -198,3 +227,158 @@ static func even(n: int, fps: float, loop: bool, rate: float) -> Array:
 
 static func forget() -> void:
 	_auto.clear()
+
+
+# ---- tempo (docs/folk/runtime.md "Tempo") ----
+# Jackson, 2026-12-28: "in general, lower fps somewhat without dropping frames per animation" and "Keep every key". The tempo scales
+# every animation's key timing (1 as the tables are written; 0.75 the keys three quarters as fast, each drawing held a third longer):
+# every key and every drawing is kept, the animation lasts longer. Looked up as the rate is: the figure's own "tempo" (a number for all its
+# animations, or {anim: tempo}), the rig's tempo.styles[style][anim], tempo.anims[anim], tempo.default (80-rate.json), the project
+# setting gambeson/folk/tempo (0.75). The timing track (FolkRuntime.clock) and the tree (FolkTreePose.table_keys) both read timed(), so
+# battle and the tree agree.
+
+const TEMPO_SETTING := "gambeson/folk/tempo"
+const TEMPO_DEFAULT := 0.75
+const TEMPO_MIN := 0.1
+const TEMPO_MAX := 4.0
+const ATTACK_MOST := 14.0  # an attack's drawings a second at most (draw_rate.attack_most): its in-betweens thinned, its slow phases eased out for its keys
+
+
+static func _tnorm(v: Variant) -> Variant:
+	if v is String or v is StringName:
+		var s := String(v).strip_edges()
+		return clampf(s.to_float(), TEMPO_MIN, TEMPO_MAX) if s.is_valid_float() else null
+	if v is float or v is int:
+		return clampf(float(v), TEMPO_MIN, TEMPO_MAX)
+	return null
+
+
+# The project's tempo.
+static func project_tempo() -> float:
+	var v: Variant = _tnorm(ProjectSettings.get_setting(TEMPO_SETTING, TEMPO_DEFAULT))
+	return float(v) if v != null else TEMPO_DEFAULT
+
+
+# The rig's tempo table (80-rate.json): {default, anims: {name: tempo}, styles: {style: {name: tempo}}}.
+static func tempo_table() -> Dictionary:
+	var t: Variant = UvFolk.R().get("tempo", {})
+	return t if t is Dictionary else {}
+
+
+# The tempo written for an animation a figure plays, by its names (chain_subs) or null: the figure's, the rig's style's, the rig's.
+static func tempo_spec(fig: Dictionary, name: String, subs: Array = []) -> Variant:
+	var names := chain_subs(name, subs)
+	var own: Variant = fig.get("tempo")
+	if own is Dictionary:
+		for n: String in names:
+			var v: Variant = _tnorm((own as Dictionary).get(n))
+			if v != null:
+				return v
+	elif _tnorm(own) != null:
+		return _tnorm(own)
+	var T := tempo_table()
+	var st: Variant = (T.get("styles", {}) as Dictionary).get(UvFolk.style_of(fig), {}) if T.get("styles") is Dictionary else {}
+	for n: String in names:
+		if st is Dictionary:
+			var v: Variant = _tnorm((st as Dictionary).get(n))
+			if v != null:
+				return v
+		var w: Variant = _tnorm((T.get("anims", {}) as Dictionary).get(n)) if T.get("anims") is Dictionary else null
+		if w != null:
+			return w
+	return _tnorm(T.get("default"))
+
+
+# The tempo of an animation a figure plays (subs: its table's sub-frames, for the name its keys come from).
+static func tempo_of(fig: Dictionary, name: String, subs: Array = []) -> float:
+	var v: Variant = tempo_spec(fig, name, subs)
+	return float(v) if v != null else project_tempo()
+
+
+# Whether a table is timed by attack phases (FolkCombat.phased: its keys carry "phase").
+static func phased(subs: Array) -> bool:
+	for sub: Variant in subs:
+		if sub is Dictionary and (sub as Dictionary).has("phase"):
+			return true
+	return false
+
+
+# The most drawings a second of an animation (0: no cap): an attack's (a phased table) draw_rate.attack_most (14), or the figure's own
+# "attack_most".
+static func most_of(fig: Dictionary, subs: Array) -> float:
+	if not phased(subs):
+		return 0.0
+	var v: Variant = fig.get("attack_most", table().get("attack_most", ATTACK_MOST))
+	return maxf(0.0, float(v)) if (v is float or v is int) else ATTACK_MOST
+
+
+# A table animation ({fps, loop, frames}) as it plays: {fps (keys a second, times the tempo), loop, frames, durs (each key's length in
+# keys: sub "dur", 1 when unset), most (most_of), tempo}. An attack whose keys and slow ends' in-betweens would come faster than its most
+# has its slow phases (every key but the strike's) drawn out until they fit, so the strike stays fast against the wind-up and the settle
+# and no key is lost.
+static func timed(fig: Dictionary, name: String, a: Dictionary) -> Dictionary:
+	var subs: Array = a.get("frames", [])
+	var t := tempo_of(fig, name, subs)
+	var fps := maxf(float(a.get("fps", 8)), 0.01) * t
+	var durs: Array = []
+	var total := 0.0
+	var quick := 0.0
+	for sub: Variant in subs:
+		var d := float((sub as Dictionary).get("dur", 1.0)) if sub is Dictionary else 1.0
+		durs.append(d)
+		total += d
+		if sub is Dictionary and String((sub as Dictionary).get("phase", "")) == "strike":
+			quick += d
+	var most := most_of(fig, subs)
+	if most > 0.0 and total > 0.0:
+		var want := subs.size()  # the keys and the slow ends' own in-betweens (sub "draw" of the spared keys: the wind-up's, the settle's)
+		var sp := spared(subs)
+		for i in subs.size():
+			if bool(sp[i]):
+				want += maxi(0, int((subs[i] as Dictionary).get("draw", 1)) - 1)
+		var need := float(want) / most * fps  # their least length (in keys) at the most drawings a second
+		if total < need - 1e-6 and total - quick > 1e-6:
+			var f := (need - quick) / (total - quick)
+			for i in subs.size():
+				if String((subs[i] as Dictionary).get("phase", "")) != "strike":
+					durs[i] = float(durs[i]) * f
+	return {"fps": fps, "loop": bool(a.get("loop", false)), "frames": subs, "durs": durs, "most": most, "tempo": t}
+
+
+# The keys whose in-betweens an attack's density cap takes last (steps' spare): the slow ends, the wind-up's (phase "in": its small first
+# steps) and the settle's (the way back to the end pose, drawn by its distance); the follow-through's go first.
+static func spared(subs: Array) -> Array:
+	return subs.map(func(sub: Variant) -> bool: return sub is Dictionary and String((sub as Dictionary).get("phase", "")) in ["in", "settle"])
+
+
+# How long an animation lasts (seconds) as timed() plays it.
+static func length_of(T: Dictionary) -> float:
+	var s := 0.0
+	for d: Variant in T.get("durs", []):
+		s += float(d)
+	return s / maxf(float(T.get("fps", 8)), 0.01)
+
+
+# The key a blow lands on (an attack's contact: the last key of its first strike run; else the first key whose stage is one of
+# HIT_STAGES; -1 none): A, the figure's played animations (UvFolk.played), for the stages.
+const HIT_STAGES := ["strike", "impact", "contact", "release", "full release", "slam", "flash", "chop", "hack", "jab", "cut", "thrust", "plunge", "crack"]
+
+
+static func hit_key(subs: Array, A := {}) -> int:
+	var at := -1
+	for i in subs.size():
+		if String((subs[i] as Dictionary).get("phase", "")) == "strike":
+			at = i
+		elif at >= 0:
+			return at
+	if at >= 0:
+		return at
+	if A.is_empty():
+		return -1
+	for i in subs.size():
+		var sub: Dictionary = subs[i]
+		var fr: Array = (A.get(String(sub.get("a", "")), {}) as Dictionary).get("frames", [])
+		var k := int(sub.get("k", 0))
+		if k >= 0 and k < fr.size() and String((fr[k] as Dictionary).get("stage", "")) in HIT_STAGES:
+			return i
+	return -1

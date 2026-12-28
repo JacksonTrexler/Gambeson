@@ -1,8 +1,19 @@
 {
- "_about": "The live tree's draw rate per animation (FolkRate, docs/folk/runtime.md 'Draw rate'): drawings a second, \"auto\" (from the keys' whole-pixel steps, clamped to auto.min..auto.max), or 0 for keys only. Unlisted animations take the project setting gambeson/folk/draw_rate (8; 10 before 2026-12-28). A key is always drawn at its own time, so keys faster than the rate play keys only. Bioforge's Draw rate writes here.",
+ "_about": "The live tree's draw rate per animation (FolkRate, docs/folk/runtime.md 'Draw rate'): drawings a second, \"auto\" (from the keys' whole-pixel steps, clamped to auto.min..auto.max), or 0 for keys only. Unlisted animations take the project setting gambeson/folk/draw_rate (8; 10 before 2026-12-28). A key is always drawn at its own time, so keys faster than the rate play keys only. attack_most: an attack's (a table timed by its phases) drawings a second at most, in-betweens thinned and its slow phases drawn out so its keys fit. tempo (docs/folk/runtime.md 'Tempo'): how fast the keys come, 1 as written; default, anims, styles as the rate; unset, the project setting gambeson/folk/tempo (0.75). Bioforge's Draw rate and Tempo write here.",
  "draw_rate": {
-  "auto": {"min": 5, "max": 20},
-  "anims": {"idle": "auto", "debuffed": "auto"},
+  "auto": {
+   "min": 5,
+   "max": 20
+  },
+  "anims": {
+   "idle": "auto",
+   "debuffed": "auto"
+  },
+  "styles": {},
+  "attack_most": 14
+ },
+ "tempo": {
+  "anims": {},
   "styles": {}
  }
 }

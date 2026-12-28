@@ -135,7 +135,7 @@ were already keys only and stay so; the orc's idle (auto) 6 a second either way 
 (docs/folk/combat.md "Attack phases": 17 drawings in 0.6 s, before 8 in 0.4 s). Lowering walk or run further would mean slowing their
 keys (a pace change), not the cap. A key's sub-frame may carry `dur` (its length in keys), `ease` and `draw` (its fewest drawings).
 
-Jackson, 2026-12-28: "Keep every key". When an animation's keys come faster than its rate (walk 16 a second, attack 20), every key is still drawn, so it plays faster than the cap; the cap only thins the in-betweens.
+Jackson, 2026-12-28: "Keep every key". When an animation's keys come faster than its rate (walk 16 a second, attack 20), every key is still drawn, so it plays faster than the cap; the cap only thins the in-betweens. So the frames themselves are slowed by the tempo (below, "Tempo"): every key kept, each held longer.
 
 Jackson, 2026-12-27: "throttle it to 10 per second / adjust based on how fine grained the animation data is / configurable by animation
 via slider or write in within bioforge. / key poses should get frame priority". `FolkRate` (addons/paperdoll/folk_rate.gd) says how many
@@ -163,6 +163,61 @@ drawings a second the live tree makes of an animation; the unit's timing track s
   bounds and order, overrides, a unit following at its rate, Bioforge); Tests/folk_smooth_test.gd `test_clean_at_every_rate` (no
   reversal or other flag at 6, 8, 10, 12, 16, 20, 24 and each animation's own). Samples: `Util/folk_rate_capture.gd` then
   `Util/folk_rate_gif.py` (each drawing its own time; a dot marks a key).
+
+## Tempo
+
+Jackson, 2026-12-28: "in general, lower fps somewhat without dropping frames per animation", and earlier the same day "Keep every key".
+Lowering the draw rate (above) changed nothing you could see: walk, run, cast and hurt keys already came faster than the cap, and the
+attack phases had made attacks denser (28 drawings a second). The tempo keeps every frame and holds each one longer, so animations play
+somewhat slower.
+
+- **The tempo** (`FolkRate.tempo_of`): the project setting `gambeson/folk/tempo` (**0.75**: keys three quarters as fast, every drawing held
+  a third longer) unless something nearer says otherwise, looked up like the rate: the figure's own `tempo` (a number, or `{anim: tempo}`),
+  the rig's `tempo.styles[style][anim]`, `tempo.anims[anim]`, `tempo.default` (Assets/rigs/folk.d/80-rate.json), by the same names
+  (as played, its stems, the animation its keys come from). Clamped 0.1..4. No key and no drawing is dropped; the draw rate's cap
+  still applies on top, against the slower keys (auto rates come out lower with them).
+- **One timing for battle and the tree** (`FolkRate.timed(fig, name, table)`: keys a second x the tempo, each key's length): read by
+  `FolkTreePose.table_keys` (so `FolkTree.play`, `table_schedule`, `FolkRate.auto` and the exports) and by `FolkRuntime.clock` (the timing
+  track a unit's sprite plays: its speeds and frame durations), so `animation_finished`, the tree's in-betweens and `host_steps` agree.
+  FolkFx emotes (and the dark demo's, and Bioforge's emote preview) step at their fps x the tempo.
+- **Attacks: at most 14 drawings a second** (`draw_rate.attack_most`, a figure's own `attack_most`; only tables timed by attack phases).
+  First every key and the slow ends' own in-betweens (the wind-up's eased first steps, the settle's way back drawn by its distance) must
+  fit: when they would come faster than 14 a second, every key but the strike's is drawn out until they do (`timed()`), so the strike stays
+  fast against the wind-up and the settle. Then the in-betweens over 14 a second are taken (`FolkRate.steps(..., most, spare)`), the
+  follow-through's first, never a key: the smeared strike drawings, the overshoot and return and the hair and cloth swing (all keys) stay.
+- **Hits land on the strike drawing.** Battle works a blow out before the attacker's animation plays, and the attack now takes a while:
+  a folk attacker on the live tree holds what its target shows of the blow (its wince and red flash, `Unit._winced`; its hurt animation)
+  until its own strike drawing (`Unit.on_strike`; `Unit.animate` times it by `Unit.hit_time`: the scaled track up to `FolkRate.hit_key`, the
+  last key of the first strike run, else a key whose stage is a contact or a release), or `STRIKE_WAIT` (0.3 s) when it plays no attack.
+  The damage itself is at once, as before. `Unit.anim_length` gives an animation's scaled length. The combo window (`combo.window_ms`)
+  is divided by the tempo (`FolkCombat.combo(..., tempo)`), so it is as long as the attacks are.
+- **Bioforge**, under the draw rate: Tempo Default / Fixed, a slider (0.25..2) and a typed value (0.1..4), the resolved tempo and the
+  animation's length in words, live in Play (the figure's own tempo for that animation); **Save tempo** writes `tempo.anims[anim]` into
+  80-rate.json (Default takes the entry away).
+- Before (tempo 1) and after (0.75, attacks capped), at the default draw rate 8, drawings and length:
+
+  | | tavern (t0) before | after | orc (tiara) before | after |
+  |---|---|---|---|---|
+  | walk | 8 in 0.50 s (16/s) | 8 in 0.67 s (12/s) | 8 in 0.50 s (16/s) | 8 in 0.67 s (12/s) |
+  | run | 8 in 0.36 s (22/s) | 8 in 0.48 s (16.5/s) | 8 in 0.36 s (22/s) | 8 in 0.48 s (16.5/s) |
+  | idle (auto) | 9 in 1.33 s (6.8/s) | 9 in 1.78 s (5.1/s) | 8 in 1.33 s (6/s) | 9 in 1.78 s (5.1/s) |
+  | attacking | 16 in 0.60 s (26.7/s) | 15 in 1.07 s (14/s) | 16 in 0.60 s (26.7/s) | 15 in 1.07 s (14/s) |
+  | attacking.combo | 16 in 0.60 s (26.7/s) | 15 in 1.07 s (14/s) | 16 in 0.60 s (26.7/s) | 15 in 1.07 s (14/s) |
+  | hurt | 8 in 0.44 s (18/s) | 8 in 0.59 s (13.5/s) | 8 in 0.44 s (18/s) | 8 in 0.59 s (13.5/s) |
+  | cast | 8 in 0.50 s (16/s) | 8 in 0.67 s (12/s) | 8 in 0.50 s (16/s) | 8 in 0.67 s (12/s) |
+
+  The attack lost one follow-through in-between (16 at 1.07 s would be 15 a second); a two-hander's attack (its settle drawn by a longer
+  way back) comes to 17 in 1.21 s, a flourished heavy 18 to 22 in 1.3 to 1.6 s. Lower `attack_most` (or the tempo) for slower attacks,
+  raise it for snappier ones.
+- **The walk's float edge.** With more in-betweens at the slower keys a seam showed (the sun cleric's run at 24 a second: an ankle at
+  27.999999 read as row 27, then a two-row jump back to the first key): between the keys a walked path now reads a float within 1e-6 of a
+  pixel's edge as on it (`FolkTreePose._deblip`, `EDGE`); the keys floor as before.
+- **Checks.** Tests/folk_rate_test.gd: the tempo scales the length (1 / tempo) and keeps every key at tempos 0.5..1.5 and rates 0..16, the
+  overrides, the timing track and the tree agreeing (frame lengths and drawings), the attack density cap (14 a second, every key, a
+  strike key under half a slow one), the combo window, a blow's reaction held for the strike drawing (smeared, on the scaled track),
+  Bioforge's Tempo. Sample: `r13-tempo.gif` (walk, attack and combo, hurt, cast; the curly fighter and the orc, before and after side
+  by side, each drawing its real length; a bar for the attack phase, a red mark on smeared drawings): `Util/folk_attack_capture.gd`
+  before and after, then `python3 Util/folk_tempo_gif.py before/ after/ out.gif 8`.
 
 ## Faces, emotes, injuries
 

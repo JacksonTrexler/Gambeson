@@ -45,6 +45,7 @@ enabled=PackedStringArray("res://addons/forges/plugin.cfg", "res://addons/paperd
 [gambeson]
 
 folk/draw_rate=8
+folk/tempo=0.75
 
 [gui]
 

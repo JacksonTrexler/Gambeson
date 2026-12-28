@@ -1046,11 +1046,13 @@ static func walk(fig: Dictionary, a: Dictionary, b: Dictionary, sa := {}, sb := 
 # much as BLIP past that pixel's edge (a hip at rest grazing the row above as its legs' angles ease) stays the pixel it was; an arc
 # that truly rises and falls keeps its peak. [[pixel, the sample it starts at], ...] in order.
 const BLIP := 0.5
+const EDGE := 1e-6  # between the keys, a float this close under a pixel's edge is on it (sums of cosines land a hair short: 27.999999 is row 28); the keys floor as cut() does
 static func _deblip(vals: Array) -> Array:
 	var L: Array = [[int(floor(float(vals[0]))), 0]]  # [pixel, the sample it starts at]
+	var last := vals.size() - 1
 	for i in range(1, vals.size()):
 		var f := float(vals[i])
-		var v := int(floor(f))
+		var v := int(floor(f + (EDGE if i < last else 0.0)))
 		if v == int(L[-1][0]):
 			continue
 		var j := L.size() - 2
@@ -1210,7 +1212,8 @@ static func table_keys(fig: Dictionary, name: String, tables := {}) -> Dictionar
 	var out: Array = []
 	for sub: Dictionary in subs:
 		out.append([UvFolk.pose_of(fig, sub), sub])
-	return {"fps": float(a.get("fps", 8)), "loop": bool(a.get("loop", false)), "keys": out}
+	var TT := FolkRate.timed(fig, name, {"fps": a.get("fps", 8), "loop": a.get("loop", false), "frames": subs})  # the tempo, an attack's density (docs/folk/runtime.md "Tempo")
+	return {"fps": float(TT["fps"]), "loop": bool(a.get("loop", false)), "keys": out, "durs": TT["durs"], "most": TT["most"], "tempo": TT["tempo"]}
 
 
 # A table animation (table_keys) as n frames [pose, sub]: key frames exactly, in-betweens at whole-pixel steps (inbetween) between
@@ -1251,7 +1254,7 @@ static func table_schedule(fig: Dictionary, K: Dictionary, rate: float) -> Array
 	var kd := 1.0 / maxf(float(K["fps"]), 0.01)
 	var loop: bool = K["loop"]
 	var D := key_durs(K)
-	var S := FolkRate.steps(D, loop, rate, key_mins(K))
+	var S := FolkRate.steps(D, loop, rate, key_mins(K), float(K.get("most", 0.0)), FolkRate.spared((K["keys"] as Array).map(func(k: Array) -> Dictionary: return k[1])))
 	var out: Array = []
 	for i in N:
 		var a: Array = P[i]
@@ -1268,8 +1271,11 @@ static func table_schedule(fig: Dictionary, K: Dictionary, rate: float) -> Array
 static func key_durs(K: Dictionary) -> Array:
 	var kd := 1.0 / maxf(float(K["fps"]), 0.01)
 	var out: Array = []
+	var D: Array = K.get("durs", [])  # (table_keys: FolkRate.timed's, an attack's slow phases drawn out for its density)
+	var i := 0
 	for a: Array in K["keys"]:
-		out.append(kd * float((a[1] as Dictionary).get("dur", 1.0)))
+		out.append(kd * (float(D[i]) if i < D.size() else float((a[1] as Dictionary).get("dur", 1.0))))
+		i += 1
 	return out
 
 

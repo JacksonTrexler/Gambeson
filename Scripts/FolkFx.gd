@@ -36,7 +36,7 @@ static func play(on: AnimatedSprite2D, as_doll: Paperdoll, name: String, at_stre
 		fx.steps = fx.steps.map(func(st: Dictionary) -> Dictionary: return FolkCombat.reeled(st))
 	fx.looping = bool(e.get("loop", false))
 	fx.loop_from = scaled_index(e.get("steps", []), int(e.get("loop_from", 0)), fx.strength)
-	fx.fps = float(e.get("fps", 12))
+	fx.fps = float(e.get("fps", 12)) * FolkRate.tempo_of((as_doll as UvDoll).spec(), name)  # the tempo (FolkRate.timed): an emote is as unhurried as the animations
 	fx.t = 0.0
 	fx._drawn = ""
 	fx._show()

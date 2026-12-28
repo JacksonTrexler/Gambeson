@@ -156,5 +156,9 @@ func test_tree_node_builds() -> void:
 			shown += 1
 	ok(shown > 15, "the parts show (%d)" % shown)
 	t.play("walk", 24.0)
-	ok(t.frame_count() == FolkTreePose.frames_at(t.fig, "walk", 24.0), "playing at 24 fps")
+	var KW := FolkTreePose.table_keys(t.fig, "walk")
+	var walk_secs := 0.0
+	for kd: float in FolkTreePose.key_durs(KW):
+		walk_secs += kd
+	ok(t.frame_count() == roundi(walk_secs * 24.0), "playing at 24 fps (its keys' time at the tempo: %d drawings in %.3f s)" % [t.frame_count(), walk_secs])
 	t.free()

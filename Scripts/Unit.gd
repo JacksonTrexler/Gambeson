@@ -2985,7 +2985,12 @@ func hit(raw: float, tags: Array[StringName], by: Unit = null, rounds := 0) -> i
 		if blow.get("aware", false) and illusory > 0:
 			illusory_aware = true
 	if taken > 0:
-		animate(&"hit")
+		if by and by != self and is_instance_valid(by) and by.strikes_live():  # shown on the attacker's strike drawing
+			by.on_strike(func() -> void:
+				if is_instance_valid(self) and is_alive():
+					animate(&"hit"))
+		else:
+			animate(&"hit")
 	if by and by != self and taken > 0:
 		by.wrongs[faction] = by.wrongs.get(faction, 0) + 1
 	return taken
@@ -6117,6 +6122,7 @@ func _live_tree() -> void:
 		folk_tree.isolated = true
 		sprite.add_child(folk_tree)
 		sprite.move_child(folk_tree, 0)  # under its banner and any live effect
+	_held_class = (d as UvDoll).held_class()
 	if sig != _tree_sig:
 		_tree_sig = sig
 		folk_tree.build(f)
@@ -6140,7 +6146,7 @@ func animate(state := &"waiting", blow := {}) -> StringName:
 	var frames := sprite.sprite_frames
 	var want := DollLook.state(self, state)  # how it fares at rest (downed, dazed); an action of its own (a roar) plays as itself
 	var named: StringName = ANIMS.get(want, want)
-	named = FolkCombat.combo(_combo, named, Time.get_ticks_msec())  # a second attack soon after: its follow-up (docs/folk/combat.md)
+	named = FolkCombat.combo(_combo, named, Time.get_ticks_msec(), FolkRate.tempo_of(folk_tree.fig, String(named)) if folk_tree else 1.0)  # a second attack soon after: its follow-up (docs/folk/combat.md); its window as slow as the tempo
 	if DollLook.flourish(blow):
 		named = StringName(String(named) + "!")
 	var anim := DollLook.resolve(frames, named)  # one its frames lack: the declared fallback chain (anims.json fallbacks)
@@ -6157,11 +6163,87 @@ func animate(state := &"waiting", blow := {}) -> StringName:
 		if lead != &"":
 			sprite.set_meta(&"then", anim)
 			sprite.play(lead)
+			if not blow.is_empty():
+				_strike_in(anim, anim_length(lead))
 			return anim
 		sprite.play(anim)
 		if frames.get_animation_loop(anim) and frames.get_frame_count(anim) > 2:
 			sprite.frame = posmod(hash(name), frames.get_frame_count(anim))  # a loop (twitchy) starts at the unit's own frame: duplicates don't jitter as one
+	if not blow.is_empty():
+		_strike_in(anim)
 	return anim
+
+
+# ---- its blows land on its strike drawing (docs/folk/runtime.md "Tempo") ----
+# A folk unit on the live tree plays its attack after the battle has worked the blow out, and the attack takes a while (its wind-up, at
+# the tempo): what its target shows of the blow (the wince, the red flash, its hurt animation) waits for the drawing where the blow lands
+# (FolkRate.hit_key: the strike's contact; a cast's release), not for the battle's sums, which are done at once.
+const STRIKE_WAIT := 0.3  # seconds a target's reaction waits, at most, for an attack that never comes to show the blow
+var _on_strike: Array = []  # reactions to its blows waiting for its strike drawing
+var _strike_gen := 0
+var _held_class: StringName = &""
+
+
+# Whether its blows wait for its strike drawing: a folk figure on the live tree, in a scene.
+func strikes_live() -> bool:
+	return folk_tree != null and sprite != null and is_inside_tree()
+
+
+# A reaction to one of its blows, shown on its strike drawing (or after STRIKE_WAIT if it plays none).
+func on_strike(react: Callable) -> void:
+	_on_strike.append(react)
+	if _on_strike.size() == 1:
+		get_tree().create_timer(STRIKE_WAIT).timeout.connect(_struck.bind(_strike_gen))
+
+
+# Shows what waits for its strike in t seconds (now if its animation has no strike drawing).
+func _strike_in(anim: StringName, before := 0.0) -> void:
+	if _on_strike.is_empty():
+		return
+	var t := hit_time(anim)
+	if t < 0.0 or not is_inside_tree():
+		_struck(_strike_gen)
+		return
+	_strike_gen += 1
+	get_tree().create_timer(before + t).timeout.connect(_struck.bind(_strike_gen))
+
+
+func _struck(gen: int) -> void:
+	if gen != _strike_gen or _on_strike.is_empty():
+		return
+	_strike_gen += 1
+	var r := _on_strike.duplicate()
+	_on_strike.clear()
+	for c: Callable in r:
+		if c.is_valid():
+			c.call()
+
+
+# How long an animation its sprite plays lasts (seconds: the timing track's frames at its speed, the tempo and its pace in).
+func anim_length(anim: StringName) -> float:
+	var f := sprite.sprite_frames if sprite else null
+	if not f or not f.has_animation(anim):
+		return 0.0
+	var s := 0.0
+	for i in f.get_frame_count(anim):
+		s += f.get_frame_duration(anim, i)
+	return s / maxf(f.get_animation_speed(anim) * absf(sprite.speed_scale), 0.01)
+
+
+# When in an animation its blow lands (seconds from its start; FolkRate.hit_key on its live tree's table, timed as its timing track
+# plays it), or -1 for one without a strike drawing.
+func hit_time(anim: StringName) -> float:
+	var f := sprite.sprite_frames if sprite else null
+	if not folk_tree or not f or not f.has_animation(anim):
+		return -1.0
+	var subs: Array = (folk_tree.host_tables.get(String(anim), {}) as Dictionary).get("frames", [])
+	var k := FolkRate.hit_key(subs, {} if FolkRate.phased(subs) else UvFolk.played(UvFolk.style_of(folk_tree.fig), UvFolk.weapon_set(folk_tree.fig, _held_class)))
+	if k < 0 or k >= f.get_frame_count(anim):
+		return -1.0
+	var s := 0.0
+	for i in k:
+		s += f.get_frame_duration(anim, i)
+	return s / maxf(f.get_animation_speed(anim) * absf(sprite.speed_scale), 0.01)
 
 
 var _combo := {}  # FolkCombat.combo: when it last attacked and how many in a row
@@ -6320,9 +6402,18 @@ func look_toward(at: Vector2, turn_head := false) -> void:
 func _winced(_u: Unit, blow: Dictionary) -> void:
 	if float(blow.get("damage", 0)) <= 0.0:
 		return
+	var by0: Variant = blow.get("by")
+	if not blow.get("struck", false) and by0 is Unit and is_instance_valid(by0) and by0 != self and (by0 as Unit).strikes_live():
+		var b2 := blow.duplicate()  # shown on the attacker's strike drawing (on_strike)
+		b2["struck"] = true
+		b2["hp_after"] = hp - float(blow["damage"])
+		(by0 as Unit).on_strike(func() -> void:
+			if is_instance_valid(self):
+				_winced(_u, b2))
+		return
 	var k := FolkReact.impact(float(blow["damage"]), max_hp)  # how hard the blow is for it: the flash's depth, the wince's strength
 	flash_hit(k)
-	_injured(FolkFaces.blow_injury(injury, blow.get("tags", []), k), hp - float(blow["damage"]))
+	_injured(FolkFaces.blow_injury(injury, blow.get("tags", []), k), float(blow.get("hp_after", hp - float(blow["damage"]))))
 	var s := FolkReact.strength(k)
 	if float(blow.get("damage", 0)) >= max_hp * 0.25 and doll is UvDoll:
 		wound(&"skin", 6.0)  # a heavy blow (a quarter of its health or more) draws blood for a while
