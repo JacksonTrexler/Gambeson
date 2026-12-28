@@ -31,7 +31,7 @@ static func _say(r: Dictionary) -> String:
 func test_no_jitter_across_the_spread() -> void:
 	var plan := {"u-orc-tiara-ai": ["idle", "walk", "attack", "cast"], "u-orc-cleric-symbol-ai": ["attack", "cleric_curse", "cleric_turn", "walk"],
 		"u-halfling-staff-ai": ["cast", "staff_imbue_other", "walk", "triumph"], "u-barbarian-greataxe-ai": ["agile", "attacking", "guard_high", "walk"],
-		"u-fighter-curly-ai": ["idle", "cast", "rising_cut", "lunge_step"], "u-starman-ai": ["idle", "walk", "cast", "dazed"],
+		"u-fighter-curly-ai": ["idle", "cast", "rising_cut", "lunge_step"], "u-spirit-lightning-ai": ["idle", "walk", "cast", "dazed"],
 		"u-wizard-classic-ai": ["cast", "invoke_blast", "idle"], "u-villager-tired-ai": ["idle", "cast", "walk"],
 		"u-death-knight-ai": ["walk", "attack", "dazed"]}
 	var drawings := 0
@@ -66,7 +66,7 @@ func test_emotes_walk_between_steps() -> void:
 
 # Key frames are the keys exactly: the in-betweens change nothing on a key.
 func test_keys_unchanged() -> void:
-	for n: String in ["u-barbarian-greataxe-ai", "u-starman-ai"]:
+	for n: String in ["u-barbarian-greataxe-ai", "u-spirit-lightning-ai"]:
 		var fig := UvFigure.json(RT % n)
 		var ctx := UvFolk.prepare(fig)
 		var held := FolkSmooth.held_of(fig)

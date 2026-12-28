@@ -42,7 +42,7 @@ func tags() -> Array[StringName]:
 func key() -> String:
 	var ids := PackedStringArray()
 	for p in parts:
-		ids.append(String(p.id) if p else "")
+		ids.append(p.token() if p else "")
 	var slots := PackedStringArray()
 	for s in ramps:
 		slots.append(String(s))

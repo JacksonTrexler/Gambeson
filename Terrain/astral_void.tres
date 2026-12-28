@@ -7,10 +7,14 @@
 [ext_resource type="Resource" path="res://Assets/tiles/parts/void.tres" id="void"]
 [ext_resource type="Resource" path="res://Assets/tiles/parts/starmotes.tres" id="starmotes"]
 [ext_resource type="Resource" path="res://Assets/tiles/parts/edge_void.tres" id="edge_void"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/nebula.tres" id="nebula"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/stardim.tres" id="stardim"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/starpins.tres" id="starpins"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/glints.tres" id="glints"]
 
 [sub_resource type="Resource" id="TileLook_art"]
 script = ExtResource("TileLook")
-parts = Array[ExtResource("TilePart")]([ExtResource("void"), ExtResource("starmotes")])
+parts = Array[ExtResource("TilePart")]([ExtResource("nebula"), ExtResource("stardim"), ExtResource("starpins"), ExtResource("glints")])
 edge = ExtResource("edge_void")
 priority = -2
 variation = 16

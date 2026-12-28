@@ -1,36 +1,31 @@
 [gd_resource type="Resource" script_class="Terrain" format=3]
 [ext_resource type="Texture2D" path="res://Tiles/empowering_star.png" id="look_1"]
 
-[ext_resource type="Script" path="res://Scripts/Effect.gd" id="1_wq44m"]
-[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="2_qt1c4"]
-[ext_resource type="Resource" path="res://Assets/tiles/parts/starfloor.tres" id="3_c1kpk"]
-[ext_resource type="Resource" path="res://Assets/tiles/parts/gleam.tres" id="4_e5w0o"]
-[ext_resource type="Resource" path="res://Assets/tiles/parts/starmotes.tres" id="5_pnc0k"]
-[ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="6_qxb15"]
-[ext_resource type="Resource" path="res://Effects/empower.tres" id="7_ksiet"]
-[ext_resource type="Script" path="res://Scripts/Terrain.gd" id="8_e573i"]
+[ext_resource type="Script" path="res://Scripts/Effect.gd" id="1_c1kpk"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/edge_grid.tres" id="2_e5w0o"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="3_pnc0k"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/circuitface.tres" id="4_qxb15"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/bevel.tres" id="5_ksiet"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/glow.tres" id="6_e573i"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/sym_chevrons.tres" id="7_bxrxa"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="8_gvp7i"]
+[ext_resource type="Resource" path="res://Effects/empower.tres" id="9_fbntg"]
+[ext_resource type="Script" path="res://Scripts/Terrain.gd" id="10_k5rio"]
 
-[sub_resource type="Resource" id="Resource_bxrxa"]
-script = ExtResource("2_qt1c4")
-id = &"glow2"
-name = "Glow ??"
-kind = &"glow"
-tags = Array[StringName]([&"light"])
-noise_seed = 67
-glow_level = 2
-
-[sub_resource type="Resource" id="Resource_gvp7i"]
-script = ExtResource("6_qxb15")
-parts = Array[ExtResource("2_qt1c4")]([ExtResource("3_c1kpk"), SubResource("Resource_bxrxa"), ExtResource("4_e5w0o"), ExtResource("5_pnc0k")])
+[sub_resource type="Resource" id="Resource_h0ckq"]
+script = ExtResource("8_gvp7i")
+parts = Array[ExtResource("3_pnc0k")]([ExtResource("4_qxb15"), ExtResource("5_ksiet"), ExtResource("6_e573i"), ExtResource("7_bxrxa")])
+edge = ExtResource("2_e5w0o")
 ramps = Dictionary[StringName, StringName]({
-&"ground": &"shrine.gold"
+&"ground": &"circuit.empower"
 })
+priority = 5
 
 [resource]
 look = ExtResource("look_1")
-script = ExtResource("8_e573i")
+script = ExtResource("10_k5rio")
 name = "Empowering Star ??"
-art = SubResource("Resource_gvp7i")
+art = SubResource("Resource_h0ckq")
 tags = Array[StringName]([&"light"])
-at_end = Array[ExtResource("1_wq44m")]([ExtResource("7_ksiet")])
-metadata/gid = "e6f408391b111dadab659614311cf187"
+at_end = Array[ExtResource("1_c1kpk")]([ExtResource("9_fbntg")])
+metadata/gid = "55c0260162a52a9ce3afc4334671e968"

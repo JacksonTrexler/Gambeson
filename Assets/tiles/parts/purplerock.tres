@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TilePart" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="1_tilepart"]
+
+[resource]
+script = ExtResource("1_tilepart")
+id = &"purplerock"
+name = "Purple rock ??"
+kind = &"ground"
+slots = Dictionary[StringName, StringName]({&"ground": &"rock.purple"})
+scale = 8
+octaves = 2
+gain = 0.5
+cuts = Array[float]([0.3, 0.5, 0.74])
+noise_seed = 421

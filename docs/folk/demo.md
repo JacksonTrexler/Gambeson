@@ -16,6 +16,10 @@ Jackson, 2026-12-27 (later): "use gambeson starnest scenario: its in space, uses
 tile creator to spin up a few powered tiles: heal, empower, protect, energize, / negative: debuff, daze, damage / tone down darkness in
 demoscene slightly, unlit units should still be fairly visible, as if at night."
 
+Later (Dec 27): "use starman sprite for starmen in this scenario"; "starmen should have a subtle yellow fiery glow ... a subtle tether
+from them to nearby siphoned units ... siphoned units become pale ..., they move slower too"; "another nearby villager in demo scene
+unconscious, have them kneel and use sleep, full drain" (docs/folk/spirits.md).
+
 **Staging.** The sentence about who protects whom reads two ways; the scene stages it as: the two starmen float beside the star nest,
 guarding the tired villager dozing in it; the classic party comes in from the west, the randomized party (led by the energetic fighter)
 from the east; the gaunt death knight watches from the dark above the nest.
@@ -23,8 +27,8 @@ from the east; the gaunt death knight watches from the dark above the nest.
 - Scene: `Scenes/folk_demo_dark.tscn` (`Scripts/FolkDemoDark.gd`). Capture: `Util/folk_demo_capture.gd` (needs xvfb, see its header):
   `starnest-demo.gif` (3x, exactly 24 fps: 192 frames over 8.0 s, ffmpeg's 4 and 5 cs delays), `starnest-demo.png`, close-ups
   `starnest-nest.gif`, `starnest-west.gif`, `starnest-east.gif` (4x) in screenshots/tavern; `python3 Util/starnest_tiles.py` the
-  labelled sheet of the seven powered tiles, `starnest-tiles.png` (drawn by `tileforge.compose`, the Python reference of the battles'
-  Ground layer). (The first dark-meadow captures, `demo-*`, are kept as they were.)
+  labelled sheet of the seven powered tiles, `starnest-tiles.png`, and `python3 Util/starnest_style.py sheet` the style guide's sheet,
+  `starnest-style.png` (drawn by `tileforge.compose`, the Python reference of the battles' Ground layer). (The first dark-meadow captures, `demo-*`, are kept as they were.)
 - Code: `addons/paperdoll/folk_light.gd` (`FolkLight`: lighting tags, the cut's lights and auras, the shading maths on the CPU),
   `addons/paperdoll/folk_light_rig.gd` (`FolkLightRig`: gathers the lights each frame, feeds the shader),
   `addons/paperdoll/shaders/folk_lit.gdshader`, `addons/paperdoll/folk_party.gd` (`FolkParty`: the randomized party),
@@ -32,20 +36,63 @@ from the east; the gaunt death knight watches from the dark above the nest.
 - Data: `Assets/rigs/folk.d/78-demo.json` (written by `python3 Util/folk_demo.py build`: catalogue entries, item tags, the energetic
   modifier, lighting defaults, the party's pools). Art: `python3 Util/folk_demo.py art` (the shadow greatsword, the greataxe, the star
   nest, the night meadow tiles).
-- Presets (`Assets/uv/folk/runtime/`): `u-death-knight-ai`, `u-starman-ai`, `u-villager-tired-ai`, `u-wizard-classic-ai`,
+- Presets (`Assets/uv/folk/runtime/`): `u-death-knight-ai`, `u-spirit-lightning-ai` (was `u-starman-ai`; the spirits:
+  docs/folk/spirits.md), `u-villager-tired-ai`, `u-villager-drained-ai`, `u-wizard-classic-ai`,
   `u-paladin-ai`, `u-rogue-hooded-ai`, `u-barbarian-greataxe-ai`, `u-fighter-curly-ai`.
 - Tests: `Tests/folk_demo_test.gd`. Quick look at one figure: `godot --headless --path . -s Util/folk_demo_peek.gd -- <fig> <anim> <fps>
   <out.png>`.
+
+## The Starnest style guide ??
+
+Jackson, Dec 27 (verbatim): "artificial star tiles / circuits are a little bit like boardgame tiles: think green square white plus on it,
+smooth yellow tiles for star tiles with star pattern, aether or celestial glass for starpanes. Generators have orange power star symbol on
+them. / Include chunks of plain purple rock the circuits embed into: they bleed into the rocks the tiles infest but freestanding / next to
+one another clean boundaries of grid tile system. / use starman sprite for starmen in this scenario."
+
+How the tiles follow it (all of it data the Ground layer already reads, plus one edge setting; `python3 Util/starnest_style.py build`
+rebuilds everything below, `sheet` draws `screenshots/tavern/starnest-style.png`):
+
+- **A circuit tile** is a smooth face (ground `circuitface ??`: one tone, its ramp's face), a **bevel** (prop `bevel`, 32 x 32: a dark
+  outline, a lit top and left, a two-pixel lower side, drawn in the face's own ramp through its `ground` slot) and a **bold symbol**
+  (prop `sym_*`: a tone-2 fill lit on its top-left rim, a tone-0 drop shadow down-right, in its own ramp). Props sit on their world cell,
+  so every circuit cell is a whole square tile; the grout between two tiles is their two outlines.
+- **Startile**: smooth yellow (`circuit.star`) with a star pattern (prop `starface`: an embossed star and four twinkles). **Cracked
+  startile**: duller yellow, split corner to corner (`crackface`). **Starpane**: aether glass (ground `glassface ??`: two close cool blues
+  in soft blotches, the refraction; `gleam` streaks; `starmotes` seen through it; the bevel lit cyan). **Generator**: dark steel with an
+  orange power star (`sym_power_star`).
+- **Powered tiles**, board-game pairs (colour and shape, so they read without colour too): heal green + white plus, empower red + white
+  chevron, protect blue + white shield, energize teal + white bolt; the harmful ones on dark faces with coloured symbols: debuff slate +
+  amber down arrow, daze plum + pink spiral, damage black-red + red skull. A tile's own symbol says its power, so the dresser adds no
+  corner sigil over it (`sigil_shown` in `Assets/tiles/tiles.d/40-starnest.json`; a generator's power siphon says energize, its power star
+  says it). Tiles without a symbol keep the corner sigils (wt5-powerlook).
+- **Purple Rock** (`Terrain/purple_rock.tres`, Jackson's own words, so no ` ??`): plain rock, ground `purplerock ??` (`rock.purple`),
+  a rough edge (`edge_rock`, priority 1), tags `rock`, `stone` (ordinary rock rules).
+- **The blends: one new edge setting.** Every circuit has the grid edge `edge_grid` (`TilePart.grid`, `bleeds`, `bleed`): over any lower
+  look it covers its own cells exactly (the dual-grid mask is its corners' quadrants whole: a clean square at the grid line), and only over
+  a look whose ground is in `bleeds` (`purplerock`) does its rough mask, pushed outward by `bleed` (0.16), spill into that look's cells.
+  So a circuit inside rock creeps into it, a circuit beside another circuit, or over the void, meets it on a clean grid line, and the rock
+  meets the void with its own rough edge (the void's violet rim round both). `TileCompose.look_mask` / `tileforge.look_mask`, at 0 px
+  parity (`Assets/tiles/ref/_starnest.png`, `folk_demo_test.test_starnest_blends_match_the_reference`). An edge without `grid` draws as
+  before, byte for byte.
+- **One word for agents**: `boardgame` (an adjective in `40-starnest.json`: `ground circuitface`, `edge grid`, `over 5`, `part bevel`).
+  The seven were remade with it: `Util/god tile "Healing Star ??" boardgame circuit.heal glowy sym_plus --on-turn-end heal --agent`.
+  The star terrains and the rock went through `Util/tile.py part` / `art` (the shipped startile, cracked startile, starpane and
+  generator: game-wide, rules untouched).
 
 ## The Starnest map
 
 There is no Starnest scenario: Starnest is the top skill of the Starbuilding tree (`Skills/starnest.tres`, `Behaviours/star_place.gd`
 `_nest`), which grows generators from the cell it's cast on, SPACING (6) apart, each wired by a straight starpane run to the one it grew
-from, and lays the star flooring by the Astral Nexus's rules. `FolkDemoDark.space_map()` does exactly that on a 16 x 10 map: cast on
+from, and lays the star flooring by the Astral Nexus's rules. `FolkDemoDark.space_map()` does that on a 16 x 10 map: cast on
 `NEST_CELL` (7, 4), two generators grown west and east (`GROWN`), a starpane spur north (`SPUR`, the death knight's perch), laid by
-`AstralNexus.layout()` (startile platforms PLATFORM 2 round each generator, starpanes, walkways, Stardust; its rng seeded `MAP_SEED`),
-the Astral Nexus's void (`Terrain/astral_void.tres`) everywhere else. The villager's nest sits on the first generator; the starmen float
-on the cells beside it; the classic party stands on the west generator's platform, the randomized party (with the fighter) on the east's.
+`AstralNexus.layout()` (startile platforms PLATFORM 2 round each generator, starpanes, walkways; its rng seeded `MAP_SEED`), the Astral
+Nexus's void (`Terrain/astral_void.tres`, with main's starry sky, wt9-starsky) everywhere else. To the style guide (`rock_cells`): each
+generator's platform sits in a chunk of Purple Rock (`ROCK_REACH` 4 out, Manhattan, one more by cell hash; never `ROCK_SIDE` 3 or more
+across, so the gap columns between the chunks stay void; never north of the nest's platform, so the spur stands over the void), plus a few
+free-floating chunks (`ROCKS`). The layout's Stardust isn't laid (the rock is the ground round the nest). The wires between the chunks
+are single starpanes over the void (freestanding: clean edges); the platforms' rims creep into the rock; the spur's pane and walkways
+stand clean over the void. The villager's nest sits on the first generator; the starmen float on the cells beside it; the classic party
+stands on the west generator's platform, the randomized party (with the fighter) on the east's.
 
 It is drawn as a battle draws its ground: a logic `TileMapLayer` whose tiles carry their `Terrain` (custom data `terrain`) under a
 `GroundLayer` (the dual grid of each terrain's `TileLook`, composed once into the shared atlas; not in headless runs), both with the rig's
@@ -53,27 +100,26 @@ map material. Units stand on cells (`FOOT`: a frame's top-left 6 px above its ce
 
 ## Powered star tiles (the tile creator)
 
-Made with the tile creator's one verb layer, as an agent, with the seven words themselves (wt5-powerwords, merged from main):
-`Util/god tile "<Name> ??" starfloor <ramp> <glow> <parts> --on-turn-end <word> --agent`, saved where it saves them
-(`Terrain/<id>.tres` with its `.recipe.json`, `Tiles/<id>.png`; `python3 Util/tileforge.py render <id>` for `Assets/tiles/ref/`). The
-Ground layer dresses each with its power sigil (wt5-powerlook: picked from the effect's sign; helpful bottom-right, harmful bottom-left).
-Each lies under a unit, on its cell and the one in front of it (`powered_cells`), and the unit shows what it does (`SHOWS`):
+Made with the tile creator's one verb layer, as an agent, with the seven words themselves (wt5-powerwords) and the style guide's
+`boardgame` word: `Util/god tile "<Name> ??" boardgame <ramp> glowy <symbol> --on-turn-end <word> --agent`, saved where it saves them
+(`Terrain/<id>.tres` with its `.recipe.json`, `Tiles/<id>.png`; `python3 Util/tileforge.py render` for `Assets/tiles/ref/`). Each lies
+under a unit, on its cell and the one in front of it (the one behind where the front one is a wire: `powered_cells`), and the unit shows
+what it does (`SHOWS`):
 
 | word | tile | look words | turn-end effect (`--on-turn-end <word>`) | unit, what it shows |
 |---|---|---|---|---|
-| heal | Healing Star ?? | `plant.moss glowy starmotes` | `heal` (regen 10 %) | paladin: a green aura |
-| empower | Empowering Star ?? | `shrine.gold bright gleam starmotes` | `empower` (damage +15 %) | barbarian: a gold aura, the axe `radiating` |
-| protect | Warding Star ?? | `liquid.deep bright gleam stardrift` | `protect` (mitigate +20 %) | fighter: a blue aura |
-| energize | Energizing Star ?? | `liquid.pond glowy starmotes gleam` | `energize` (AP +10 %) | wizard: `energetic`, the free hand `sparking` |
-| debuff | Withering Star ?? | `star.dust glowy bubbles simmer` | `debuff` (damage -15 %) | random 1: the `exhausted` emote |
-| daze | Dazing Star ?? | `star.way glowy stardrift simmer` | `daze` → `dazed` (AP -10 %) | random 2: the `squint` emote |
-| damage | Searing Star ?? | `cloth.crimson glowy spikes cracks` | `damage` → `venom` (poison 4 % a turn) | random 3: wounds (dirt 2, blood 2, blood_mouth 1), `hit_front` twice a loop |
+| heal | Healing Star ?? | `boardgame circuit.heal glowy sym_plus` | `heal` (regen 10 %) | paladin: a green aura |
+| empower | Empowering Star ?? | `boardgame circuit.empower glowy sym_chevrons` | `empower` (damage +15 %) | barbarian: a gold aura, the axe `radiating` |
+| protect | Warding Star ?? | `boardgame circuit.protect glowy sym_shield` | `protect` (mitigate +20 %) | fighter: a blue aura |
+| energize | Energizing Star ?? | `boardgame circuit.energize glowy sym_bolt` | `energize` (AP +10 %) | wizard: `energetic`, the free hand `sparking` |
+| debuff | Withering Star ?? | `boardgame circuit.debuff glowy sym_arrow_down` | `debuff` (damage -15 %) | random 1: the `exhausted` emote |
+| daze | Dazing Star ?? | `boardgame circuit.daze glowy sym_spiral` | `daze` → `dazed` (AP -10 %) | random 2: the `squint` emote |
+| damage | Searing Star ?? | `boardgame circuit.damage glowy sym_skull` | `damage` → `venom` (poison 4 % a turn) | random 3: wounds (dirt 2, blood 2, blood_mouth 1), `hit_front` twice a loop |
 
-Notes from making them: a hex tint (`#rrggbb`) and the glow verb both tripped `tile_qa` OFFRAMP (no shipped tile used a glow before):
-the glow's wash and its halos blend a pixel toward the glow colour more than once. `tile_qa.glow_mix` now counts a colour on the line
-from a ramp tone (or a point between two, where a sheen lifted it) to the glow colour, within `GLOW_SLACK` (4) a channel, as declared.
-Tints are named ramps (they pass); parts that imply `water`/`wet` (ripple, current) or `ice` (frost) were left off so the tiles don't
-take those rules; very light ramps (`star.pale`, `liquid.shallow`) burn out under their own light at night.
+Notes from making them (the first, PR 20, look): a hex tint (`#rrggbb`) and the glow verb both tripped `tile_qa` OFFRAMP: the glow's wash
+and its halos blend a pixel toward the glow colour more than once. `tile_qa.glow_mix` counts a colour on the line from a ramp tone to the
+glow colour, within `GLOW_SLACK` (4) a channel, as declared. Tints are named ramps; parts that imply `water`/`wet` or `ice` are left off
+so the tiles don't take those rules. `god tile` refuses a name that's taken: the old tile files go first (their gids change).
 
 ## The night: ambient, pools in their light's colour, tiles that light
 
@@ -133,11 +179,21 @@ smear as it swings. The two-handed preset (`twohand`) and the grip solve are the
 
 ## Starmen and the star nest
 
-`u-starman-ai`: small, modifier `float` (combat.md: 3 px up, a slow 1 px bob over 8 phases, legs hanging with the knees bent, swaying),
-blue-white skin, a stiff wild crown of gold spikes tagged `glow` and `aura` (a star), gold glowing eyes, a short starry robe whose
-pattern radiates, and `light!` on the body (parent_only: one light, radius 60). The star nest (`Assets/props/star-nest-*-ai.png`): a
-woven bowl in two halves, the back behind the villager, the front rim over its shins; its star motes drawn with the glow material; a
-static light. The villager (`u-villager-tired-ai`: `drowsy`, bags 1) plays the `doze` emote, then `sleep` (faces.md), on its tree.
+The starmen are **the game's Starman art** (`Units/Starman.png`, `STARMEN`), drawn full-bright (beings of starlight): centred on their
+cells, feet `combat.float.air` (3) px over the floor line, bobbing a pixel by `float.bob` (a phase every quarter second, each on its own
+beat). Each glows by its power (`STARMEN`: power, most; `FolkSpirit.level`, `FolkSpiritFx.add_glow`): the west one at 18 of 20 (level
+4), the east one at 7 of 20 (level 2), with a body light of that level (a static: the bob is a pixel). The composed starman is now the
+**Spirit of Lightning** (`u-spirit-lightning-ai`, the spirits' template) and shows in the spirit samples. The star nest
+(`Assets/props/star-nest-*-ai.png`): a woven bowl in two halves, the back behind the villager, the front rim over its shins; its star
+motes drawn with the glow material; a static light. The villager (`u-villager-tired-ai`: `drowsy`, bags 1) plays the `doze` emote,
+then `sleep` (faces.md), on its tree.
+
+**The siphon** (`SIPHON`): both villagers are being drained. The dozing villager (HP 15/22, Energy 5/18: pallor 2, 0.76 speed) by both
+starmen; the **sleeper** (`u-villager-drained-ai`, cell east-south of the nest, moved `SLEEPER_AT` to kneel at its near rim, facing it)
+by the east one, drained dry (HP 1/20, Energy 0/16: pallor 4, 0.52 speed). The sleeper holds `KNEEL` under everything it plays (both
+knees down, shins back along the floor: `ll [-4, -85]`, `lr [6, -80]`, stage kneel) and loops the `sleep` emote (its slump: lean, head,
+arms). A tether of glitter runs from each to each starman draining it (three; `FolkSpiritFx.add_tether`), and each takes its pallor on
+its own materials. The scene steps every tree itself (`advance`: dt x `speed_of(name)`, the emotes too), so a drained unit plays slower.
 
 ## The energetic fighter and the curls
 
@@ -168,9 +224,9 @@ static light. The villager (`u-villager-tired-ai`: `drowsy`, bags 1) plays the `
 
 - The glowing tiles' specks are drawn on the map material, so the night darkens them like the ground (only their light shows how they
   glow); a tile's glow could take the glow material as the nest's motes do.
-- The powered tiles' looks differ by ramp, sheen and decal only: the creator has no swirl, shield or spark part yet (daze, protect and
-  energize read by colour and their unit's show more than by their pattern).
-- Starpane wires between generators SPACING apart are mostly covered by the platforms (one or two panes a wire on this small map).
+- The circuits' creep into the rock is the circuit's own face in rough lumps: it doesn't draw traces or a darker inlay yet.
+- Starpane wires between generators SPACING apart are one pane a wire on this small map (the platforms cover the rest).
+- Purple Rock is plain: no decals or height; the void's starry sky (main) is untouched.
 
 - The lighting is the demo's rig: battle units (`Unit`, isolated trees with the unit's own shader) don't take the lit materials yet.
 - Light doesn't cast shadows (a unit between a light and another doesn't block it); rim tests a part's own texture, so internal part

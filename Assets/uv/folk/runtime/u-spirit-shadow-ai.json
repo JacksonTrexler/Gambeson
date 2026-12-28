@@ -1,5 +1,5 @@
 {
- "title": "starman, floating, radiant ??",
+ "title": "Spirit of Shadow ??",
  "ai": true,
  "rig": "folk",
  "style": "steady",
@@ -15,51 +15,60 @@
  "head": "Assets/uv/parts/folk/smooth-face-ai.png",
  "eyes": "open",
  "hair_spec": {
-  "style": "wild",
+  "style": "long",
   "stiffness": 100,
   "spikes": 5,
   "spike_len": 3,
-  "ramp": "#ffe680",
-  "seed": 1
- },
- "ramps": {
-  "skin": "#9aaee8",
-  "eye": "#ffd040",
-  "hair": "#ffe680",
-  "pants": "#3a4080"
+  "seed": 8,
+  "ramp": "#3a2c50"
  },
  "garb": {
   "robe": {
    "id": "short",
-   "color": "#2a3070",
-   "trim": "#ffe680",
-   "pattern": "stars",
-   "pattern_color": "#ffe680",
+   "pattern": "moons",
    "sleeves": "short",
    "width": 0,
-   "seed": 3
+   "seed": 3,
+   "color": "#1a1424",
+   "trim": "#8a5cc8",
+   "pattern_color": "#8a5cc8"
   }
- },
- "material_tags": {
-  "robe_pattern": [
-   "radiating=#ffe680"
-  ]
  },
  "part_tags": {
   "unit": [
-   "light!=#e8e0c0",
+   "light!=#a070ff",
    "light_radius=46",
    "light_power=90",
-   "flicker=1"
+   "flicker=1",
+   "shadow"
   ],
   "hair": [
-   "glow=#ffe680",
-   "aura=#ffe680",
+   "glow=#3a2c50",
+   "aura=#3a2c50",
    "light_radius=24",
    "light_power=60"
   ],
   "eyes": [
-   "glow=#ffd040"
+   "glow=#c070ff"
+  ]
+ },
+ "spirit": {
+  "word": "Shadow",
+  "tag": "arcane",
+  "line": {
+   "color": "#8a7aa8",
+   "glow": "#c070ff"
+  }
+ },
+ "ramps": {
+  "skin": "#585070",
+  "eye": "#c070ff",
+  "hair": "#3a2c50",
+  "pants": "#141020"
+ },
+ "material_tags": {
+  "robe_pattern": [
+   "arcane=#8a5cc8"
   ]
  }
 }

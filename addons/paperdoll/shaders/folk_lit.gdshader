@@ -23,6 +23,7 @@ uniform float glow_boost = 1.25;
 uniform float gain = 1.0;  // every light's power times this
 uniform vec4 moon : source_color = vec4(0.0, 0.0, 0.0, 1.0);  // a faint light from far away (units only): their edges facing it
 uniform vec2 moon_dir = vec2(-1.0, -1.0);  // whole-pixel step toward the moon
+uniform float pallor = 0.0;  // a siphoned unit's pallor (FolkSpirit.pale, the same maths): its colours that far toward their own grey, lifted and cooled
 uniform float tint = 0.0;  // a share of each light's own colour added over the lit pixel (light.pool_tint on the map, unit_tint on units): a pool reads as its light's colour, not the ground's
 
 varying vec2 world;
@@ -35,6 +36,11 @@ void vertex() {
 
 void fragment() {
 	vec4 c = COLOR;
+	if (pallor > 0.0) {
+		float g = dot(c.rgb, vec3(0.30, 0.59, 0.11));
+		vec3 pl = min(vec3((g * 0.75 + 0.30) * 0.95, (g * 0.75 + 0.30) * 0.97, g * 0.75 + 0.30), vec3(1.0));
+		c.rgb = mix(c.rgb, pl, pallor);
+	}
 	if (glow) {
 		COLOR = vec4(min(c.rgb * glow_boost, vec3(1.0)), c.a);
 	} else {

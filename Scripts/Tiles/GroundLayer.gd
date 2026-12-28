@@ -337,7 +337,7 @@ func _slot(sig: String, looks: Array, window: Vector2i, variant: int, mv := 0) -
 		if lk:
 			n = maxi(n, TileCompose.frames(lk))
 			for p in lk.parts:
-				if p.kind == &"liquid" and p.frames > 1:
+				if p.kind == &"liquid" and p.frames > 1 or p.kind == &"decal" and p.animated():
 					fps = p.fps
 	n = mini(n, PAGE)
 	_slots[sig] = _put(TileCompose.compose_frames(looks, window, variant, 0, range(n), true, mv, looks.map(_key)), fps)
@@ -481,7 +481,7 @@ func _over_slot(d: Vector2i) -> Variant:
 		for lk: TileLook in by.values():
 			frames = maxi(frames, TileCompose.frames(lk))
 			for p in lk.parts:
-				if p.kind == &"liquid" and p.frames > 1:
+				if p.kind == &"liquid" and p.frames > 1 or p.kind == &"decal" and p.animated():
 					fps = p.fps
 		frames = mini(frames, PAGE)
 		var looks := cs.map(func(o: Array) -> Variant: return null if o.is_empty() else o[0])  # (props too: a generator's pylon on its own cell)

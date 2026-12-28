@@ -1,9 +1,4 @@
 {
  "_note": "Counts of tile_qa findings per terrain (or pair) at the last `tile_qa.py baseline`. `tile_qa.py check --gate` fails only on counts above these (docs/tile-qa.md). Rewrite with it after fixing art (the counts only go down; never raise one to make a gate pass).",
- "findings": {
-  "grass+rough": {"CONTRAST":1},
-  "grass+stone": {"CONTRAST":1},
-  "grass+wet_rock": {"CONTRAST":1},
-  "rough+stone": {"CONTRAST":1}
- }
+ "findings": {}
 }

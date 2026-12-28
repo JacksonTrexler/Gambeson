@@ -57,3 +57,25 @@
 **Lattice** (ground)  A place of interwoven starpanes: panes carry starpower between them.
 
 **Perch** (ground)  A high or watched spot a unit can rest on and see from.
+
+**Helpful marks** (tile)  Bottom-right, cream: plus = heal, shield = protect, bolt = energize, chevron = empower.
+
+**Harmful marks** (tile)  Bottom-left, red: X = damage, Z = daze, down arrow = debuff.
+
+**Brainfog** (tile)  Brainfog: Information -1 (brainfog) (on entering) · mark: Z
+
+**Energizing shrine** (tile)  AP: +20% · mark: bolt
+
+**Foliage** (tile)  Concealment: +1
+
+**Generator** (tile)  Power Siphon: +0.05 (at turn end) · mark: bolt
+
+**Magic Stew** (tile)  Heal: 15% each turn; Poison: 5% each turn (at turn end); Sleep: can't act (at turn end); Haste: AP +10%, Dex AP +20% (at turn end) · mark: plus, X
+
+**Reeds** (tile)  Concealment: +1
+
+**Shrine** (tile)  Heal: 10% each turn · mark: plus
+
+**Tall grass** (tile)  Concealment: +1
+
+**Weeds** (tile)  Concealment: +1

@@ -67,6 +67,7 @@ const POWER_COLOR := Color("#f2a93b")  # Energy that's Power (Powerful): yellow 
 const HP_COLOR := Color("#3fbf4f")
 const SHAPE_EDGE := Color("#8a8f9c")  # glow of a unit whose side can't be told
 const SHAPE := Color(0.03, 0.03, 0.03)  # what a silhouette is painted: one that might be a monster in the brush (Read.silhouette())
+const UI_LAYER := 2  # visibility_layer of a unit's bars and glow (a canvas cull-mask bit the HUD clears while the UI is hidden)
 const GLOW := 0.55  # how strongly a unit glows in its side's colour
 const MARK_TIME := 1.0  # seconds a mark (pop_mark(): ? suspected, ! seen through) takes to pop and fade
 const DESATURATE := preload("res://Scenes/UI/desaturate.gdshader")
@@ -689,6 +690,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	for c: CanvasItem in [glow, trim, hp_bar, energy_bar, reserve_bar]:
+		c.visibility_layer = UI_LAYER  # the hide_ui key turns this layer off in the viewport (HUD._set_ui()): bars and glow are UI
 	# Skill entries hold per-unit state (rank, toggles), but scenes and roles share them: copy.
 	_role_slots.assign((role.innate if role else []).map(func(s: Slot): return s.duplicate()))
 	innate.assign(innate.map(func(s: Slot): return s.duplicate()))
@@ -6411,7 +6414,7 @@ func _colour_pools() -> void:
 		reserve_bar.add_theme_stylebox_override("background", _flat(Color(0, 0, 0, 0.5)))
 	if held.size() > 1:  # a second reserve it holds (a Ranger's Focus beside its Stamina): a bar of its own
 		if not second_bar:
-			second_bar = reserve_bar.duplicate()
+			second_bar = reserve_bar.duplicate()  # (keeps its visibility_layer)
 			second_bar.name = &"SecondReserveBar"
 			reserve_bar.add_sibling(second_bar)
 		second_bar.add_theme_stylebox_override("fill", _flat(view(held[1]).color))

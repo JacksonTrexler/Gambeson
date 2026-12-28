@@ -28,4 +28,4 @@ Folk QA's sibling for ground (`docs/sprite-qa.md`; spec `docs/plans/tileparts.md
 
 - Errors 0 and PARITY 0 px on grass, rough, shallows, stone, water, wet_rock. SPECK: no patch under 6 px in 40 seeds x 6 looks (the despeckle holds in fields).
 - Busy: std 1-15, step 0.1-3.9 (the knobs sit at 38 and 22: a noisy tile would be 3x). Repeat worst 0.16-0.41 (knob .80; `variation 1` gives 1.0).
-- CONTRAST warns on 4 pairs (grass+rough 11.6, grass+stone 9.7, grass+wet_rock 9.3, rough+stone 1.9 luma): luma only, so hue-separated borders (grass/stone) still read on the sheet; baselined. A pair that matters (rough+stone) is worth a lighter or darker ramp.
+- CONTRAST warns on 104 pairs (was 131 with 4 baselined; ?952 gave rough `ground.dust`, stone `stone.light` and wet rock `stone.soaked` ramps, so the four baselined pairs clear and the baseline is `{}`): luma only, so hue-separated borders still read on the sheet. Mean luma now grass 92.2, rough 123.7, stone 148.7, wet rock 73.4. A see-through mark (alpha < 1) may show its ramp blended over the look's colours, up to 3 deep (OFFRAMP).

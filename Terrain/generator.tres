@@ -8,6 +8,10 @@
 [ext_resource type="Resource" path="res://Assets/tiles/parts/starfloor.tres" id="starfloor"]
 [ext_resource type="Resource" path="res://Assets/tiles/parts/pylon.tres" id="pylon"]
 [ext_resource type="Resource" path="res://Assets/tiles/parts/edge_hard.tres" id="edge_hard"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/circuitface.tres" id="circuitface"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/bevel.tres" id="bevel"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/sym_power_star.tres" id="sym_power_star"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/edge_grid.tres" id="edge_grid"]
 
 [sub_resource type="Resource" id="Effect_at_end_1"]
 script = ExtResource("3_effect")
@@ -17,8 +21,9 @@ name = "Power Siphon"
 
 [sub_resource type="Resource" id="TileLook_art"]
 script = ExtResource("TileLook")
-parts = Array[ExtResource("TilePart")]([ExtResource("starfloor"), ExtResource("pylon")])
-edge = ExtResource("edge_hard")
+parts = Array[ExtResource("TilePart")]([ExtResource("circuitface"), ExtResource("bevel"), ExtResource("sym_power_star")])
+edge = ExtResource("edge_grid")
+ramps = Dictionary[StringName, StringName]({&"ground": &"circuit.generator"})
 priority = 6
 variation = 16
 

@@ -1,28 +1,31 @@
 [gd_resource type="Resource" script_class="Terrain" format=3]
 [ext_resource type="Texture2D" path="res://Tiles/dazing_star.png" id="look_1"]
 
-[ext_resource type="Script" path="res://Scripts/Effect.gd" id="1_wggoe"]
-[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="2_jdi1h"]
-[ext_resource type="Resource" path="res://Assets/tiles/parts/starfloor.tres" id="3_u7usw"]
-[ext_resource type="Resource" path="res://Assets/tiles/parts/glow.tres" id="4_h8il4"]
-[ext_resource type="Resource" path="res://Assets/tiles/parts/stardrift.tres" id="5_mos5o"]
-[ext_resource type="Resource" path="res://Assets/tiles/parts/simmer.tres" id="6_s0dvo"]
-[ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="7_c35p4"]
-[ext_resource type="Resource" path="res://Effects/dazed.tres" id="8_mnq81"]
-[ext_resource type="Script" path="res://Scripts/Terrain.gd" id="9_165p1"]
+[ext_resource type="Script" path="res://Scripts/Effect.gd" id="1_jdi1h"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/edge_grid.tres" id="2_u7usw"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="3_h8il4"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/circuitface.tres" id="4_mos5o"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/bevel.tres" id="5_s0dvo"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/glow.tres" id="6_c35p4"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/sym_spiral.tres" id="7_mnq81"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="8_165p1"]
+[ext_resource type="Resource" path="res://Effects/dazed.tres" id="9_js8u6"]
+[ext_resource type="Script" path="res://Scripts/Terrain.gd" id="10_lwnt4"]
 
-[sub_resource type="Resource" id="Resource_js8u6"]
-script = ExtResource("7_c35p4")
-parts = Array[ExtResource("2_jdi1h")]([ExtResource("3_u7usw"), ExtResource("4_h8il4"), ExtResource("5_mos5o"), ExtResource("6_s0dvo")])
+[sub_resource type="Resource" id="Resource_giufy"]
+script = ExtResource("8_165p1")
+parts = Array[ExtResource("3_h8il4")]([ExtResource("4_mos5o"), ExtResource("5_s0dvo"), ExtResource("6_c35p4"), ExtResource("7_mnq81")])
+edge = ExtResource("2_u7usw")
 ramps = Dictionary[StringName, StringName]({
-&"ground": &"star.way"
+&"ground": &"circuit.daze"
 })
+priority = 5
 
 [resource]
 look = ExtResource("look_1")
-script = ExtResource("9_165p1")
+script = ExtResource("10_lwnt4")
 name = "Dazing Star ??"
-art = SubResource("Resource_js8u6")
+art = SubResource("Resource_giufy")
 tags = Array[StringName]([&"light"])
-at_end = Array[ExtResource("1_wggoe")]([ExtResource("8_mnq81")])
-metadata/gid = "051d9aa7a7ff8a6b8540449ad4b81b1c"
+at_end = Array[ExtResource("1_jdi1h")]([ExtResource("9_js8u6")])
+metadata/gid = "dcb8f3a7cc0c5e15d7c6c4cd1c4c0dd7"
