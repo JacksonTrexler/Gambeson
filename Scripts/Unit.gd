@@ -5924,7 +5924,8 @@ func _verify_stamp() -> void:
 func _held_fx(viewer: Unit) -> Dictionary:
 	var moved: bool = _fx_at != cell or _fx_ground != footing or _fx_steady != steadied
 	if _fx_epoch != _epoch or moved:
-		if not moved and _fx_keep != null and not _filling and _fx_keep == _fx_key():  # nothing it is made of changed since: its effects stand, what was worked out from the rest (held values) goes
+		var same_ground: bool = _fx_ground == footing and (_fx_steady != null and _fx_steady == _fx_at) == (steadied != null and steadied == cell)  # (moved onto the same ground, held alike: the same ground effects; wt16-castp95)
+		if same_ground and _fx_keep != null and not _filling and _fx_keep == _fx_key():  # nothing it is made of changed since, its ground's effects the same: its effects stand, what was worked out from the rest (held values, where it stands among them) goes
 			_carry_fx()
 		else:
 			_fx = {}
