@@ -530,11 +530,14 @@ static func region(img: Image, a: Vector2i, r: int) -> Array:
 
 
 # The held weapon's farthest pixel from the hand (gleam's tip), else the right hand.
-static func tip_of(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i) -> Vector2i:
+static func tip_of(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, pose := {}) -> Vector2i:
 	var t := o + Vector2i(int(fr["hand_r"][0]), int(fr["hand_r"][1]))
 	var w: Dictionary = ctx.get("weapon", {})
 	if fig.get("weapon") and w.has("hand"):
 		var hand: Array = fr[String(w["hand"])]
+		var md: Variant = pose.get("item_d_" + String(w["hand"]).substr(5))  # the item moved from the hand (the live tree: folk_hold.gd)
+		if md is Array:
+			o = o + Vector2i(int(md[0]), int(md[1]))
 		var wpx: Dictionary = w.get(posmod(int(hand[2]), 16), {})
 		if not wpx.is_empty():
 			var far := Vector2i.ZERO
@@ -548,16 +551,19 @@ static func tip_of(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i
 	return t
 
 
-static func anchor(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, at: String) -> Vector2i:
+static func anchor(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, at: String, pose := {}) -> Vector2i:
 	var hl := o + Vector2i(int(fr["hand_l"][0]), int(fr["hand_l"][1]))
 	var hr := o + Vector2i(int(fr["hand_r"][0]), int(fr["hand_r"][1]))
 	if at == "hand_l" or at == "hand_r":
 		var tp: Variant = FolkItems.tip_of_hand(fig, at)  # a focus with a tip of its own (an orb's glass): its energy there
+		var md: Variant = pose.get("item_d_" + at.substr(5)) if tp != null else null  # moved with its item (the live tree: folk_hold.gd)
+		if md is Array:
+			tp = (tp as Vector2i) + Vector2i(int(md[0]), int(md[1]))
 		return (hl if at == "hand_l" else hr) + (tp if tp != null else Vector2i.ZERO)
 	if at == "between":
 		return Vector2i(floori((hl.x + hr.x) / 2.0), floori((hl.y + hr.y) / 2.0))
 	if at == "tip" or at == "between_tip":
-		var t := tip_of(fig, ctx, fr, o)
+		var t := tip_of(fig, ctx, fr, o, pose)
 		if at == "tip":
 			return t
 		return Vector2i(floori((hl.x + t.x) / 2.0), floori((hl.y + t.y) / 2.0))
@@ -581,7 +587,7 @@ static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 	var airy: Array = (C.get("fx", {}) as Dictionary).get("on_energy", [])  # anchors in the air (between the hands): tags on the energy there
 	var jobs: Array = []  # the hand or staff head as drawn, before the energy goes over it
 	for j: Array in fx_jobs(fig, pose, es):
-		var ps: Variant = null if airy.has(String(j[2])) else region(img, anchor(fig, ctx, fr, o, String(j[2])), rad)
+		var ps: Variant = null if airy.has(String(j[2])) else region(img, anchor(fig, ctx, fr, o, String(j[2]), pose), rad)
 		jobs.append([j[0], j[1], ps, j[3], String(j[2])])
 	var lit := {}
 	var near := {}  # Vector2i -> [k, rgb]
@@ -607,7 +613,7 @@ static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 		var s := stamp(kind, size, phase)
 		if s.is_empty():
 			continue
-		var a := anchor(fig, ctx, fr, o, String(e.get("at", "hand_l")))
+		var a := anchor(fig, ctx, fr, o, String(e.get("at", "hand_l")), pose)
 		var h := s.size()
 		var w := String(s[0]).length()
 		var x0 := a.x + int(e.get("dx", 0)) - w / 2
@@ -651,5 +657,5 @@ static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 		img.set_pixel(q.x, q.y, Color8((c.r8 * (256 - k) + int(gc[0]) * k) >> 8, (c.g8 * (256 - k) + int(gc[1]) * k) >> 8,
 				(c.b8 * (256 - k) + int(gc[2]) * k) >> 8, c.a8))
 	for j: Array in jobs:  # the cast's effect tags on its hand or staff head (FolkMaterials.fx), or on the energy between the hands
-		var ps: Variant = j[2] if j[2] != null else region(img, anchor(fig, ctx, fr, o, String(j[4])), rad)
+		var ps: Variant = j[2] if j[2] != null else region(img, anchor(fig, ctx, fr, o, String(j[4]), pose), rad)
 		FolkMaterials.fx(img, String(j[0]), ps, int(j[3]), String(j[1]), tick)

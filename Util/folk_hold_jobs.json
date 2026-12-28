@@ -1,0 +1,112 @@
+{
+ "palm": [
+  {
+   "fig": "res://Assets/uv/folk/figures/h-wizard-fire-ai.json",
+   "anims": [
+    "invoke_blast_held*2",
+    "invoke_raise",
+    "invoke_coalesce"
+   ],
+   "label": "flame"
+  },
+  {
+   "fig": "res://Assets/uv/folk/figures/g-wizard-gray-ai.json",
+   "set": {
+    "element": "storm"
+   },
+   "anims": [
+    "invoke_blast_held*2",
+    "invoke_raise",
+    "invoke_coalesce"
+   ],
+   "label": "lightning"
+  },
+  {
+   "fig": "res://Assets/uv/folk/runtime/u-wizard-classic-ai.json",
+   "set": {
+    "element": "frost"
+   },
+   "anims": [
+    "invoke_blast_held*2",
+    "invoke_raise",
+    "invoke_coalesce"
+   ],
+   "label": "frost"
+  },
+  {
+   "fig": "res://Assets/uv/folk/runtime/u-orc-tiara-ai.json",
+   "anims": [
+    "idle*2",
+    "invoke_blast_held*2",
+    "invoke_coalesce"
+   ],
+   "label": "orb"
+  },
+  {
+   "fig": "res://Assets/uv/folk/figures/h-wizard-fire-ai.json",
+   "set": {
+    "weapon": null
+   },
+   "anims": [
+    "invoke_blast_held*2",
+    "invoke_raise",
+    "invoke_coalesce"
+   ],
+   "label": "bare"
+  }
+ ],
+ "staff": [
+  {
+   "fig": "res://Assets/uv/folk/figures/g-wizard-gray-ai.json",
+   "anims": [
+    "idle*2",
+    "walk*4",
+    "staff_chant",
+    "staff_imbue_other",
+    "hurt",
+    "idle"
+   ],
+   "label": "wizard"
+  },
+  {
+   "fig": "res://Assets/uv/folk/runtime/u-halfling-staff-ai.json",
+   "anims": [
+    "idle*2",
+    "walk*4",
+    "staff_chant",
+    "staff_imbue_other",
+    "hurt",
+    "idle"
+   ],
+   "label": "halfling"
+  },
+  {
+   "fig": "res://Assets/uv/folk/figures/g-wizard-gray-ai.json",
+   "set": {
+    "modifiers": [
+     "drowsy"
+    ]
+   },
+   "anims": [
+    "idle*2",
+    "walk*4",
+    "staff_chant",
+    "staff_imbue_other",
+    "hurt",
+    "dazed"
+   ],
+   "label": "tired"
+  },
+  {
+   "fig": "res://Assets/uv/folk/figures/j-cleric-sun-ai.json",
+   "anims": [
+    "idle*2",
+    "walk*4",
+    "cleric_pray*2",
+    "hurt",
+    "idle"
+   ],
+   "label": "cleric"
+  }
+ ]
+}

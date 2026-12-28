@@ -128,6 +128,38 @@ docs/folk/cleric.md.
 
 Head movement stays gentle: a `look` of 1 px at the peak at most, the eyes (`gaze`) doing the rest.
 
+## Palm-up holds ??
+
+Jackson, 2026-12-28: "if a wizard holds lightning, flame etc, arm should face open palm upwards as if managing it / holding an orb".
+Composition, no new sets: `FolkHold.palm` (`addons/paperdoll/folk_hold.gd`, rules `holds.palm` in `Assets/rigs/folk.d/82-holds.json`)
+is laid over every pose last (`UvFolk.pose_of`'s hook), keyed by the frame's stage and its energies:
+
+- **When.** An energy of a held kind (`orb`, `mote`, `dark_orb`) at a hand at a held stage (gather, charge, peak, raise, the staff
+  chant's stages, or no stage at all: a style's own held flame, a warlock's dark orb) turns that hand palm-up, if the hand is empty or
+  holds a palm item (`holds.palm.items`: the orb). An energy `between` the hands is held over the forward (far) hand unless it holds
+  something. The release, follow-through and leads keep the cast's own hand (a burst, a bolt, a flash). `skip`: the imbue's finger gesture.
+- **The arm.** A level or slightly raised hold (forearm under `raised`, 140 degrees from hanging) brings the forearm to `fore` (85-95:
+  level) and the upper arm to `upper` (0-15: the elbow at the side); an arm raised overhead (the invoke raise, the coalesce's raise)
+  keeps its angles and the palm is drawn flat on top of it.
+- **The palm** (the live tree, `FolkHold.palm_px`): the hand's own pixels redrawn as an open palm, flat and cupped: its lightest tone on
+  the palm's row (a hand's length plus its width less one: 4 px on a medium body), its darkest on the row under it (a pixel shorter), its
+  middle tone on the fingertips curled up at the front. It starts at the wrist, joined to the forearm, and keeps the hand's materials
+  (a gauntlet's palm is steel).
+- **The energy** sits just above the palm: its bottom row on the row over the palm's top, centred on the palm (dx, dy set on the
+  energy; `gap` rows more by element, none now). On a level palm it is no bigger than `max_size` (near hand 1, far hand 2): the near
+  hand holds in front of the chest, and a bigger stamp would cover the face. A raised palm keeps the cast's sizes.
+- **The orb** rests in the open palm whenever it is held: lifted (`palm_lift_l`) so its globe's lowest row sits in the palm's row, its
+  handle (the rows at and below its grip) left out, the palm's cup drawn over it (`hand_l:fingers`). Its energy follows it (the cut
+  passes how far an item moved, `item_d_<hand>`, to `FolkCompose.anchor` and `tip_of`; a staff stood on the ground and a shaft slid on
+  a small body move their tip's energy too).
+- Only the live tree draws the palm (as attachments): `UvFolk.compose` and the Python reference don't take the hook, so the baked strips
+  and their parity tests are as they were.
+
+Tests: `Tests/folk_hold_test.gd` (a palm, attached to the forearm, under every held key of the three invocations for a staff caster and
+bare hands; the energy just above it; none at the release; the orb in the palm in idle, walk and casts). Samples:
+`screenshots/tavern/r13-palm.gif` (flame, lightning, frost, an orb, bare hands; `r13-palm-before.gif` without the holds), made by
+`Util/folk_hold_capture.gd` and `Util/folk_hold_gif.py`.
+
 ## Hooks
 
 Three one-line hooks (HOOKS.md) put this in the runtimes: `UvFolk.anims`/`folk.anims` return `composed(style, out)`, `UvFolk.armed`

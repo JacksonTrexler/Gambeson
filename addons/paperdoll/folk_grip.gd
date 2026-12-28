@@ -352,6 +352,13 @@ static func offhand(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary
 	var at := o + Vector2i(int(fr["hand_l"][0]), int(fr["hand_l"][1]))
 	if allowed(fig).size() == 2:  # beside a hand-and-a-half weapon: the item's own nudge (Util/folk_grip.py alike)
 		at += PartData.v2(side(fig["offhand"]).get("nudge_half", [0, 0]))
+	if pose.has("palm_lift_l") or (pose.has("staff_ground") and FolkHold.staff_hand(fig) == "hand_l"):  # the live tree's holds (folk_hold.gd), as it draws them
+		var hat := at
+		at += Vector2i(0, int(pose.get("palm_lift_l", 0)))
+		var moved := FolkTreePose._moved(FolkHold.on_palm(px, pose.has("palm_lift_l")), at)
+		if pose.has("staff_ground"):
+			moved = FolkHold.grounded(moved, hat, pose["staff_ground"], fr, o)[0]
+		px = FolkTreePose._moved(moved, -at)
 	var behind := "al" in (pose.get("back", []) as Array)
 	for k: Vector2i in px:
 		var p := k + at

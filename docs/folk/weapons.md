@@ -92,6 +92,37 @@ A frame's `plant` rests the weapon on the ground (point, head or butt down; `gri
 put in the other hand keeps its hand through a save (`path#hand=weapon`). An item drawn for a taller body slides along its shaft on a
 shorter one (`slide`). The live tree draws both hands; the Python reference draws the old ones as before.
 
+## Grounded staffs ??
+
+Jackson, 2026-12-28: "staff users should allow staff to rest on ground / bottom of staff anchored to ground for many animations, they may
+rest weight on it". `FolkHold.staff` (`addons/paperdoll/folk_hold.gd`, rules `holds.staff` in `Assets/rigs/folk.d/82-holds.json`): any
+item tagged `staff`, in any style, in the main hand (else in the near hand), laid over the pose last (`UvFolk.pose_of`'s hook).
+
+- **Where.** `holds.staff.anims` (and their variants): idle, waiting, ready, guard, investigating, debuffed, dazed, downed (kneeling),
+  hurt and hit, the walk and its leads, the staff chant, barrier and imbues, the invocations, cast, the cleric's and the tome's casts. A
+  key whose staff would slide more than `max_slide` (6) rows along its shaft to reach the ground, or whose shaft leans further from
+  upright than `steep`, keeps it raised: the staff raise and spiral, the release up, a guard, a swing, the run with both hands.
+- **The foot on the ground.** A planted pose carries `staff_ground`; the live tree (`FolkHold.grounded`, in `FolkTreePose.cut`) moves the
+  staff so its lowest pixel stands exactly on the ground row (the feet's lowest row, `grips.plant.ground`), at the column the pose gives
+  while the hand still holds the shaft (a pixel from it), else slid along its shaft through the hand (the old slide for small bodies, in
+  both directions). Every drawing, in-betweens too.
+- **Leaning on it** (`fixed`: hurt, hit, downed): the foot stays where it rests in idle (`FolkHold.rest`), at idle's turn, and the hand is
+  solved onto the shaft each key (`_reach_on`: the shaft pixel at the hand's own row, else the nearest it reaches): the unit recoils or
+  kneels holding it.
+- **The walking staff** (`walk`): planted on keys 0-4 as the far foot is (its column the far foot's plus `foot_dx`, in every drawing: as
+  planted as the foot, which walks back under the body), lifted 1-2 rows and swung forward on keys 5-7, the hand on one shaft pixel the
+  whole walk (`walk_plan`), the staff at one turn (no rotation pops).
+- **Weight on the staff** (`weight`: idle, waiting, debuffed, dazed, downed): the body leans `lean` (4 degrees: a pixel at the shoulders)
+  toward the staff and the hand climbs `raise` (2) rows up the shaft, the foot where it stood. `tired`: a figure with a drowsy, relaxed,
+  exhausted, tired or winded modifier leans 6 degrees with the hand 3 rows up, in the ready stance, guard, investigating and the chant too
+  (the drowsy hold's slack arm gives way to the staff).
+- Only the live tree stands the staff (the baked strips and the Python reference draw as before).
+
+Tests: `Tests/folk_hold_test.gd` (the foot on the ground row in every planted drawing for a wizard, a halfling, the sun cleric and a
+drowsy wizard; raised moments not grounded; the walking staff never sliding from the far foot, lifted, held throughout; the weight lean in
+idle and harder when drowsy). Sample: `screenshots/tavern/r13-staff.gif` (wizard, halfling, tired wizard: idle, walk, chant, imbue,
+hurt, kneeling; `r13-staff-before.gif` without).
+
 ## Hooks
 
 HOOKS.md: `UvFolk.compose` / `pose_of` and `folk.compose` call `gripped` after `posed`; `UvFolk.frame` and `folk.frame` call `offhand`

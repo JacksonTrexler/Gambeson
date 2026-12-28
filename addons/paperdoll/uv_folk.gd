@@ -810,7 +810,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 		UvFigure.put(img, sqb, Vector2i.ZERO)
 		FolkMaterials.claim(own, img, sqb, FolkMaterials.HAIR, neck)
 	if fig.get("weapon") and not over:
-		_held(img, fig, ctx, fr, o, grip, own)
+		_held(img, fig, ctx, fr, o, grip, own, pose)
 	var hands := {}
 	var texs: Array = ctx["texs"]
 	var lut := _lut(ctx)
@@ -881,7 +881,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 			inside[k] = rank[k]
 	shaded(img, ctx, inside, trunk)
 	if fig.get("weapon") and over:
-		_held(img, fig, ctx, fr, o, grip, own)
+		_held(img, fig, ctx, fr, o, grip, own, pose)
 		UvFigure.put(img, hands, Vector2i.ZERO)
 		if own != null:
 			for k: Vector2i in hands:
@@ -977,7 +977,7 @@ static func _gaze(pose: Dictionary) -> Array:
 	return [off.call(d - 1) + extra, off.call(d + 1) + extra]
 
 
-static func _held(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, more: int, own: Variant = null) -> void:
+static func _held(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, more: int, own: Variant = null, pose := {}) -> void:
 	var cache: Dictionary = ctx["weapon"]
 	if not cache.has("hand"):
 		cache["hand"] = UvFigure.weapon(fig["weapon"], 0, ctx["chosen"])[1]
@@ -985,12 +985,15 @@ static func _held(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, 
 	var g := 0 if FolkItems.upright(fig["weapon"]) else posmod(int(hand[2]) + more, 16)  # a symbol or an orb in the main hand stays upright
 	if not cache.has(g):
 		cache[g] = UvFigure.weapon(fig["weapon"], g, ctx["chosen"])[0]
-	UvFigure.put(img, cache[g], o + Vector2i(int(hand[0]), int(hand[1])))
+	var hat := o + Vector2i(int(hand[0]), int(hand[1]))
+	var wpx: Dictionary = FolkTreePose._moved(cache[g], hat)
+	if pose.has("staff_ground") and FolkHold.staff_hand(fig) == String(cache["hand"]):  # the live tree's grounded staff (folk_hold.gd), as it draws it
+		wpx = FolkHold.grounded(wpx, hat, pose["staff_ground"], fr, o)[0]
+	UvFigure.put(img, wpx, Vector2i.ZERO)
 	if own != null:  # material tags: the weapon's pixels (FolkMaterials)
-		var at := o + Vector2i(int(hand[0]), int(hand[1]))
 		var placed := {}
-		for k: Vector2i in cache[g]:
-			placed[k + at] = true
+		for k: Vector2i in wpx:
+			placed[k] = true
 		FolkMaterials.claim(own, img, placed, FolkMaterials.WEAPON, Vector2i.ZERO)
 
 
@@ -1109,7 +1112,8 @@ static func pose_of(fig: Dictionary, sub: Dictionary) -> Dictionary:
 	p = FolkCombat.before_grip(fig, p, sub, n)  # a flourish's pose, the weapon held by state (docs/folk/combat.md)
 	p = FolkGrip.gripped(fig, p)  # both hands on a two-handed weapon, or the off-hand item held (docs/folk/weapons.md)
 	p = FolkItems.held(fig, p, n)  # the hand items' tags on the arms (docs/folk/runtime.md)
-	return FolkCombat.after(fig, modified(winded(p, fig.get("wind"), k), fig.get("modifiers", []), n, k, st), n, k)  # the off hand by state, the float
+	p = FolkCombat.after(fig, modified(winded(p, fig.get("wind"), k), fig.get("modifiers", []), n, k, st), n, k)  # the off hand by state, the float
+	return FolkHold.held(fig, p, n, k)  # palm-up holds, the staff's foot on the ground (folk_hold.gd; the tree draws them)
 
 
 # A wind (up, down, left or right) over a pose: the hair blown its way, strongly and then not at all, frame by frame (rustling).
