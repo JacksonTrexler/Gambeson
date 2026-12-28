@@ -66,3 +66,34 @@ func test_untouched_unit_keeps_its_effects() -> void:
 	Unit.begin_read()
 	ok(is_same(u._held_fx(null).all, first), "its HP is not part of them")
 	Unit.end_read()
+
+
+# An AI turn is one stretch (Unit.hold_turn()): what it found holds between its changes, and each change made at the turn's level - an action
+# (Journal: put by, Unit.suspend()) or one outside them (Unit.changed(): a status, a switch, suspicion) - is read afresh after it, as with no turn stretch.
+func test_turn_stretch_finds_afresh_after_a_change() -> void:
+	var u := v(1)
+	var o := v(3)
+	var plus := _trait("strength", 3)
+	var slot_ := slot(plus)
+	u.learned.append(slot_)
+	u.afflict(effect("trickery", 6), 9)  # (it lies: what o makes of its trick drops with o's suspicion, Perception.trick_rank())
+	var gift := Item.new()
+	gift.slot = "trinket"
+	gift.effects = [effect("strength", 5)] as Array[Effect]
+	var strength := func() -> float: return u.stat(&"strength")
+	var table := {
+		"a status": [func(): u.afflict(effect("strength", 7), 3), strength],
+		"a switch off": [func(): slot_.on = false, strength],
+		"suspicion": [func(): b.suspect(o, u, 2, true), func() -> float: return Perception.trick_rank(u, o, b)],
+		"an action": [func(): b.equip(u, gift), strength],
+	}
+	for what: String in table:
+		var level := Unit.hold_turn()
+		var before: float = table[what][1].call()  # (found, and held for the stretch)
+		table[what][0].call()
+		var held: float = table[what][1].call()
+		Unit.release_turn(level)
+		var fresh: float = table[what][1].call()
+		ok(held == fresh and fresh != before, "%s inside a turn's stretch: read afresh (%s), not kept (%s)" % [what, held, before])
+	ok(Unit.reading == 0, "the turn's stretch closed")
+	u.learned.erase(slot_)

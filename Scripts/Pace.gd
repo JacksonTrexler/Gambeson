@@ -33,9 +33,11 @@ static func breathe() -> void:
 	if not due():
 		return
 	var from := Time.get_ticks_usec()
+	var held := Unit.suspend()  # (a frame's other work runs outside the turn's stretch, and may change things: found afresh after)
 	await (Engine.get_main_loop() as SceneTree).process_frame
 	while not is_instance_valid(_battle) or not _battle.is_inside_tree():  # its battle left (a menu, a new scene)
 		await _halt.never
+	Unit.resume(held)
 	slice_from = Time.get_ticks_usec()
 	waited_usec += slice_from - from
 

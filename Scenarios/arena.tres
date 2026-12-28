@@ -1,10 +1,12 @@
 [gd_resource type="Resource" script_class="Scenario" format=3]
 
 [ext_resource type="Script" path="res://Scripts/Scenario.gd" id="1_scenario"]
+[ext_resource type="Texture2D" path="res://Icons/Scenarios/arena.png" id="icon_arena"]
 
 [resource]
 script = ExtResource("1_scenario")
 name = "Arena"
+icon = ExtResource("icon_arena")
 scene = "res://Scenes/arena_setup.tscn"
 objective = "Custom battle"
 rank = 5

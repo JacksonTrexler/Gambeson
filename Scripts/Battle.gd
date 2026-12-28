@@ -994,6 +994,7 @@ func move(u: Unit, c: Vector2i) -> bool:
 		units.erase(u.cell)
 		_vacated(u.cell)
 	u.cell = c
+	Unit.changed()
 	units[c] = u
 	u.position = map.map_to_local(c)
 	if u.steadied != null and u.steadied != c:
@@ -2497,7 +2498,7 @@ static func edge_of(skill: Skill, c: Behaviour.Cast) -> int:
 # x off the price before the roll (what the forecast shows and _cast() pays), y back on a hit.
 func rebate(caster: Unit, skill: Skill, target: Unit, foe: bool) -> Vector2:
 	var r := Vector2.ZERO
-	if not skill.behaviours.is_empty() and target:
+	if target and skill.behaviours.any(func(x: Behaviour): return x and x.overrides(&"rebate")):  # (the cast is a read of the target: only for a behaviour that asks it)
 		var c := cast_of(caster, skill, target, caster.rank(skill), foe)
 		for bh in skill.behaviours:
 			r += bh.rebate(c)
@@ -2634,7 +2635,7 @@ func unshape(u: Unit, _by: Unit = null) -> bool:
 # (Behaviour.react()) is asked, in a fixed order (reactors()), each passive at most once, and only while
 # its holder reacts() (not Jammed, not stopped). c is the cast under way (its target is what a reaction
 # swaps); null when there's none. Returns the moment as the reactions left it.
-func react(trigger: StringName, subject: Unit, by: Unit = null, c: Behaviour.Cast = null) -> Behaviour.Reaction:
+func react(trigger: StringName, subject: Unit, by: Unit = null, c: Behaviour.Cast = null, make := Callable()) -> Behaviour.Reaction:
 	var r := Behaviour.Reaction.new()
 	r.battle = self
 	r.trigger = trigger
@@ -2645,10 +2646,13 @@ func react(trigger: StringName, subject: Unit, by: Unit = null, c: Behaviour.Cas
 	_reacting += 1
 	for o in reactors(subject, by):
 		for x in reactions_of(o, REACTION):  # (what reacts carries the reaction tag: skill.py check)
+			if make.is_valid() and r.cast == null:  # `make`: the moment's cast, built only once a reaction is asked about it (a read of its target: w15-aiturn)
+				r.cast = make.call()
+				r.locked = r.cast.locked
 			react_with(r, o, x)
 	_reacting -= 1
-	if c:
-		c.locked = r.locked
+	if r.cast:
+		r.cast.locked = r.locked
 	return r
 
 
@@ -2741,7 +2745,7 @@ func _cast_moment(caster: Unit, skill: Skill, target: Unit) -> bool:
 	if _reacting > 0:
 		return true
 	var broke: int = _broken.get(caster, 0)
-	react(&"cast", caster, caster, cast_of(caster, skill, target, caster.rank(skill), skill.hostile))
+	react(&"cast", caster, caster, null, cast_of.bind(caster, skill, target, caster.rank(skill), skill.hostile))
 	return caster.is_alive() and _broken.get(caster, 0) == broke
 
 
@@ -3108,6 +3112,7 @@ func suspect(o: Unit, t: Variant, n := 1, told_of := false) -> void:
 	var hid := _hidden_from(o, who) if pleased else 0
 	var first := o.suspects(t) == 0
 	var k := o.suspects(t) + n
+	Unit.changed()  # (a read reads it: a turn's stretch finds afresh)
 	if k > 0:
 		o.suspicion[t] = k
 	else:
@@ -4943,8 +4948,10 @@ func _break_free(u: Unit) -> bool:
 # Whether u goes ahead with walking to dest: the way it expects to go (walk() `expected`) and what it believes that costs it
 # (CertainDeath.walk_loss()); believed fatal, the wis check (CertainDeath.gate()). The player's walks and the AI's (its orders too) alike.
 func _dares_walk(u: Unit, dest: Vector2i) -> bool:
+	Unit.begin_read()  # (weighing only: each unit's effects found once for the walk's reads)
 	var path: Array = walk(u, dest, true).path
 	var loss := death.walk_loss(u, path) if not path.is_empty() else 0.0
+	Unit.end_read()
 	if path.is_empty() or (loss <= 0.0 and CertainDeath.dread(u) <= 0):
 		return true  # (no loss: believed fatal only by one Dread convinced)
 	return death.gate(u, loss, loss, [u.name, u.cell, dest, "walk"])

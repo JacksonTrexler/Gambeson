@@ -1,10 +1,12 @@
 [gd_resource type="Resource" script_class="Scenario" format=3]
 
 [ext_resource type="Script" path="res://Scripts/Scenario.gd" id="1_scenario"]
+[ext_resource type="Texture2D" path="res://Icons/Scenarios/astral_envoy.png" id="icon_astral_envoy"]
 
 [resource]
 script = ExtResource("1_scenario")
 name = "Astral Envoy"
+icon = ExtResource("icon_astral_envoy")
 scene = "res://Scenes/astral_envoy.tscn"
 objective = "Defeat the Stellar Order"
 rank = 1

@@ -108,7 +108,7 @@ func say_verb(verb: StringName, words: Array) -> Dictionary:
 func draw_preview(box: VBoxContainer) -> void:
 	var u: Unit = item
 	UnitStage.mount(box, u)
-	box.add_child(Form.label(u.nick if u.nick != "" else "Unnamed", &"Title"))
+	mount_card(box)
 	var race := LookSeam.race_of(u)
 	box.add_child(Form.label("%s, %s" % [race.name if race else "No species", String(LookSeam.body_of(u)).capitalize()], &"Muted"))
 	if LookSeam.bearded(u):

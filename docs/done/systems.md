@@ -794,3 +794,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **The Party ui_check state, saved res:// icons read off disk, a `tag` verb that refuses beard, the wiring first-run note (wt13-smalls)**. (?963)
 - [x] **CheckBox icons and colours in the theme; Share menu folder export and import (wt14-uifix)**. (?964)
 - [x] **`unit.py new --say` forwards to `god build unit`; the Look tab's rows go through verbs (wt14-unitsay)**. (?965)
+- [x] **The unit card in the Persona and Look previews, scenario icons (wt15-forgebits)**. (?966)
+- [x] **AI turn as one read stretch: 20v20 p95 307 to 197 ms at x4 (wt15-aiturn)**. (?967)

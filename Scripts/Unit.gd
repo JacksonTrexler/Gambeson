@@ -297,6 +297,7 @@ var hp := 0:
 			return
 		var was := hp
 		hp = v
+		changed()
 		if v <= max_hp:
 			over_max = 0
 		hp_changed.emit(was, v)
@@ -430,6 +431,7 @@ var energy := 0:
 			return
 		var was := energy
 		energy = v
+		changed()
 		energy_changed.emit(was, v)
 
 # Overcharge: an extra buffer spent before its own Energy or reserve on a cost (pay_for()), while the
@@ -638,8 +640,13 @@ var on_passives: Array[Slot]:
 
 func _on_passives(tag := &"") -> Array[Slot]:
 	var s: Array[Slot] = []
-	var lost := unranked()
-	s.assign(slots.filter(func(x: Slot): return x.skill.passive and (tag == &"" or tag in x.skill.tags) and x.on and equipped(x.skill) and x.skill not in disabled and lost.get(x.skill, 0) < x.rank and not lapsed(x.skill)))
+	var lost: Variant = null  # (unranked(), found only once a slot asks: a tagged ask, Battle.react()'s, mostly finds none)
+	for x: Slot in slots:
+		if x.skill.passive and (tag == &"" or tag in x.skill.tags) and x.on and equipped(x.skill) and x.skill not in disabled:
+			if lost == null:
+				lost = unranked()
+			if lost.get(x.skill, 0) < x.rank and not lapsed(x.skill):
+				s.append(x)
 	return s
 
 
@@ -2916,6 +2923,8 @@ func scaling(s: StringName, tags: Array[StringName]) -> float:
 		s = role.swaps[s]  # a Warlock's Hex: charisma for wisdom
 	var base := stat(s)
 	var best := base
+	if tags.is_empty():
+		return best  # (a stand-in answers only to the tags it names: none asked, none stands in)
 	for x in on_passives:
 		var p := x.skill
 		if not (p.stand_in and s in p.replaces and p.tags.any(func(t): return t in tags)):
@@ -3808,6 +3817,9 @@ func heal(h: int, heard := true, rounded := 0, tags: Array[StringName] = []) -> 
 # cha mod x rank; Stamina: (con mod + 2) x rank). A
 # passive switched off or disabled keeps its reserve, but nothing is spent from it (spends()).
 func pools() -> Dictionary[Reserve, int]:
+	var kept: Variant = held(&"pools")  # a stretch asks it for every skill it prices (funding(), runs_on()): found once
+	if kept != null:
+		return kept.duplicate()
 	var out: Dictionary[Reserve, int] = reserves.duplicate()
 	for c in role.choices if role else []:
 		if not c.all().any(func(t: SkillTab): return t and not t.reserves.is_empty()):
@@ -3823,6 +3835,7 @@ func pools() -> Dictionary[Reserve, int]:
 	for r in out:
 		var more := int(stat(&"pool_max", [pool_id(r)] as Array[StringName])) if lends(&"pool_max") else 0
 		out[r] = maxi(out[r] + more - int(burnt.get(r, 0)), 0)  # Starpower's rank; Recovery Endurance's loss
+	hold(&"pools", out.duplicate())
 	return out
 
 
@@ -3975,6 +3988,7 @@ func set_store(r: Reserve, v: int) -> void:
 	if v == was:
 		return
 	stores[r] = v
+	changed()
 	reserve_changed.emit(r, was, v)
 
 
@@ -4803,12 +4817,16 @@ func can_afford_after(s: Skill, steps: float, cut := 0.0, margin := 1.0) -> bool
 # Pays a skill's AP and cost from its funding: one use of it (Exhaustion.used()). False (and nothing
 # spent) if it can't.
 func pay_for(s: Skill, cut := 0.0) -> bool:
+	begin_read()  # the price worked out (its pools found once), before anything is paid
 	var fund: Variant = funding(s, cut)
-	if fund == null or not pay(ap_cost(s, fund, cut), s.pays_with if s.pays_with else &"skill"):
+	var ap_due := ap_cost(s, fund, cut) if fund != null else 0.0
+	var due := cost_from(s, fund, cut) if fund != null else 0
+	end_read()
+	if fund == null or not pay(ap_due, s.pays_with if s.pays_with else &"skill"):
 		return false
-	paid_ap = ap_cost(s, fund, cut)
+	paid_ap = ap_due
 	paid_cut = cut
-	var cost := cost_from(s, fund, cut) - _spend_overcharge(fund, cost_from(s, fund, cut))
+	var cost := due - _spend_overcharge(fund, due)
 	if fund is Reserve:
 		set_store(fund, store(fund) - cost)
 	else:
@@ -5438,6 +5456,7 @@ func sync_forgotten() -> void:
 
 
 func afflict(e: Effect, turns: int, at_rank := 1, source: Variant = null) -> Applied:
+	changed()
 	if e.stat == "seal":  # a lock on a pool, held by `source` (seal()): not a timed effect, so each seal stacks
 		var id: StringName = e.tags.filter(func(t): return t != DEBT_TAG).front() if e.tags.any(func(t): return t != DEBT_TAG) else &"energy"
 		var pool: Variant = &"energy" if id == &"energy" else (power_pool() if id == POWER else pools().keys().filter(func(r: Reserve): return pool_id(r) == id).front())  # power: whichever pool its Power is (power_pool())
@@ -5791,11 +5810,14 @@ func _fx_key() -> Array:
 # A stretch with the key the cache was found at: the effects it holds stand; the values worked out from them and the rest of the unit go.
 func _carry_fx() -> void:
 	_fx_old = {}
+	var anyone: Variant = _fx.get(null)
 	for v in _fx.keys():
 		if v != null and not is_instance_valid(v):  # (a viewer that has left the fight)
 			_fx.erase(v)
 			continue
 		var h: Dictionary = _fx[v]
+		if v != null and is_same(h, anyone):
+			continue  # (a viewer that saw through nothing shares anyone's: carried with it)
 		var ps: Variant = h.vals.get(&"on_passives")
 		h.vals = {&"on_passives": ps} if ps != null else {}
 	if verify_fx:
@@ -5969,6 +5991,50 @@ static func invalidate() -> void:
 
 static func end_read() -> void:
 	reading = maxi(reading - 1, 0)
+
+
+# A change made while a stretch is open around it (AI._act() holds one for a unit's whole turn, its planning between
+# changes): the stretch is put by for the change's length - reading 0, as outside any, so each part of it finds afresh as
+# ever - and taken up again after it (resume()), with everything found afresh (a new epoch). Battle's actions put it by
+# themselves (Journal.open()); the AI's own few changes outside them (AI._change()) and the frames a paced turn lets by
+# (Pace.breathe()) too. Returns what resume() takes. (w15-aiturn: one stretch a turn, not ~140, halved a busy turn.)
+static func suspend() -> Vector2i:
+	var was := Vector2i(reading, _turn_level)
+	reading = 0
+	_turn_level = 0
+	return was
+
+
+static func resume(was: Vector2i) -> void:
+	if was.x > 0:
+		reading = was.x
+		_turn_level = was.y
+		_epoch += 1
+
+
+# A turn's stretch (AI._act()): begin_read() with its level noted, so a change made at that level (changed()) is known for one.
+static func hold_turn() -> int:
+	var was := _turn_level
+	begin_read()
+	_turn_level = reading
+	return was
+
+
+static func release_turn(was: int) -> void:
+	_turn_level = was
+	end_read()
+
+
+static var _turn_level := 0  # the `reading` a turn's stretch holds at (hold_turn()); 0: none
+
+
+# Something a read reads changed (a unit's suspicion, HP, Energy, a slot, where one stands): inside a turn's stretch and no stretch
+# of its own, what was found before it goes, as the next stretch would have found afresh without the turn's (a change inside a
+# planning stretch is the planner's own, as ever: Battle.standing()). A safety net under suspend(): a "pure" step that changes
+# something anyway (a foresee that rolls the song's check: Battle.lured()) is caught here.
+static func changed() -> void:
+	if reading > 0 and reading <= _turn_level:
+		_epoch += 1
 
 
 func _gather_effects(viewer: Unit, passives: Variant = null) -> Array:
@@ -6790,6 +6856,12 @@ func restored() -> void:
 
 
 func _show_bars() -> void:
+	begin_read()  # (it changes nothing: its reserves and stats found once)
+	_show_bars_now()
+	end_read()
+
+
+func _show_bars_now() -> void:
 	var r := shown
 	var held := held_reserves()
 	var main: Reserve = held[0] if held.size() > 0 else null

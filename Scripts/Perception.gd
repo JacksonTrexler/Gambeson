@@ -361,13 +361,28 @@ const UNFRONTED := {&"strength": 1.0, &"dexterity": 1.0, &"constitution": 1.0, &
 # How t's stats seem to o (Read.stats): its own fronts if it fools o (Embellish up, Brood 25% down a
 # rank), less the Brood of allies around it that fool o (rank 5+: 10% x (rank - 4), within rank - 4
 # tiles; the strongest counts). Brood can't take a stat below 1. Returns each core stat's factor.
+static var _brood_kept := []  # [battle, Unit._epoch, its units that lend brood]: in a stretch (Unit.begin_read()) found once, not per read
+
+
+# b's units that lend brood at all (Unit.lends()), in its order: in a stretch kept for it (a read of each unit asks it).
+static func _brooders(b: Battle) -> Array:
+	if Unit.reading > 0 and not _brood_kept.is_empty() and _brood_kept[0] == b and _brood_kept[1] == Unit._epoch:
+		return _brood_kept[2]
+	var out := b.units.values().filter(func(a: Unit) -> bool: return a.lends(&"brood"))
+	if Unit.reading > 0:
+		_brood_kept = [b, Unit._epoch, out]
+	return out
+
+
 static func _seem(b: Battle, o: Unit, t: Unit, r: Read) -> Dictionary:
 	var up := embellish(t) if r.deceived else {}
 	var down := 0.25 * t.stat(&"brood") if r.deceived else 0.0
 	var aura := 0.0
 	# only t's own side broods over it, asked first so no stat is read for every foe (a big fight made 30 of these a read), and only a unit that lends brood at
 	# all (no effect of it anywhere: its stat is 0, and asking would find the effects of all of its side, a read at a time); each one's own reach is its rank - 4
-	for a: Unit in b.units_in(t.cell, func(a: Unit) -> float: return a.stat(&"brood") - 4, func(a: Unit) -> bool: return a != t and a.faction == t.faction and a.lends(&"brood")):
+	for a: Unit in _brooders(b):
+		if a == t or a.faction != t.faction or Command.tiles(a.cell, t.cell) > a.stat(&"brood") - 4:
+			continue
 		var k := a.stat(&"brood") - 4
 		if k > 0 and fools(b, o, a):
 			aura = maxf(aura, 0.1 * k)

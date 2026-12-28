@@ -88,6 +88,15 @@ func hooks() -> PackedStringArray:
 
 
 static var _base_methods := {}  # this base's method names -> how often its list has each
+static var _hooks := {}  # script -> hooks_of() it, kept: a script's methods don't change in a run
+
+
+# Whether its script overrides hook `method` (hooks()): a caller may skip building what only an override would read (Battle.rebate()).
+func overrides(method: StringName) -> bool:
+	var s: Script = get_script()
+	if s not in _hooks:
+		_hooks[s] = hooks_of(s)
+	return String(method) in _hooks[s]
 
 
 static func hooks_of(s: Script) -> PackedStringArray:
