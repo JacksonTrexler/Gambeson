@@ -781,3 +781,6 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Load budgets best of 3 scaled by the machine load; the Ground Help page lists powered tiles and the sigil legend (wt6-tilehelp)**. (?950)
 - [x] **Map tools: outline, brush 1 to 5, anchor drag, the ghost preview, the side-in-water warn, the worldforge and journeyforge Help (wt7-maptools)**. (?951)
 - [x] **Art parts at parity: drawn, decal and prop parts, the part sliders as verbs, pond and flowing water, the contrast ramps (wt7-tileparts)**. (?952)
+- [x] **Stamp hover ghost, part-slider Help, a drawn part's `pixels` at parity, zone shading through the masks (wt8-tilepolish)**. (?953)
+- [x] **Hide the UI on the Delete key, back after 30 seconds unless double-pressed (wt9-hideui)**. (?954)
+- [x] **A subtle starry sky for the void tiles: Nebula, Dim stars, Star pins, Glints and a twinkle (wt9-starsky)**. (?955)
