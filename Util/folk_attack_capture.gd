@@ -4,7 +4,7 @@ extends SceneTree
 # live tree (FolkTree.play at each animation's draw rate), every drawing's cell with its smear (render_fx) and its length of time, for
 # Util/folk_attack_gif.py:
 #   godot --headless --path . -s Util/folk_attack_capture.gd -- out=/tmp/atk seq=attacking,attacking.combo,attacking.again,idle \
-#       figs=res://Assets/uv/folk/runtime/u-fighter-curly-ai.json,...
+#       figs=res://Assets/uv/folk/runtime/u-fighter-curly-ai.json,... [rate=n] [old_rate]
 
 
 func _initialize() -> void:
@@ -21,6 +21,9 @@ func _initialize() -> void:
 			figs = Array(a.substr(5).split(","))
 		elif a.begins_with("rate="):
 			rate = float(a.substr(5))
+		elif a == "old_rate":  # the draw rate as it was before 2026-12-28: 10 a second, auto within 6..24
+			ProjectSettings.set_setting(FolkRate.SETTING, 10)
+			(UvFolk.R()["draw_rate"] as Dictionary)["auto"] = {"min": 6, "max": 24}
 	DirAccess.make_dir_recursive_absolute(out)
 	var index := {}
 	for fp: String in figs:

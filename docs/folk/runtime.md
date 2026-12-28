@@ -128,19 +128,26 @@ Combos, flourish inserts with a glint or gleam, holds by state, knee bend and th
 
 ## Draw rate
 
+Jackson, 2026-12-28: "in general, lower fps somewhat without dropping frames per animation": the default is now **8** (was 10) and the
+auto bounds 5..20 (were 6..24); keys are never dropped. What that changes: animations whose keys come slower than the rate (an emote's
+walk between its steps, slow casts, Bioforge previews) draw fewer in-betweens; walk (keys 16 a second), run (22), cast (16), hurt (18)
+were already keys only and stay so; the orc's idle (auto) 6 a second either way (its keys). Attacks are timed by their phases now
+(docs/folk/combat.md "Attack phases": 17 drawings in 0.6 s, before 8 in 0.4 s). Lowering walk or run further would mean slowing their
+keys (a pace change), not the cap. A key's sub-frame may carry `dur` (its length in keys), `ease` and `draw` (its fewest drawings).
+
 Jackson, 2026-12-28: "Keep every key". When an animation's keys come faster than its rate (walk 16 a second, attack 20), every key is still drawn, so it plays faster than the cap; the cap only thins the in-betweens.
 
 Jackson, 2026-12-27: "throttle it to 10 per second / adjust based on how fine grained the animation data is / configurable by animation
 via slider or write in within bioforge. / key poses should get frame priority". `FolkRate` (addons/paperdoll/folk_rate.gd) says how many
 drawings a second the live tree makes of an animation; the unit's timing track still says when each key comes.
 
-- **The rate.** The project setting `gambeson/folk/draw_rate` (10; `auto` also taken; 0 keys only) unless something nearer says
+- **The rate.** The project setting `gambeson/folk/draw_rate` (8; `auto` also taken; 0 keys only) unless something nearer says
   otherwise, looked up in this order: the figure's own `draw_rate` (a number or `auto` for all its animations, or `{anim: rate}`), the
   rig's `draw_rate.styles[style][anim]`, the rig's `draw_rate.anims[anim]` (Assets/rigs/folk.d/80-rate.json; idle and debuffed are
   `auto`), the rig's `draw_rate.default`. A name is tried as played, then its stems (`attack!` > `attack`, `staff.cast` > `staff`),
   then the animation its keys come from. `FolkTree.inbetween_fps` set to 0 or more forces one rate on a tree (tests, the smooth probe).
 - **Auto** (`FolkRate.auto`): the whole-pixel steps the busiest joint takes along its walked path between neighbouring keys
-  (`FolkTreePose.walk`), summed over the animation and divided by its time, rounded and clamped to `draw_rate.auto` (6..24). Held
+  (`FolkTreePose.walk`), summed over the animation and divided by its time, rounded and clamped to `draw_rate.auto` (5..20). Held
   stretches count nothing; the same keys in half the time get twice the rate. The tavern figure: idle 10, dazed 6, walk, run, cast and
   attack 24 (the top).
 - **Key priority** (`FolkRate.steps`, `FolkTreePose.table_schedule`, `FolkTree.host_steps`). Every key is drawn, as itself, at its own
@@ -152,7 +159,7 @@ drawings a second the live tree makes of an animation; the unit's timing track s
 - **Bioforge**, Animate tab, under Play (`Scripts/BioforgeRate.gd`): Draw rate Default / Auto / Fixed, a slider (0..30) and a typed
   value (0..60), the resolved rate in words. Play shows the live tree playing the animation at that rate (no longer a 0.15 s timer over
   the edited poses). **Save rate** writes `draw_rate.anims[anim]` into 80-rate.json (Default takes the entry away).
-- **Checks.** Tests/folk_rate_test.gd (default 10, the arithmetic, every key drawn at its time at 0..24, duration unchanged, auto
+- **Checks.** Tests/folk_rate_test.gd (default 8, the arithmetic, every key drawn at its time at 0..24, duration unchanged, auto
   bounds and order, overrides, a unit following at its rate, Bioforge); Tests/folk_smooth_test.gd `test_clean_at_every_rate` (no
   reversal or other flag at 6, 8, 10, 12, 16, 20, 24 and each animation's own). Samples: `Util/folk_rate_capture.gd` then
   `Util/folk_rate_gif.py` (each drawing its own time; a dot marks a key).

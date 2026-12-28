@@ -97,7 +97,7 @@ on screen against `render()`: 0 opaque pixels differ.
 
 Every folk unit draws on the tree now (the project setting `gambeson/folk/live_tree` is on by default; its export `live_folk` forces it).
 Its sprite plays a timing track (`FolkRuntime.clock`: nothing baked), and the tree draws in-betweens between the track's key frames by its
-progress, at each animation's draw rate (docs/folk/runtime.md, "Draw rate": 10 by default, keys always drawn); live effects are pose changes on the tree (`set_fx`). What follows is how the tree follows the sprite; the
+progress, at each animation's draw rate (docs/folk/runtime.md, "Draw rate": 8 by default, keys always drawn); live effects are pose changes on the tree (`set_fx`). What follows is how the tree follows the sprite; the
 old wording "the baked SpriteFrames" now reads "the timing track" (off, the fallback, it is the baked frames again). `Unit._live_tree()` builds a `FolkTree` (a child of the unit's sprite, under its banner) from the dressed doll (what it wears,
 its live wounds and wetness; rebuilt as the doll's signature changes) and calls `follow(sprite, UvFolk.tables(fig, held), PAD)`:
 

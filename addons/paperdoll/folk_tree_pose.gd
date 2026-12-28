@@ -358,7 +358,7 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		placed.append_array(_energy(fig, ctx, fr, O, pose, sub, placed))
 	FolkFaces.body_layers(fig, ctx, pose, placed)  # blood running on bare skin (folk_faces.gd)
 	var lights: Array = FolkLight.cut_hook(fig, placed) if fig.get("part_tags") or fig.get("material_tags") else []  # lighting tags: glowing layers, auras, lights (folk_light.gd)
-	if int(pose.get("roll", 0)) != 0:  # the head tipped (a reel: FolkCombat.reeled), every layer on it turned as one
+	if int(pose.get("roll", 0)) != 0 and FolkFacing.enabled:  # the head tipped (a reel: FolkCombat.reeled), every layer on it turned as one (the old head, parity: not)
 		rolled(placed, int(pose["roll"]))
 	for i in placed.size():
 		placed[i]["z"] = i

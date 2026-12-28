@@ -14,7 +14,7 @@ All composition and tags on the live tree (docs/folk/runtime.md), no per-weapon 
 Code: `addons/paperdoll/folk_combat.gd` (`FolkCombat`). Data: `Assets/rigs/folk.d/74-combat.json` (`combat`, `items.more_tags`,
 `items.shine_rules`, the modifiers `alert`, `paranoid`, `relaxed`, `drowsy`, `float`). Tests: `Tests/folk_combat_test.gd`. Samples:
 `FOLK_CAPTURE=/tmp/ccap godot --headless --path . -s Tests/run.gd -- folk_combat`, then `python3 Util/folk_combat_samples.py /tmp/ccap`
-(`combat-*.png` strips and `combat-*.gif` at 8x, 24 fps, in screenshots/tavern).
+(`combat-*.png` strips and `combat-*.gif` at 8x, 24 fps, in screenshots/tavern). Attack phases and reels: below.
 
 ## Combos
 
@@ -29,7 +29,67 @@ Code: `addons/paperdoll/folk_combat.gd` (`FolkCombat`). Data: `Assets/rigs/folk.
   `agile`, `attack`, `thrust`, `slam`), at the attack's pace.
 - **Battle:** `Unit.animate` asks `FolkCombat.combo(_combo, named, msec)`: an attack (`combo.plays`) within `combo.window_ms` (2500) of
   the unit's last plays `.combo` every second time (down, up, down, up ...); other animations don't break the count. A figure without
-  the follow-up falls back to the attack (`DollLook.resolve`). Each ends on its own lead-out, so either one returns to idle.
+  the follow-up falls back to the attack (`DollLook.resolve`). Both start and stop on the end pose (below, "Attack phases"), so they
+  join with no snap and either one returns to idle.
+
+## Attack phases
+
+Jackson, 2026-12-28: "for physical attack animations, start and end each part with low motion > high motion (blurred or smudged etc, the
+"slash") > low motion (end position / inertia, physics bounce on hair and fabric rebalance if needed) / combo animation must seamlessly
+transition from previous attack, transition frames OK".
+
+All by composition (`FolkCombat.phased`, data `combat.phase` in 74-combat.json), no attack redrawn. Every attack table a unit plays
+(`attack`, `thrust`, `slam`, `attacking`, `heavy`, `agile`, their `!` flourishes, `.combo`, `.combo!` and the raw `<act>_combo`) is
+re-timed by its keys' stages, as sub-frame keys the timing track and the tree both read:
+
+| phase | stages | dur (keys) | ease to the next key | draw (fewest drawings) |
+|---|---|---|---|---|
+| in (low) | lead, anticipation, wind-up | 1.0, 1.3, 1.6 | in (t squared: a small first step) | 2, 2, 1 |
+| strike | swing, strike | 0.5, 0.5 | - (keys only, big steps) | 1 |
+| out (low) | impact, follow-through, recoil, recover; a flourish's hold | 0.8, 1.1, 1.0, 0.8; 1.0 | out (small last steps) | 1, 2, 1, 1 |
+| settle | three keys after the last | 0.7, 0.9, 0.6 | out into the end pose | 1, 2..4 (by the distance), 1 |
+
+- **dur** is a key's length in keys at the table's fps; the whole is scaled to `length` (1.5) x the keys' own time, so an attack of 8 keys
+  at 20 a second lasts 0.6 s (0.4 before). `FolkRuntime.clock` gives each blank frame its duration; `FolkTreePose.key_durs`,
+  `table_schedule` and `FolkTree.host_steps` time drawings by it.
+- **ease** (`FolkTreePose.ease_t`): where an in-between t of the way in time sits on the walked path (in, out, inout). **draw**: the fewest
+  drawings the key gets whatever the draw rate (`FolkRate.steps(durs, loop, rate, mins)`): a slow phase's small eased steps are drawn
+  even at 8 a second; the strike's keys come faster than any rate, so they are keys only.
+- **The slash.** The strike's drawings smear the weapon (degree 2) and the weapon arm's forearm (degree 3) though nothing is tagged
+  (`FolkCombat.fast` by sub `phase`); every other phase smears nothing, a figure's own `fast_motion` tags included (a flourish's spin keeps
+  its own smear).
+- **Settle.** After the last key: the weapon arm, the weapon and the lean carried on past it the way the last move went (`over`: 10, 12, 3
+  degrees x 1, then x -0.5 back), the hair thrown on the way it was last thrown (degree 2, then the other way 1), curls swayed (pose
+  `sway` 2, -1) and a robe's hem swung a pixel and back (pose `hem`: the skirt's lower end moved, `FolkTreePose._hemmed`), then eased out
+  into the end pose and held. Capes: none in the folk kit yet.
+- **Ends and combos.** Every phased table starts on the **end pose** (a lead key: the idle's first key, as the unit stands between blows,
+  by state and float and all) and settles back into it. So attack > attack.combo > attack > ... joins with no snap (0 px at a boundary;
+  from an idle frame mid-loop at most 1), either goes back to idle exactly (the attack's last drawing is the idle's first, pixel for
+  pixel), and `Unit.animate`'s window still alternates the two (`FolkCombat.combo`).
+- Drawings an attack makes now, at 8 a second (orc and starman): attacking 17 in 0.6 s, the combo 17 (before: 8 in 0.4 s).
+- Tests: `Tests/folk_attack_phase_test.gd` (slow, fast, slow step sizes per phase for a sword, a greatsword, a dagger and a maul; smears
+  only on strike drawings; the settle's bounce and its stillness on the idle's first key; combo boundaries; reels; the rate; the
+  smoothness check). Samples: `godot --headless --path . -s Util/folk_attack_capture.gd -- out=/tmp/atk figs=... seq=attacking,attacking.combo,idle`
+  then `python3 Util/folk_attack_gif.py /tmp/atk out.gif 8` (each drawing held its real time; a bar under each figure: blue in, red
+  strike, green out, yellow settle): `r13-attacks.gif`.
+
+## Reels: the head tips
+
+Jackson, 2026-12-28: "particularly noticable for hurt animations: head needs to tilt, not just move backwards and upwards. / decrease
+extent head moves backwards". Hard hits still turn the face away as before.
+
+- **Roll** (pose `roll`, degrees; + back: the face up, the crown back; - forward: the chin down): every layer on the head (hair, face,
+  ears, hat, overlays) turned together about the chin's root by three whole-pixel shears (rows, columns, rows), so no pixel is lost and the
+  layers stay in register; the features (eyes, the face's shading, brows, blood, dirt) keep their drawing and ride their anchor round the
+  turn; a pixel the shears leave sticking out of the outline is dropped (`FolkTreePose.rolled`).
+- **Reels** (`FolkCombat.reeled`, `combat.reel`): the table animations `hurt` (and `recoil`) in `UvFolk.pose_of`'s after hook, and the
+  effects `hit_back`, `hit_front`, `hit_left`, `hit_right`, `flinch`, `spike`, `reeling` as FolkFx plays them (after their strength
+  scaling, so a harder blow tips further): roll from the lean as written (1.4 degrees a degree, to the nearest of 0, 8, 15), the head's own
+  move on the neck (head, look and the old tilt nudge together) held to a pixel back or forward and none up, the tilt nudge dropped, and
+  the body's lean x 0.65.
+- Numbers (the curly fighter, head against its idle place): hurt back 6 px and up 2 before, back 4 and up 0 now, rolled 8 at the jolt and 15 at the recoil;
+  hit_front at strength 1.8: back 7 and up 1 before, 6 and 0 now, rolled 15. Sample: `Util/folk_hurt_capture.gd` (before: the reel taken
+  out), `r13-hurt.gif`.
 
 ## Flourish inserts, glint and gleam
 

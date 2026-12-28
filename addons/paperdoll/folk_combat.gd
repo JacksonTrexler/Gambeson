@@ -728,9 +728,9 @@ static func fast(parts: Dictionary, sub: Dictionary) -> Dictionary:
 	if ph == "strike":
 		var sm: Array = (C().get("phase", {}) as Dictionary).get("smear", [2, 3])
 		out = parts.duplicate()
-		out["main"] = maxi(int(out.get("main", 0)), int(sm[0]))
-		if sm.size() > 1:
-			out["elbow_r"] = maxi(int(out.get("elbow_r", 0)), int(sm[1]))
+		for e: Array in [["main", 0], ["elbow_r", 1]]:
+			if String(parts.get(e[0], "")) != "0" and int(e[1]) < sm.size():  # a part tagged fast_motion=0 never smears
+				out[e[0]] = maxi(int(out.get(e[0], 0)), int(sm[e[1]]))
 	elif ph != "":
 		out = {}
 	if int(sub.get("smear", 0)) <= 0:
