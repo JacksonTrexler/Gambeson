@@ -1097,6 +1097,26 @@ static func table_frames_at(K: Dictionary, fps: float) -> int:
 	return maxi(2 if N > 1 else 1, UvFolk.rnd(span * fps / maxf(float(K["fps"]), 0.01)) + (0 if K["loop"] else 1))
 
 
+# A table animation (table_keys) drawn at a draw rate with key priority (FolkRate.steps, docs/folk/runtime.md "Draw rate"): every key at
+# its own time, the in-betweens between two keys splitting its time evenly, the animation as long as its keys whatever the rate (a
+# one-shot's last key held a key's length). [{pose, sub, dur (seconds), key, step, steps}] in order. rate 0: keys only.
+static func table_schedule(fig: Dictionary, K: Dictionary, rate: float) -> Array:
+	var P: Array = K["keys"]
+	var N := P.size()
+	var kd := 1.0 / maxf(float(K["fps"]), 0.01)
+	var loop: bool = K["loop"]
+	var S := FolkRate.even(N, float(K["fps"]), loop, rate)
+	var out: Array = []
+	for i in N:
+		var a: Array = P[i]
+		var n: int = S[i]
+		var b: Array = P[(i + 1) % N] if loop or i + 1 < N else a
+		for s in n:
+			var p: Dictionary = a[0] if s == 0 or a[0] == b[0] else inbetween(fig, a[0], b[0], float(s) / float(n), a[1], b[1])
+			out.append({"pose": p, "sub": a[1], "dur": kd / float(n), "key": i, "step": s, "steps": n})
+	return out
+
+
 # An animation as n poses: its key poses with in-betweens, n per loop (or from first to last key for one that does not loop). When n
 # is a multiple of the key count (or the keys a multiple of n) every key pose is drawn as it is.
 static func timeline(fig: Dictionary, anim: String, n: int) -> Array:

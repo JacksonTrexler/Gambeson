@@ -145,8 +145,8 @@ func _show() -> void:
 	var sub := 0  # on the live tree: the in-between toward the next step (a slow emote walks a pixel at a time between its steps)
 	var subs := 1
 	var nx := -1
-	if tree and i < steps.size() and tree.inbetween_fps > 0.0:
-		subs = maxi(1, roundi(tree.inbetween_fps / fps))
+	if tree and i < steps.size() and tree.fx_rate() > 0.0:
+		subs = maxi(1, roundi(tree.fx_rate() / fps))
 		nx = i + 1 if i + 1 < steps.size() else (clampi(loop_from, 0, steps.size() - 1) if looping else -1)
 		var raw := t * fps
 		sub = clampi(floori((raw - floorf(raw)) * subs), 0, subs - 1) if nx >= 0 else 0

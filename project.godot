@@ -42,6 +42,10 @@ window/stretch/scale_mode="integer"
 
 enabled=PackedStringArray("res://addons/forges/plugin.cfg", "res://addons/paperdoll/plugin.cfg")
 
+[gambeson]
+
+folk/draw_rate=10
+
 [gui]
 
 timers/tooltip_delay_sec=1.0

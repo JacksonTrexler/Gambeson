@@ -66,6 +66,7 @@ func test_unit_inbetweens_by_track_progress() -> void:
 	u.doll = d
 	tree.root.add_child(u)
 	ok(u.folk_tree != null and FolkRuntime.is_clock(u.sprite.sprite_frames), "a folk unit: its tree, and a timing track for a sprite")
+	u.folk_tree.inbetween_fps = 24.0  # a walk's keys come 16 a second, faster than the default draw rate (10: keys only); folk_rate_test covers the rates
 	u.sprite.play(&"walk")
 	u.sprite.frame = 2
 	u.folk_tree.sync_host()
@@ -94,7 +95,7 @@ func test_export_sheet_matches_render() -> void:
 	ok(lay["anims"][1][1] == fr.size() and row.get_data() == fr[3].get_data(), "the exported sheet's frame is the tree's render (walk frame 4 of %d)" % fr.size())
 	var t := FolkTree.new()
 	t.build(fig)
-	t.play("walk", 12.0)
+	t.play_frames("walk", fr.size(), 12.0)
 	t._i = 3
 	t._pose_frame(t._frames[3])
 	ok(t.render().get_data() == fr[3].get_data(), "frames_of is what a playing tree renders")

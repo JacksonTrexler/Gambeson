@@ -41,10 +41,13 @@ var style_pick: OptionButton
 var set_pick: OptionButton
 var anim_pick: OptionButton
 var playing := false
+var preview: FolkTree  # Play: the live tree playing the animation at its draw rate (BioforgeRate)
+var rate_mode := "default"  # the animation's draw rate (BioforgeRate): default, auto or fixed (rate_value drawings a second)
+var rate_value := 10.0
+var rate_path := BioforgeRate.RATE_OVERLAY  # where Save rate writes (a test points it at a file of its own)
 var hair_pick: OptionButton
 var wind_pick: OptionButton
 var stage_label: Label
-var _play: Timer
 var body_ui: BioforgeBody  # species, build, frame tags and motion, build from idioms (Scripts/BioforgeBody.gd)
 var mat_pick: OptionButton
 var mat_row: HFlowContainer
@@ -126,13 +129,13 @@ func _build() -> void:
 	left.add_child(frame_row)
 	var play := CheckButton.new()
 	play.text = "Play"
+	play.name = "Play"
+	play.tooltip_text = "the live tree plays the animation as saved, at its draw rate"
 	play.toggled.connect(func(on: bool) -> void:
 		playing = on
-		if on:
-			_play.start()
-		else:
-			_play.stop())
+		BioforgeRate.play(self, on))
 	left.add_child(play)
+	BioforgeRate.build(self, left)  # the draw rate: Default, Auto or a number, live in Play, saved to the rig
 	var ml := Label.new()
 	ml.text = "Modifiers"
 	ml.theme_type_variation = &"Muted"
@@ -255,10 +258,6 @@ func _build() -> void:
 	status.theme_type_variation = &"Muted"
 	right.add_child(status)
 	body_ui = BioforgeBody.new(self, left, right)
-	_play = Timer.new()
-	_play.wait_time = 0.15
-	_play.timeout.connect(func() -> void: show_frame((frame_k + 1) % maxi(1, poses.size())))
-	add_child(_play)
 	_build_paint(tabs)
 	_wire_focus(tabs, back)
 
@@ -399,6 +398,8 @@ func load_anim() -> void:
 		b.pressed.connect(show_frame.bind(i))
 		frame_row.add_child(b)
 	show_frame(0)
+	if has_meta(&"rate_ui"):
+		BioforgeRate.load_saved(self)
 
 
 static func _clear(n: Node) -> void:
