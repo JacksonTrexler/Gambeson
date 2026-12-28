@@ -14,13 +14,21 @@ extends Ops
 const STATS: Array[String] = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]  # what a save is made with (Terrain.save_stat)
 const GLOW_MAX := 3  # TilePart.glow_level's range
 const ONS := {"on_step": "afflicts", "on_turn_end": "at_end", "while_on": "effects"}  # an effect verb -> the Terrain list it fills
+const MARKS: Array[StringName] = [&"decal", &"prop", &"drawn"]
+const TUNE := {  # a part's sliders, `part <part> <setting> <value>`: setting -> [TilePart field, kinds it tunes, lowest, highest] (offset "x,y", each in range; alpha in percent)
+	"density": ["density", MARKS, 0, 8],
+	"scale": ["size", MARKS, 1, 3],
+	"offset": ["offset", MARKS, -12, 12],
+	"shift": ["shift", [&"ground", &"decal", &"prop", &"drawn"], -3, 3],
+	"alpha": ["alpha", MARKS, 0, 100],
+}
 
 
 func verbs() -> Dictionary:
 	return {
 		&"name": {args = ["name"], rest = true, min = 0, title = "Name", doc = "what it is called"},
 		&"ground": {args = ["part"], title = "Ground", doc = "the ground part its look is made on"},
-		&"part": {args = ["part"], key = 1, title = "Part", doc = "a part drawn over the ground"},
+		&"part": {args = ["part", "setting", "value"], min = 1, key = 1, title = "Part", doc = "a part drawn over the ground; with a setting, its slider (density, scale, offset, shift, alpha)"},
 		&"unpart": {args = ["part"], key = 1, title = "No part", doc = "takes a part away"},
 		&"tint": {args = ["colour"], title = "Tint", doc = "the ground's colour: a word, a ramp or #rrggbb"},
 		&"glow": {args = ["level"], title = "Glow", doc = "glows 0-3 (and is light)"},
@@ -89,14 +97,22 @@ func canon(verb: StringName, words: Array) -> Array:
 				out[0] = e.resource_path.get_file().get_basename()
 		&"tint", &"tag", &"untag", &"save":
 			out[0] = w
+	if verb == &"part" and out.size() > 1:
+		out[1] = str(out[1]).to_lower()
 	return out
 
 
-func words_for(verb: StringName, arg: int, _said: Array = []) -> PackedStringArray:
+func words_for(verb: StringName, arg: int, said: Array = []) -> PackedStringArray:
 	var t := terrain()
 	match verb:
 		&"ground":
 			return TileWords.part_ids([&"ground"])
+		&"part" when arg == 1:  # a part's settings: those its kind takes
+			var p := _tuned_part(str(said[0]) if said.size() > 0 else "")
+			return PackedStringArray(TUNE.keys().filter(func(k: String) -> bool: return p != null and p.kind in TUNE[k][1]))
+		&"part" when arg == 2:
+			var tn: Array = TUNE.get(str(said[1]) if said.size() > 1 else "", [])
+			return PackedStringArray(range(tn[2], tn[3] + 1).map(func(i: int) -> String: return str(i))) if not tn.is_empty() and tn[0] != "offset" else PackedStringArray()
 		&"part":  # (not a power sigil: the dresser draws one from the tile's effects, so a picked one could lie; tiles.d/25-sigils.json)
 			var sigils := {}
 			for w: String in TileCompose.knobs().get("sigil_helpful", []) + TileCompose.knobs().get("sigil_harmful", []):
@@ -176,6 +192,8 @@ func plan(verb: StringName, words: Array) -> Dictionary:
 				if lk.parts[i] and lk.parts[i].kind == &"ground":
 					lk.parts[i] = p
 			return _art(lk, p.tags, [p.name])
+		&"part" when words.size() > 1:
+			return _tune(words)
 		&"part":
 			var p := _part_word(verb, w0)
 			if p == null:
@@ -276,6 +294,55 @@ func _on(verb: StringName, w: String, amount: String) -> Dictionary:
 	if not list.any(func(x: Effect) -> bool: return ForgeLog.same(x, e)):
 		list.append(e)
 	return {writes = [[field, list]], shown = [e.name if e.name != "" else w.capitalize()]}
+
+
+# `part <part> <setting> <value>`: a slider of a part of the look (the part added first when it hasn't it; the ground's shift too). The part becomes
+# its own copy (TilePart.token() tells it from its file in the look's key); one recipe line a part and setting.
+func _tune(words: Array) -> Dictionary:
+	var w0 := str(words[0])
+	if words.size() < 3:
+		return refuse(&"bad_word", &"part", words.size(), "", words)
+	var lk := _look()
+	var at := -1
+	for i in lk.parts.size():
+		if lk.parts[i] and String(lk.parts[i].id) == w0:
+			at = i
+	var p: TilePart = lk.parts[at] if at >= 0 else _part_word(&"part", w0)
+	if p == null:
+		return refuse(&"bad_word", &"part", 0, w0)
+	var setting := str(words[1])
+	if not TUNE.has(setting) or p.kind not in TUNE[setting][1]:
+		return refuse(&"bad_word", &"part", 1, setting, [w0])
+	var tn: Array = TUNE[setting]
+	var v := str(words[2])
+	var value: Variant
+	if setting == "offset":
+		var xy := v.split(",")
+		if xy.size() != 2 or not xy[0].is_valid_int() or not xy[1].is_valid_int() or absi(int(xy[0])) > tn[3] or absi(int(xy[1])) > tn[3]:
+			return refuse(&"bad_word", &"part", 2, v, words.slice(0, 2))
+		value = Vector2i(int(xy[0]), int(xy[1]))
+	else:
+		if not v.is_valid_int() or int(v) < tn[2] or int(v) > tn[3]:
+			return refuse(&"bad_word", &"part", 2, v, words.slice(0, 2))
+		value = int(v) / 100.0 if setting == "alpha" else int(v)
+	var q: TilePart = ForgeLog.deep(p)
+	q.set(tn[0], value)
+	if at >= 0:
+		lk.parts[at] = q
+	else:
+		lk.parts.append(q)
+	var r := _art(lk, p.tags, [p.name, setting.capitalize(), v])
+	r.key_words = 2
+	return r
+
+
+# The part a word names in the tile's look, else as `part` would add it (a slider's words).
+func _tuned_part(w: String) -> TilePart:
+	var t := terrain()
+	for p in (t.art.parts if t and t.art else []):
+		if p and String(p.id) == w:
+			return p
+	return _part_word(&"part", w)
 
 
 # The part a word names for verb, of the kinds that verb takes ("hard" is the hard edge), or null.

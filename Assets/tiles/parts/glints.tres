@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TilePart" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="1_tilepart"]
+
+[resource]
+script = ExtResource("1_tilepart")
+id = &"glints"
+name = "Glints ??"
+kind = &"decal"
+slots = Dictionary[StringName, StringName]({&"star": &"star.warm"})
+generator = &"glint"
+density = 1
+twinkle = 1
+pulse_frames = 4
+fps = 1.5
+alpha = 0.85
+noise_seed = 227

@@ -12,6 +12,7 @@ extends Control
 signal pressed(cell: Vector2i)
 signal dragged(cell: Vector2i)
 signal released
+signal hovered(cell: Vector2i)  # the pointer over a tile with no button down; (-1, -1) when it leaves (a stamp's ghost)
 
 const CELL_MIN := 10.0  # px a tile, least and most (the width decides, between)
 const CELL_MAX := 24.0
@@ -28,6 +29,9 @@ var cell_max := CELL_MAX
 var shade := Callable()
 var marks := {}  # Vector2i -> Color
 var labels := {}  # Vector2i -> String
+var ghost: Array[Vector2i] = []  # the tiles a stroke under way will lay, shown over the ground before it is released (WorldStroke)
+var ghost_look: Terrain  # what the ghost lays (drawn faint over its tiles; none: a gold wash)
+var ghost_text := ""  # a few characters on each ghost tile (a height's digit)
 var origin := Vector2i.ZERO  # the world cell of its first tile: the ground's variation by position (a battle's own, for a patch of one)
 var last_ms := 0.0  # what the last draw took, composing included (a test reads)
 var composed := 0  # display cells the last draw recomposed (a test reads)
@@ -114,6 +118,15 @@ func _draw() -> void:
 		draw_texture_rect(_wash, bounds, false)
 	for c: Vector2i in marks:
 		draw_rect(Rect2(Vector2(c) * _cell, Vector2(_cell, _cell)), marks[c])
+	for c in ghost:
+		var r := Rect2(Vector2(c) * _cell, Vector2(_cell, _cell))
+		if ghost_look:
+			draw_texture_rect(look_of(ghost_look), r, false, Color(1, 1, 1, 0.7))
+		else:
+			draw_rect(r, Color(Ui.GOLD, 0.4))
+		draw_rect(r, Ui.GOLD, false, 1.0)
+		if ghost_text != "" and _cell >= 9.0:
+			draw_string(ThemeDB.fallback_font, Vector2(c) * _cell + Vector2(_cell * 0.28, _cell * 0.78), ghost_text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_cell * 0.7), Color.WHITE)
 	if _cell >= 9.0:
 		for c: Vector2i in labels:
 			draw_string(ThemeDB.fallback_font, Vector2(c) * _cell + Vector2(_cell * 0.28, _cell * 0.78), labels[c], HORIZONTAL_ALIGNMENT_LEFT, -1, int(_cell * 0.7), Color.WHITE)
@@ -253,6 +266,8 @@ func _gui_input(e: InputEvent) -> void:
 			cursor = c
 			dragged.emit(c)
 			queue_redraw()
+	elif e is InputEventMouseMotion:
+		hovered.emit(cell_at((e as InputEventMouseMotion).position))
 	elif e.is_action_pressed(&"ui_accept"):
 		pressed.emit(cursor)
 		released.emit()
@@ -272,3 +287,5 @@ func _gui_input(e: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_FOCUS_ENTER or what == NOTIFICATION_FOCUS_EXIT:
 		queue_redraw()
+	elif what == NOTIFICATION_MOUSE_EXIT and not readonly:
+		hovered.emit(Vector2i(-1, -1))

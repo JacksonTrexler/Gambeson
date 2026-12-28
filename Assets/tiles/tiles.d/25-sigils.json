@@ -1,5 +1,5 @@
 {
-  "_doc": "Powered tiles read at a glance (docs/plans/wt5-powerlook.md). TileCompose.power_words(terrain): each effect in its effects, afflicts, at_end (not one whose stat is in `sigil_quiet`: the ground's own look says it) gives a word by the first key of `sigils` it matches: '<effect tag><sign>', then '<stat><sign>', then '<sign>' (sign: '+' if Effect.helps() > 0, else '-'). At most one helpful word and one harmful word a tile, the first of each. The words join the tile's view tags, so the tag dresser (`dress`, merged with 20-dress.json) draws their sigil prop. Helpful sigils sit bottom-right and harmful bottom-left, and the two sets never share a shape (colour-blind safe: tile.py check). A terrain tagged with the word itself gets the sigil too. AI-made.",
+  "_doc": "Powered tiles read at a glance (docs/plans/wt5-powerlook.md). TileCompose.power_words(terrain): each effect in its effects, afflicts, at_end (not one whose stat is in `sigil_quiet`: the ground's own look says it) gives a word by the first key of `sigils` it matches: '<effect tag><sign>', then '<stat><sign>', then '<sign>' (sign: '+' if Effect.helps() > 0, else '-'). At most one helpful word and one harmful word a tile, the first of each. The words join the tile's view tags, so the tag dresser (`dress`, merged with 20-dress.json) draws their sigil prop. Helpful sigils sit bottom-right and harmful bottom-left, and the two sets never share a shape (colour-blind safe: tile.py check). A terrain tagged with the word itself gets the sigil too. `sigil_shape` and `sigil_tint` are the words the Help page (TileHelp) calls each sigil and each ramp by. AI-made.",
   "ai": true,
   "sigil_quiet": [
     "concealment",
@@ -38,6 +38,19 @@
     "daze",
     "debuff"
   ],
+  "sigil_shape": {
+    "heal": "plus",
+    "protect": "shield",
+    "energize": "bolt",
+    "empower": "chevron",
+    "damage": "X",
+    "daze": "Z",
+    "debuff": "down arrow"
+  },
+  "sigil_tint": {
+    "sigil.boon": "cream",
+    "sigil.bane": "red"
+  },
   "dress": {
     "heal": [
       "sigil_plus"

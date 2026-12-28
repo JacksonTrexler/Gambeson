@@ -4,7 +4,7 @@ extends RefCounted
 # Cell-shaped sight edges on the dual grid (docs/plans/wt2b-art.md), through the ground's own edge masks (TileCompose.masks_v of edge_soft,
 # the variant by GroundLayer.mask_variant): where cells of a set meet the rest, the higher value draws through the mask of the corners
 # holding it, as a higher terrain laps over a lower one. The fog of war is a picture of a pixel a cell drawn through a shader that does
-# this (material()); the frozen memory of explored ground and the sight clip of layers on the ground (GroundLayer's Over) are tile layers
+# this (material(), picture()); the frozen memory of explored ground and the sight clip of layers on the ground (GroundLayer's Over) are tile layers
 # of white mask tiles (lay()), so all three meet the seen ground with the same soft edge, never a square. Display only: what a side sees
 # (Battle.sight_cells) and Overlay.fog_at read the cells, never these pixels.
 
@@ -98,6 +98,30 @@ static func material(mode: int) -> ShaderMaterial:
 	m.set_shader_parameter(&"variants", TileCompose.mask_variants())
 	m.set_shader_parameter(&"seed", LookTuning.current().ground_seed + 0x51ED)
 	return m
+
+
+# A sprite for a cell picture (a pixel a cell, alpha its value, `tint` its colour) shown through the masks: the fog of war and the weather's darkness and
+# haze are each one (Overlay), so every shade of ground meets the next with the ground's soft edge. Fill it with show_picture().
+static func picture(n: StringName, tint := Color.BLACK) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.name = n
+	s.centered = false
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.scale = Vector2(TileCompose.TILE, TileCompose.TILE)
+	var m := material(0)
+	m.set_shader_parameter(&"tint", tint)
+	s.material = m
+	return s
+
+
+# Shows `img` (one pixel a cell, from map cell `first`) on picture sprite `s`, its first cell at world `at`; the texture is updated in place when the size holds.
+static func show_picture(s: Sprite2D, at: Vector2, first: Vector2i, img: Image) -> void:
+	s.position = at
+	(s.material as ShaderMaterial).set_shader_parameter(&"origin", first)
+	if s.texture is ImageTexture and Vector2i(s.texture.get_size()) == img.get_size():
+		(s.texture as ImageTexture).update(img)
+	else:
+		s.texture = ImageTexture.create_from_image(img)
 
 
 # --- Clips: clip_children needs the parent's own plain drawing (a shader on it, or a TileMapLayer, whose tiles are child canvas items,

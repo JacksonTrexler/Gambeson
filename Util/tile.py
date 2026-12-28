@@ -20,7 +20,7 @@ A tile Battle.paint()s gets its art from Terrain.look, so a scene needs --scene 
 Replace Tiles/<id>.png with art any time (32x32). An AI-made name gets " ??" (CLAUDE.md); --human for a
 name a person gave.
 """
-import argparse, re, sys
+import argparse, json, re, sys
 
 from tres import Doc, ai_name, die, exists, files, import_project, literal, read, readers, sections, typed, write, add_ext, free_id, ext_id_for
 import icon
@@ -155,6 +155,17 @@ def part(a):
             d.props.append("%s = Color(%s)" % (k, ", ".join("%.8g" % (int(c[i:i + 2], 16) / 255.0) for i in (0, 2, 4)) + ", 1"))
         else:
             d.props.append('%s = &"%s"' % (k, v))
+    for st in a.stroke:  # a drawn part's polylines: "tone x,y x,y ..."
+        re.fullmatch(r"[0-3]( -?\d+,-?\d+)+", st.strip()) or die("--stroke %r: \"tone x,y x,y ...\", tone 0-3" % st)
+    if a.stroke:
+        d.props.append("strokes = PackedStringArray(%s)" % ", ".join(json.dumps(st.strip()) for st in a.stroke))
+    for sp in a.sprite:
+        exists(sp.replace("res://", "")) or die("--sprite %s: no such file" % sp)
+    if a.sprite and a.kind == "prop":
+        len(a.sprite) == 1 or die("--sprite: a prop has one sprite")
+        d.props.append("sprite = " + d.res("Texture2D", a.sprite[0]))
+    elif a.sprite:
+        d.props.append("sprites = Array[Texture2D]([%s])" % ", ".join(d.res("Texture2D", sp) for sp in a.sprite))
     write(p, d.text(), a.dry_run)  # a .tres needs no import
     return 0
 
@@ -289,6 +300,8 @@ def main():
     pp.add_argument("--tags", help="tags it implies on its terrain: wet, light")
     pp.add_argument("--slot", action="append", default=[], help="material slot=ramp: ground=plant.turf")
     pp.add_argument("--set", action="append", default=[], help="any TilePart field: key=value (cuts=0.3,0.6,0.8)")
+    pp.add_argument("--stroke", action="append", default=[], help='a drawn part\'s polyline, "tone x,y x,y ..." (repeat for more)')
+    pp.add_argument("--sprite", action="append", default=[], help="res://... PNG: a decal's sprites (repeat) or a prop's sprite, drawn in its ramp by luma")
     pp.add_argument("--dry-run", action="store_true")
     ar = sub.add_parser("art", help="a terrain's look from parts (Terrain.art), its icon and reference sheet")
     ar.add_argument("id")

@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage", "soulforge_dress", "soulforge_roster", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "turn", "adjust", "docked", "aim_tile", "aim_area", "log", "spellbook", "sheet", "sheet_tonic", "help", "sounds", "soulforge_starter"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage", "soulforge_dress", "soulforge_roster", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "prep_hidden", "turn", "turn_hidden", "adjust", "docked", "aim_tile", "aim_area", "log", "spellbook", "sheet", "sheet_tonic", "help", "sounds", "soulforge_starter"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena.tscn"  # the map Play.go lays
@@ -305,11 +305,17 @@ func _enter(state: String) -> bool:
 				map._release()
 			map._use_tool(&"anchor")
 			map.side = 1
-			map._press(Vector2i(26, 11))
+			map._press(Vector2i(26, 11))  # (an anchor is dragged: press, drag, release)
+			map._put(Vector2i(27, 12))
+			map._release()
 			map._use_tool(&"stamp")  # (a set piece stamped: WorldOps' stamp verb)
 			map.stamp = WorldOps.piece_of("shrine")
 			map._press(Vector2i(3, 17))
 			map._use_tool(&"ground")
+			map.stroke.shape = &"outline"  # (a gesture left under way: its ghost over the ground, before release)
+			map.stroke.size = 2
+			map._press(Vector2i(20, 2))
+			map._put(Vector2i(29, 6))
 			await _frames(8)
 			map.form_scroll.ensure_control_visible(map.painter)
 			await _frames(4)
@@ -467,7 +473,17 @@ func _enter(state: String) -> bool:
 			return true
 		"prep":
 			return await _battle()
+		"prep_hidden", "turn_hidden":  # hide_ui(0): nothing of the UI left on screen (the hide_ui key, held for the shot)
+			if _hud == null:
+				var ok := await _enter("turn") if state == "turn_hidden" else await _battle()
+				if not ok:
+					return false
+			_hud.hide_ui(0.0)
+			await _frames(4)
+			return true
 		"turn":
+			if _hud != null:
+				_hud.show_ui()
 			if _hud == null:
 				var ok := await _battle()
 				if not ok:
@@ -484,6 +500,7 @@ func _enter(state: String) -> bool:
 				var ok := await _enter("turn")
 				if not ok:
 					return false
+			_hud.show_ui()
 			_hud.layout.set_adjust(true)
 			await _frames(2)
 			return true

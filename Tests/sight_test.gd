@@ -91,6 +91,19 @@ func test_fog() -> void:
 	var dk: Color = h.overlay.weather_shade(b, Vector2i(1, 2))
 	var fg: Color = h.overlay.weather_shade(b, Vector2i(2, 2))
 	ok(dk.r == 0.0 and dk.a > 0.0 and fg.r == 1.0 and fg.a > 0.0 and h.overlay.weather_shade(b, Vector2i(3, 2)).a == 0.0, "darkness darkens, fog is translucent white, else clear")
+	var dn := Vector2i(5, 2)  # in sight now: the wash is two cell pictures through the ground's edge masks (a soft edge), not a square a cell
+	var fn := Vector2i(6, 3)
+	b.zones.append(Battle.Zone.new(&"dark", {dn: 1} as Dictionary[Vector2i, int], 3, null))
+	b.zones.append(Battle.Zone.new(&"fog", {fn: 1} as Dictionary[Vector2i, int], 3, null))
+	h.overlay._weather_pictures(b)
+	var dw: Color = h.overlay.weather_at(dn)
+	var fw: Color = h.overlay.weather_at(fn)
+	ok(h.overlay._weather_px.size() == 2 and h.overlay._weather_px.all(func(sp: Sprite2D) -> bool: return sp.visible and (sp.material as ShaderMaterial).shader == FogMask.material(0).shader), "the weather is drawn through FogMask's pictures")
+	ok(dw.r == 0.0 and absf(dw.a - h.overlay.weather_shade(b, dn).a) < 0.01 and dw.a > 0.0 and fw.r == 1.0 and absf(fw.a - h.overlay.weather_shade(b, fn).a) < 0.01 and fw.a > 0.0 and h.overlay.weather_at(Vector2i(5, 3)).a == 0.0 and h.overlay.weather_at(Vector2i(1, 2)).a == 0.0, "...each zone's cell holds its shade (darkness black, fog white), the rest and what is out of sight clear")
+	b.zones.pop_back()
+	b.zones.pop_back()
+	h.overlay._weather_pictures(b)
+	ok(h.overlay.weather_at(dn).a == 0.0, "...gone with the zone")
 	b.gloom = 1.5
 	b.haze = 0.5
 	b.zones.append(Battle.Zone.new(&"dark", wz, 3, null))

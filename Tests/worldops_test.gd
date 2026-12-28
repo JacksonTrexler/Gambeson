@@ -51,6 +51,7 @@ func test_god_map_and_the_same_clicks_make_one_map_and_one_recipe() -> void:
 	for i in 2:
 		bl.side = i
 		bl._press([Vector2i(4, 20), Vector2i(20, 6)][i])
+		bl._release()  # (an anchor is dragged: it stands where it is let go)
 	var tab: ArenaSetup = bl.item
 	ok(tab.ground.rows[4].substr(3, 6) == "######" and tab.ground.height_at(Vector2i(15, 11)) == 3 and tab.ground.height_at(Vector2i(16, 10)) < 0, "the clicks painted: a run, a 2x2 height")
 	ok(ForgeLog.same_state(cli.item, tab), "the words and the clicks make the same map")
@@ -110,3 +111,84 @@ func test_a_resize_crops_and_its_recipe_stays_cropped() -> void:
 	b.free()
 	again.free()
 	p.free()
+
+
+# Every painter tool, a gesture [tool, value, shape, brush size, the tiles the mouse went over] and the line an agent says for it: the same map, one
+# event, one undo step back to blank, and a ghost over the tiles (the ground untouched) until the mouse is let go. A word that names nothing is
+# refused with the nearest.
+const TOOLS := [
+	[&"ground", "stone", &"brush", 3, [Vector2i(3, 3), Vector2i(4, 3), Vector2i(5, 3)], "paint stone 3,3-5,3 brush 3"],
+	[&"ground", "stone", &"brush", 5, [Vector2i(10, 10)], "paint stone 10,10 brush 5"],
+	[&"ground", "stone", &"line", 1, [Vector2i(2, 3), Vector2i(5, 4), Vector2i(9, 3)], "line stone 2,3 9,3"],
+	[&"ground", "stone", &"line", 2, [Vector2i(2, 3), Vector2i(9, 6)], "line stone 2,3 9,6 brush 2"],
+	[&"ground", "stone", &"rect", 1, [Vector2i(6, 4), Vector2i(1, 1)], "rect stone 1,1 6,4"],
+	[&"ground", "stone", &"outline", 1, [Vector2i(1, 1), Vector2i(6, 4)], "rect stone 1,1 6,4 outline"],
+	[&"ground", "stone", &"outline", 2, [Vector2i(1, 1), Vector2i(8, 6)], "rect stone 1,1 8,6 outline brush 2"],
+	[&"height", "3", &"brush", 4, [Vector2i(4, 4)], "height 3 4,4 brush 4"],
+	[&"anchor", "1", &"brush", 1, [Vector2i(3, 3), Vector2i(5, 5), Vector2i(7, 7)], "anchor 1 7,7"],
+	[&"stamp", "pillared", &"brush", 1, [Vector2i(6, 6)], "stamp pillared 6,6"],
+]
+
+
+func test_every_painter_tool_is_a_verb_with_a_ghost_and_one_undo() -> void:
+	var stone: Terrain = load("res://Terrain/stone.tres")
+	for t: Array in TOOLS:
+		var label: String = t[5]
+		var said := ScenarioBuilder.new()
+		said.item = said.blank()
+		said.history = ForgeLog.new()
+		var mouse := ScenarioBuilder.new()
+		mouse.item = mouse.blank()
+		mouse.history = ForgeLog.new()
+		var blank: Object = ForgeLog.copy(mouse.item)
+		ok(WorldOps.new(said.item, said.history).say(label).ok, "says: " + label)
+		var st := WorldStroke.new()
+		st.shape = t[2]
+		st.size = t[3]
+		var view := RowsView.new(Locale.new())
+		var cells: Array = t[4]
+		st.begin(mouse.item, t[0], t[1], cells[0], view, stone)
+		for c: Vector2i in cells.slice(1):
+			st.reach(mouse.item, c, view, stone)
+		ok(ForgeLog.same_state(mouse.item, blank) and not view.ghost.is_empty() and mouse.history.events.is_empty(), "%s: a ghost of %d tiles, nothing laid yet" % [label, view.ghost.size()])
+		var r := st.finish(mouse.item, mouse.history, view)
+		ok(r.get("ok", false) and view.ghost.is_empty() and mouse.history.events.size() == 1, "%s: let go, one event, the ghost gone" % label)
+		ok(ForgeLog.same_state(said.item, mouse.item) and said.history.recipe_text("scenario") == mouse.history.recipe_text("scenario"), "%s: the words and the mouse make one map and one recipe line" % label)
+		mouse.history.undo(mouse.item)
+		ok(ForgeLog.same_state(mouse.item, blank), "%s: one undo gives blank back" % label)
+		said.free()
+		mouse.free()
+		view.free()
+	var land := ScenarioBuilder.new().blank() as ArenaSetup  # a stamp's ghost is under the pointer before any click, and goes when it leaves
+	var pv := RowsView.new(Locale.new())
+	var hover := WorldStroke.new()
+	var before: Object = ForgeLog.copy(land)
+	hover.hover(land, "pillared", Vector2i(6, 6), pv)
+	var lay := WorldOps.new(ForgeLog.copy(land)).ghost(&"stamp", ["pillared", "6,6"])
+	ok(pv.ghost.size() == 4 and pv.ghost == lay and ForgeLog.same_state(land, before), "a hovered stamp shows the piece's tiles as a ghost, the map untouched")
+	hover.hover(land, "pillared", Vector2i(-1, -1), pv)
+	ok(pv.ghost.is_empty(), "the pointer leaving takes the stamp's ghost")
+	pv.free()
+	var ring := ScenarioBuilder.new().blank() as ArenaSetup
+	ok(WorldOps.new(ring).say("rect stone 1,1 6,4 outline").ok and ring.ground.rows[1].substr(1, 6) == "######" and ring.ground.rows[2].substr(1, 6) == "#....#".replace(".", " ") and ring.ground.rows[4].substr(1, 6) == "######", "an outline is the border only: top and bottom rows whole, the middle rows their two ends")
+	var o := WorldOps.new(ScenarioBuilder.new().blank())
+	var bad := o.run(&"rect", ["stone", "1,1", "4,4", "outlin"])
+	ok(not bad.ok and bad.why == &"bad_word" and "outline" in bad.near, "a rect word that names nothing is refused with the nearest")
+	bad = o.run(&"paint", ["stone", "3,3", "brush", "6"])
+	ok(not bad.ok and bad.why == &"bad_word", "a brush past 5 is refused")
+	bad = o.run(&"lne", ["stone", "1,1", "4,4"])
+	ok(not bad.ok and bad.why == &"unknown" and "line" in bad.near, "a verb that names nothing is refused with the nearest")
+
+
+# A side whose start stands in the flood (a painted height put it there) is a warning on the sides, and not once it is dry.
+func test_a_side_in_water_is_flagged() -> void:
+	var b := ScenarioBuilder.new()
+	b.item = b.blank()
+	b.history = ForgeLog.new()
+	var o := WorldOps.new(b.item, b.history)
+	(b.item as ArenaSetup).flood_level = 2
+	ok(o.say("anchor 1 6,6 height 0 6,6").ok, "a side stood on a tile painted low")
+	var found: Array = b.check().filter(func(p: ContentCheck.Problem) -> bool: return p.word == "side in water")
+	ok(found.size() == 1 and found[0].prop == "sides" and found[0].level == "warn" and "side in water" not in b.problems(), "flagged on the sides, a warning that doesn't stop Try it")
+	ok(o.say("height 4 6,6").ok and b.check().all(func(p: ContentCheck.Problem) -> bool: return p.word != "side in water"), "raised above the flood, it clears")
+	b.free()

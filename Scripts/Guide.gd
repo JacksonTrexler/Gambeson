@@ -43,8 +43,11 @@ static func text(id: StringName) -> String:
 	if md == "":
 		return ""
 	if not kinds(id).is_empty():
-		return "\n\n".join(terms(id).map(func(t: StringName) -> String:
-			return "[color=#%s]%s[/color]  %s" % [Glossary.colour(t).to_html(false), Glossary.name_of(t), Glossary.rich(Glossary.define(t))]))
+		var paras: Array = terms(id).map(func(t: StringName) -> String:
+			return "[color=#%s]%s[/color]  %s" % [Glossary.colour(t).to_html(false), Glossary.name_of(t), Glossary.rich(Glossary.define(t))])
+		for e in extras(id):
+			paras.append("[color=#%s]%s[/color]  %s" % [Glossary.KINDS[&"ground"].to_html(false), e[0], Glossary.rich(e[2])])
+		return "\n\n".join(paras)
 	var body := "\n".join(Array(md.split("\n")).filter(func(l: String) -> bool: return not l.begins_with("# ")))  # the title is the menu's
 	return keys(Markdown.to_bbcode(body)).replace("{tempers}", ", ".join(Bio.BEHAVIOURS.map(func(t: StringName) -> String: return "%s (%s)" % [t, Bio.TEMPERS[t]])))
 
@@ -63,6 +66,11 @@ static func kinds(id: StringName) -> Array:
 	if not m:
 		return []
 	return Array(m.get_string(1).split(" ", false))
+
+
+# What a generated page lists besides Glossary terms: [name, kind, Glossary markup] each (the Ground page, marked "<!-- tiles -->": TileHelp).
+static func extras(id: StringName) -> Array:
+	return TileHelp.entries() if "<!-- tiles -->" in source(id) else []
 
 
 # The terms a Glossary page lists, in order.

@@ -22,7 +22,7 @@ static var _masks := {}
 static var _mask_images := {}
 static var _grid_masks := {}  # grid edges' look masks (look_mask)
 static var _halos := {}  # (edges, masks) -> halo marks (compose_frames)
-static var _props := {}  # look key | corner -> prop marks (prop_marks)
+static var _props := {}  # [look key, corner, variant, window] -> prop marks (prop_marks)
 static var _full := {}  # look key / window / variant / frame -> Image: a field's cells recompose from these by native blits
 
 
@@ -297,6 +297,8 @@ const DECAL := {  # generator -> [dx, dy, tone]: tone indexes the decal's own ra
 	&"thorn": [[-2, 0, 0], [-1, 0, 1], [0, 1, 1], [1, 1, 0], [2, 2, 1], [3, 2, 0], [0, -1, 0], [1, -2, 1], [1, -3, 0], [0, 2, 0],
 		[-1, 3, 1], [-2, 4, 0], [-1, -1, 3], [2, 1, 3], [0, 3, 3], [1, -1, 2]],  # a tangle of stems, pale thorns
 	&"star": [[0, 0, 3], [1, 0, 2], [-1, 0, 2], [0, 1, 2], [0, -1, 2], [2, 0, 1], [-2, 0, 1], [0, 2, 1], [0, -2, 1]],  # a four-point sparkle
+	&"pin": [[0, 0, 2]],  # wt9-starsky: one px, a faint star (a shape no wider than a px scatters over the whole tile)
+	&"glint": [[0, 0, 3], [-1, -1, 1], [1, -1, 1], [-1, 1, 1], [1, 1, 1]],  # a star that twinkles: a diagonal cross, never a plus (the heal sigil's shape)
 	&"bubble": [[0, -1, 3], [1, -1, 3], [-1, 0, 3], [2, 0, 1], [-1, 1, 2], [2, 1, 0], [0, 2, 1], [1, 2, 0]],  # a ring lit top-left
 }
 
@@ -314,22 +316,140 @@ static func _get_px(px: PackedByteArray, x: int, y: int) -> Array:
 	return [px[i], px[i + 1], px[i + 2]]
 
 
-# Scattered marks by hash, kept off the cell's edges, in the decal's own (first) slot's ramp.
-static func decals(px: PackedByteArray, part: TilePart, look: TileLook, window: Vector2i, variant: int) -> void:
+# One mark px (x, y) in colour c at weight w (256: set over, less: blended with what is there), as a size x size block; off the tile: skipped.
+static func _mark(px: PackedByteArray, x: int, y: int, c: Array, w: int, s: int) -> void:
+	for by in s:
+		for bx in s:
+			var X := x + bx
+			var Y := y + by
+			if X >= 0 and X < TILE and Y >= 0 and Y < TILE:
+				_set_px(px, X, Y, c if w >= 256 else _blend(_get_px(px, X, Y), c, w))
+
+
+static var _sprites := {}  # texture path | ramp size -> [dx, dy, tone] cells (sprite_cells)
+
+
+# A hand-drawn sprite as marks in a ramp of n tones, [dx, dy, tone] from its centre: each px by its luma (299 587 114, integers: tileforge.sprite_cells),
+# so a tint recolours it and it never leaves its ramp; px under half alpha are clear.
+static func sprite_cells(tex: Texture2D, n: int) -> Array:
+	var k := "%s|%d" % [tex.resource_path, n]
+	if not _sprites.has(k):
+		var img := tex.get_image()
+		img.convert(Image.FORMAT_RGBA8)
+		var w := img.get_width()
+		var h := img.get_height()
+		var d := img.get_data()
+		var out := []
+		for y in h:
+			for x in w:
+				var i := (y * w + x) * 4
+				if d[i + 3] >= 128:
+					out.append([x - w / 2, y - h / 2, (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) * n / 256000])
+		_sprites[k] = out
+	return _sprites[k]
+
+
+# Scattered marks by hash, kept off the cell's edges, in the decal's own (first) slot's ramp. density 0: one at the tile's centre + offset.
+# A decal with sprites draws one of them (by hash) instead of its generator.
+static func decals(px: PackedByteArray, part: TilePart, look: TileLook, window: Vector2i, variant: int, frame := 0) -> void:
 	assert(not part.slots.is_empty(), "decal %s: no slot" % part.id)
 	var r := ramp(part, part.slots.keys()[0], look)
-	assert(DECAL.has(part.generator), "decal %s: generator %s (%s)" % [part.id, part.generator, ", ".join(DECAL.keys())])
-	var shape: Array = DECAL.get(part.generator, [])
+	var top := r.size() - 1
+	assert(not part.sprites.is_empty() or DECAL.has(part.generator), "decal %s: generator %s (%s)" % [part.id, part.generator, ", ".join(DECAL.keys())])
 	var w := window.x + window.y * macro_size()
-	var n := h4(part.noise_seed, variant, w, 0) % (part.density + 1)
+	var n := 1 if part.density <= 0 else h4(part.noise_seed, variant, w, 0) % (part.density + 1)
+	var s := clampi(part.size, 1, 3)
+	var wt := part.weight()
+	var pf := maxi(1, part.pulse_frames)
 	for k in n:
 		var h := h4(part.noise_seed, variant, w, k + 1)
-		var ox := 3 + h % (TILE - 8)
-		var oy := 3 + (h >> 8) % (TILE - 8)
-		var flip := (h >> 16) & 1
+		var shape: Array = sprite_cells(part.sprites[h % part.sprites.size()], r.size()) if not part.sprites.is_empty() else DECAL.get(part.generator, [])
+		var ext := 0  # how far the shape reaches from its spot: under 2 scatters nearer the tile's edge (its marks never cross it), a wider one keeps 3 px off
 		for d: Array in shape:
-			var x: int = ox + (-d[0] if flip else d[0]) + (3 if flip else 0)
-			_set_px(px, x, oy + d[1], r[mini(d[2], r.size() - 1)])
+			ext = maxi(ext, maxi(absi(d[0]), absi(d[1])))
+		var m := 3 if ext >= 2 else 1 + ext * s
+		var ox := 3 + h % (TILE - 8) if ext >= 2 else m + h % (TILE - 2 * m)
+		var oy := 3 + (h >> 8) % (TILE - 8) if ext >= 2 else m + (h >> 8) % (TILE - 2 * m)
+		var flip := (h >> 16) & 1
+		if part.density <= 0:
+			ox = TILE / 2
+			oy = TILE / 2
+			flip = 0
+		ox += part.offset.x
+		oy += part.offset.y
+		var tw := 0  # a twinkler's tone this frame: -1, 0, +1, 0 round its loop, at the mark's own phase
+		if k < part.twinkle and pf > 1:
+			var t := (frame + (h >> 20)) % pf
+			tw = mini(t, pf - t) - 1
+		for d: Array in shape:
+			var x: int = ox + (-d[0] if flip else d[0]) * s + (3 if flip and ext >= 2 else 0)
+			_mark(px, x, oy + d[1] * s, r[clampi(d[2] + part.shift + tw, 0, top)], wt, s)
+
+
+# A drawn part's canvas (`pixels`, TILE x TILE RGBA) in its first slot's ramp, each px with alpha 128 or more by its luma like a sprite's (299 587 114,
+# integers: tileforge.pixels), + offset, tones shifted, at the part's alpha; drawn before its strokes. density and size don't apply to a canvas.
+static func canvas(px: PackedByteArray, part: TilePart, look: TileLook) -> void:
+	var d := part.canvas_bytes()
+	if d.is_empty():
+		return
+	assert(not part.slots.is_empty(), "drawn %s: no slot" % part.id)
+	var r := ramp(part, part.slots.keys()[0], look)
+	var top := r.size() - 1
+	var w := part.pixels.get_width()
+	var wt := part.weight()
+	for i in d.size() / 4:
+		if d[i * 4 + 3] >= 128:
+			var tone: int = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) * r.size() / 256000
+			_mark(px, i % w + part.offset.x, i / w + part.offset.y, r[clampi(tone + part.shift, 0, top)], wt, 1)
+
+
+# A drawn part's strokes: polylines "tone x,y x,y ..." in tile px (+ offset), a pen `size` wide, in its first slot's ramp. density 0: every
+# stroke; n: n of them, from one the hash picks, so a field of cracks varies cell to cell.
+static func strokes(px: PackedByteArray, part: TilePart, look: TileLook, window: Vector2i, variant: int) -> void:
+	var n := part.strokes.size()
+	if n == 0:
+		return
+	assert(not part.slots.is_empty(), "drawn %s: no slot" % part.id)
+	var r := ramp(part, part.slots.keys()[0], look)
+	var top := r.size() - 1
+	var w := window.x + window.y * macro_size()
+	var count := n if part.density <= 0 else mini(part.density, n)
+	var start := 0 if part.density <= 0 else h4(part.noise_seed, variant, w, 200) % n
+	var s := clampi(part.size, 1, 3)
+	var wt := part.weight()
+	for j in count:
+		var ws := part.strokes[(start + j) % n].split(" ", false)
+		var c: Array = r[clampi(int(ws[0]) + part.shift, 0, top)]
+		var pts: Array[Vector2i] = []
+		for q in range(1, ws.size()):
+			var xy := ws[q].split(",")
+			pts.append(Vector2i(int(xy[0]) + part.offset.x, int(xy[1]) + part.offset.y))
+		if pts.size() == 1:
+			_mark(px, pts[0].x - (s - 1) / 2, pts[0].y - (s - 1) / 2, c, wt, s)
+		for q in range(1, pts.size()):
+			_line(px, pts[q - 1], pts[q], c, wt, s)
+
+
+# Bresenham from a to b, both ends drawn, a pen s px wide (tileforge.line).
+static func _line(px: PackedByteArray, a: Vector2i, b: Vector2i, c: Array, wt: int, s: int) -> void:
+	var dx := absi(b.x - a.x)
+	var dy := -absi(b.y - a.y)
+	var sx := 1 if a.x < b.x else -1
+	var sy := 1 if a.y < b.y else -1
+	var err := dx + dy
+	var x := a.x
+	var y := a.y
+	while true:
+		_mark(px, x - (s - 1) / 2, y - (s - 1) / 2, c, wt, s)
+		if x == b.x and y == b.y:
+			break
+		var e2 := 2 * err
+		if e2 >= dy:
+			err += dy
+			x += sx
+		if e2 <= dx:
+			err += dx
+			y += sy
 
 
 static func _blend(c: Array, g: Array, w: int) -> Array:
@@ -391,76 +511,109 @@ static func full_bytes(look: TileLook, window := Vector2i.ZERO, variant := 0, fr
 			streaks(tones, p, window, frame, top, 2 if p.kind == &"liquid" else 1)
 	var px := PackedByteArray()
 	px.resize(TILE * TILE * 4)
+	var sh := g.shift
 	for i in TILE * TILE:
-		var c: Array = r[mini(tones[i], top)]
+		var c: Array = r[clampi(tones[i] + sh, 0, top)]
 		px[i * 4] = c[0]
 		px[i * 4 + 1] = c[1]
 		px[i * 4 + 2] = c[2]
 		px[i * 4 + 3] = 255
 	for p in look.parts:
 		if p.kind == &"decal":
-			decals(px, p, look, window, variant)
+			decals(px, p, look, window, variant, frame)
+		elif p.kind == &"drawn":
+			canvas(px, p, look)
+			strokes(px, p, look, window, variant)
 		elif p.kind == &"glow":
 			glow(px, p, window, variant, frame)
 	return px
 
 
-# A prop's px as [dx, dy, [r, g, b]] from its world cell's centre: tiles.json "props" rows ("." clear, 0-3 tones of its first slot's ramp).
+# A prop's px as [dx, dy, [r, g, b]] from its centre: tiles.json "props" rows ("." clear, 0-3 tones of its first slot's ramp), or its sprite by
+# luma; each px a size x size block, tones shifted.
 static func prop_cells(part: TilePart, look: TileLook) -> Array:
 	assert(not part.slots.is_empty(), "prop %s: no slot" % part.id)
-	var rows: Array = knobs().get("props", {}).get(String(part.pattern), [])
-	assert(not rows.is_empty(), "prop %s: pattern %s not in tiles.json props" % [part.id, part.pattern])
 	var r := ramp(part, part.slots.keys()[0], look)
-	var W := 0
-	for row: String in rows:
-		W = maxi(W, row.length())
+	var top := r.size() - 1
+	var cells := []  # [dx, dy, tone] from its centre
+	if part.sprite:
+		cells = sprite_cells(part.sprite, r.size())
+	else:
+		var rows: Array = knobs().get("props", {}).get(String(part.pattern), [])
+		assert(not rows.is_empty(), "prop %s: pattern %s not in tiles.json props" % [part.id, part.pattern])
+		var W := 0
+		for row: String in rows:
+			W = maxi(W, row.length())
+		for y in rows.size():
+			var row: String = rows[y]
+			for x in row.length():
+				var ch := row.unicode_at(x) - 48
+				if ch >= 0 and ch <= 3:
+					cells.append([x - W / 2, y - rows.size() / 2, ch])
+	var s := clampi(part.size, 1, 3)
 	var out := []
-	for y in rows.size():
-		var row: String = rows[y]
-		for x in row.length():
-			var ch := row.unicode_at(x) - 48
-			if ch >= 0 and ch <= 3:
-				out.append([x - W / 2 + part.offset.x, y - rows.size() / 2 + part.offset.y, r[mini(ch, r.size() - 1)]])
+	for c: Array in cells:
+		var col: Array = r[clampi(c[2] + part.shift, 0, top)]
+		for by in s:
+			for bx in s:
+				out.append([c[0] * s + bx, c[1] * s + by, col])
 	return out
 
 
-# Each corner's props in its own quadrant, centred on its world cell (the display tile's corner k): never past its edges (tileforge.props).
-static func props(px: PackedByteArray, corners: Array) -> void:
+# A prop part's px in the display tile at corner k's quarter (its world cell's corner there), [x, y, [r, g, b]], never past that quarter:
+# density 0 centred on the world cell (+ offset), n up to n copies placed by hash (of the window, the variant and the quarter) wholly inside
+# the quarter, fewer by tiles.json "prop_skip" (tileforge.prop_px).
+static func prop_px(part: TilePart, look: TileLook, k: int, variant: int, window := Vector2i.ZERO) -> Array:
 	var h := TILE / 2
-	for k in 4:
-		var lk: TileLook = corners[k]
-		if lk == null:
-			continue
-		var cx := (k & 1) * TILE
-		var cy := (k >> 1) * TILE
-		var x0 := (k & 1) * h
-		var y0 := (k >> 1) * h
-		for p in lk.parts:
-			if p.kind == &"prop":
-				for c: Array in prop_cells(p, lk):
-					var x: int = cx + c[0]
-					var y: int = cy + c[1]
-					if x >= x0 and x < x0 + h and y >= y0 and y < y0 + h:
-						_set_px(px, x, y, c[2])
+	var x0 := (k & 1) * h
+	var y0 := (k >> 1) * h
+	var cells := prop_cells(part, look)
+	var out := []
+	if part.density <= 0:
+		var cx := (k & 1) * TILE + part.offset.x
+		var cy := (k >> 1) * TILE + part.offset.y
+		for c: Array in cells:
+			var x: int = cx + c[0]
+			var y: int = cy + c[1]
+			if x >= x0 and x < x0 + h and y >= y0 and y < y0 + h:
+				out.append([x, y, c[2]])
+		return out
+	if cells.is_empty():
+		return out
+	var lo := Vector2i(1 << 20, 1 << 20)
+	var hi := -lo
+	for c: Array in cells:
+		lo = Vector2i(mini(lo.x, c[0]), mini(lo.y, c[1]))
+		hi = Vector2i(maxi(hi.x, c[0]), maxi(hi.y, c[1]))
+	var room := Vector2i(h - (hi.x - lo.x + 1), h - (hi.y - lo.y + 1))
+	if room.x < 0 or room.y < 0:
+		return out
+	var M := macro_size()
+	var at := (posmod(window.x, M) + posmod(window.y, M) * M) * 4 + k
+	var skip := int(knobs().get("prop_skip", 0))
+	var n := maxi(0, h4(part.noise_seed, variant, at, 0) % (part.density + 1 + skip) - skip)
+	for i in n:
+		var hh := h4(part.noise_seed, variant, at, i + 1)
+		var px0 := x0 - lo.x + hh % (room.x + 1)
+		var py0 := y0 - lo.y + (hh >> 8) % (room.y + 1)
+		for c: Array in cells:
+			out.append([px0 + c[0], py0 + c[1], c[2]])
+	return out
 
 
-# A corner's props as marks for compose_frames ([px index, colour, 0], its quadrant only), cached by look key and corner: props() for one look.
-static func prop_marks(look: TileLook, key: String, k: int) -> Array:
-	var ck := "%s|%d" % [key, k]
+# A corner's props as marks for compose_frames ([px index, colour, weight (0: set)], its quarter only), cached by look key, corner and variant.
+static func prop_marks(look: TileLook, key: String, k: int, variant := 0, window := Vector2i.ZERO) -> Array:
+	var still := true  # (no scattered prop: the marks are the same at every window and variant, one cache entry)
+	for p in look.parts:
+		still = still and (p.kind != &"prop" or p.density <= 0)
+	var ck := [key, k, 0 if still else variant, Vector2i.ZERO if still else window]
 	if not _props.has(ck):
 		var out := []
-		var has := false
 		for p in look.parts:
-			has = has or p.kind == &"prop"
-		if has:
-			var pp := PackedByteArray()
-			pp.resize(TILE * TILE * 4)
-			var cs: Array = [null, null, null, null]
-			cs[k] = look
-			props(pp, cs)
-			for i in TILE * TILE:
-				if pp[i * 4 + 3]:
-					out.append([i, [pp[i * 4], pp[i * 4 + 1], pp[i * 4 + 2]], 0])
+			if p.kind == &"prop":
+				var wt := p.weight()
+				for c: Array in prop_px(p, look, k, variant, window):
+					out.append([c[1] * TILE + c[0], c[2], 0 if wt >= 256 else wt])
 		_props[ck] = out
 	return _props[ck]
 
@@ -574,7 +727,7 @@ static func compose_frames(corners: Array, window: Vector2i, variant: int, heigh
 		marks.append_array(_halos[hk])
 	for k in 4:
 		if ck[k] >= 0:
-			marks.append_array(prop_marks(present[ck[k]], keys[ck[k]], k))
+			marks.append_array(prop_marks(present[ck[k]], keys[ck[k]], k, variant, window))
 	var cp: TilePart = null
 	if not present.is_empty() and heights != 0 and heights != 15:
 		cp = TilePart.new()
@@ -736,7 +889,7 @@ static func full_prefix(look: TileLook, key: String, window: Vector2i, variant: 
 
 
 static func full_at(look: TileLook, prefix: String, window: Vector2i, variant: int, frame: int) -> Image:
-	var k := prefix + str(frame)
+	var k := prefix + str(frame if frame == 0 or look.animated() else 0)  # a still look is one image in every frame
 	var img: Image = _full.get(k)
 	if img == null:
 		img = Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGBA8, full_bytes(look, window, variant, frame))
@@ -766,13 +919,17 @@ static func icon(look: TileLook) -> ImageTexture:
 static func icon_image(look: TileLook) -> Image:
 	var img: Image = full(look).duplicate()
 	var px := img.get_data()
-	for p in look.parts:
-		if p.kind == &"prop":
-			for c: Array in prop_cells(p, look):
-				var x: int = TILE / 2 + c[0]
-				var y: int = TILE / 2 + c[1]
-				if x >= 0 and x < TILE and y >= 0 and y < TILE:
-					_set_px(px, x, y, c[2])
+	var src := px.duplicate()
+	for k in 4:  # (the world cell's four quarters, each as its display tile draws it at variant 0)
+		var dx := TILE / 2 - (k & 1) * TILE
+		var dy := TILE / 2 - (k >> 1) * TILE
+		for p in look.parts:
+			if p.kind == &"prop":
+				var wt := p.weight()
+				for c: Array in prop_px(p, look, k, 0):
+					var x: int = c[0] + dx
+					var y: int = c[1] + dy
+					_set_px(px, x, y, c[2] if wt >= 256 else _blend(_get_px(src, x, y), c[2], wt))
 	img.set_data(TILE, TILE, false, Image.FORMAT_RGBA8, px)
 	return img
 
@@ -783,7 +940,7 @@ static func frames(look: TileLook) -> int:
 	for p in look.parts:
 		if p.kind == &"liquid":
 			n = maxi(n, p.frames)
-		elif p.kind == &"glow":
+		elif p.animated():  # a glow's pulse, a twinkling decal's loop
 			n = maxi(n, p.pulse_frames)
 	return n
 
