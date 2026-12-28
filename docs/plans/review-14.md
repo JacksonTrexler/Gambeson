@@ -47,6 +47,8 @@ Branch `review-14` off origin/folk-starnest 4e94367a (PR 20: PRs 17-19, review-1
 - folk_qa gate 0 new (3025 baseline); --godot 0 RUNTIME_DIFF; selftest 34/34 (S/review14/qa.log).
 - Suite after main merge: 19562 checks, 0 failed (1925 tests). Targeted folk_runtime folk_tree folk_smooth bioforge forge_editor recipe
   after the carry: 449/0. folk grip: 2020/0.
+- Final: full 19577 checks, 0 failed (1928 tests); `reverse folk` 2018 checks, 0 failed (155 tests) after F6 (base had 1 fail);
+  identity dump equal at HEAD; launch log: only the known resources line; regenerate/jitter clean.
 
 ## Perf (M3, headless, foreground, S/review14/perf.sh: base = e8b41d95 (PR 20 + main) in S/wt-r14-base; after = HEAD, budget 3 ms;
 ## after0 = HEAD no budget; 20 s runs; ms/frame avg / p95; late = unit-frames whose wanted drawing waits, last 4 s)
