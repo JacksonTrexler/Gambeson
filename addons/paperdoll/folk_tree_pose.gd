@@ -231,6 +231,7 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		layers.append(_layer("hair_back", "head", _moved(hparts[1], hparts[3]), null, {"src": FolkMaterials.HAIR, "ref": neck}))
 	# the weapon, under the body unless held over it
 	var wlayer := {}
+	var item_d := {}  # hand -> how far its item was moved from the hand (slid, stood on the ground, lifted onto a palm): its tip's energy too
 	if fig.get("weapon"):  # the main hand's item (docs/folk/runtime.md: any item, either hand)
 		var cache: Dictionary = ctx["weapon"]
 		if not cache.has("hand"):
@@ -240,7 +241,14 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		if not cache.has(g):
 			cache[g] = UvFigure.weapon(fig["weapon"], g, ctx["chosen"])[0]
 		var side := String(cache["hand"]).substr(5)
-		var wpx := slid(fig["weapon"], _moved(cache[g], O + Vector2i(int(hand[0]), int(hand[1]))), g, O + Vector2i(int(hand[0]), int(hand[1])), fig)
+		var hat := O + Vector2i(int(hand[0]), int(hand[1]))
+		var at0 := hat + Vector2i(0, int(pose.get("palm_lift_" + side, 0)))  # an orb resting on the open palm (folk_hold.gd)
+		var wpx := slid(fig["weapon"], _moved(FolkHold.on_palm(cache[g], pose.has("palm_lift_" + side)), at0), g, at0, fig)
+		if pose.has("staff_ground") and FolkHold.staff_hand(fig) == String(cache["hand"]):  # the staff's foot on the ground row (folk_hold.gd)
+			wpx = FolkHold.grounded(wpx, hat, pose["staff_ground"], fr, O)[0]
+		if not cache.has(g + 100):
+			cache[g + 100] = FolkHold.head_of(cache[g])
+		item_d[String(cache["hand"])] = FolkHold.head_of(wpx) - (cache[g + 100] as Vector2i) - hat
 		wlayer = _layer("weapon", "wrist_" + side, wpx, null, {"src": FolkMaterials.WEAPON, "ref": Vector2i.ZERO, "item": "main"})
 		if not over:
 			layers.append(wlayer)
@@ -284,6 +292,8 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		if ch == "t":  # the torso sandwich: its collar (top texel row) goes over the neck
 			layers.append(_layer("torso_front", "torso", dressed[3], dressed[2], {"trunk": true, "own": dressed[1], "tex_of": dressed[5]}))
 	_attach(fig, ctx, joints, layers)  # small parts riding a joint (a wing at each heel of winged boots)
+	if pose.get("palm_l", false) or pose.get("palm_r", false):  # a hand open palm-up under what it holds (folk_hold.gd)
+		FolkHold.palms(fig, Bd, fr, O, pose, layers)
 	# move the collar over the neck: it was put right after the torso's back
 	for i in layers.size():
 		if layers[i]["name"] == "torso_front":
@@ -345,7 +355,12 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 					if _top_body(layers, k) == i:
 						top[k] = L["px"][k]
 				placed.append(_layer(String(L["name"]) + ":grip", L["node"], top, null, {"own": L["own"]}))
-	_offhand(fig, ctx, fr, O, pose, layers, placed)  # the near hand's item (as FolkGrip.offhand draws it in UvFolk.frame)
+	_offhand(fig, ctx, fr, O, pose, layers, placed, item_d)  # the near hand's item (as FolkGrip.offhand draws it in UvFolk.frame)
+	if not item_d.is_empty():
+		pose = pose.duplicate()
+		for h: String in item_d:
+			var d: Vector2i = item_d[h]
+			pose["item_d_" + h.substr(5)] = [d.x, d.y]  # the item's tip moved with it (FolkCompose.anchor)
 	if FolkMaterials.owners(fig, ctx) != null:  # material tags: what they change over the whole, on the part that shows there
 		placed.append_array(_materials(fig, ctx, pose, sub, placed))
 	if fig.get("part_tags"):  # tags on the tree's parts, inherited by their children (docs/folk/runtime.md)
@@ -536,7 +551,7 @@ static func _height(B: Dictionary) -> float:
 # The off hand's item as a layer on the near wrist, drawn as FolkGrip.offhand draws it: at its turn (FolkItems.off_turn), over the body
 # with the near hand's fingers round its handle (a shield covers the hand); under everything (only where nothing is drawn) while the near
 # arm is behind. layers: the body and head layers (for the fingers); placed: the layers so far, added to.
-static func _offhand(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, pose: Dictionary, layers: Array, placed: Array) -> void:
+static func _offhand(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, pose: Dictionary, layers: Array, placed: Array, item_d := {}) -> void:
 	if not FolkGrip.offhand_drawn(fig):
 		return
 	var page := String((FolkGrip.side(fig["offhand"]).get("pages", {}) as Dictionary).get(String(pose.get("book", "")), ""))  # an open tome's page
@@ -546,13 +561,29 @@ static func _offhand(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector
 	var at := o + Vector2i(int(fr["hand_l"][0]), int(fr["hand_l"][1]))
 	if FolkGrip.allowed(fig).size() == 2:
 		at += PartData.v2(FolkGrip.side(fig["offhand"]).get("nudge_half", [0, 0]))
-	var px := slid(fig["offhand"], _moved(ctx[key], at), FolkItems.off_turn(fig), at, fig)
+	var hat := at
+	at += Vector2i(0, int(pose.get("palm_lift_l", 0)))  # an orb resting on the open palm (folk_hold.gd)
+	var px := slid(fig["offhand"], _moved(FolkHold.on_palm(ctx[key], pose.has("palm_lift_l")), at), FolkItems.off_turn(fig), at, fig)
+	if pose.has("staff_ground") and FolkHold.staff_hand(fig) == "hand_l" and not (fig.get("weapon") and FolkItems.main_hand(fig) == "hand_l"):
+		px = FolkHold.grounded(px, hat, pose["staff_ground"], fr, o)[0]
+	if not px.is_empty():
+		item_d["hand_l"] = FolkHold.head_of(px) - FolkHold.head_of(ctx[key]) - hat
 	var L := _layer("offhand", "wrist_l", px, null, {"item": "off", "src": FolkMaterials.WEAPON, "ref": at, "no_own": true})
 	if "al" in (pose.get("back", []) as Array):
 		placed.insert(0, L)  # only where nothing else is drawn
 		return
 	placed.append(L)
 	if FolkItems.hold_name(fig["offhand"]) == "cover":
+		return
+	if pose.get("palm_l", false):  # resting in the open palm: the palm's cup over the item's lowest row (folk_hold.gd)
+		for H: Dictionary in layers:
+			if String(H["name"]) == "hand_l":
+				var cup := {}
+				for k: Vector2i in H["px"]:
+					if px.has(k):
+						cup[k] = H["px"][k]
+				if not cup.is_empty():
+					placed.append(_layer("hand_l:fingers", H["node"], cup, null, {"own": H["own"]}))
 		return
 	for i in layers.size():  # the near hand's fingers round its handle (the hands' pixels on top, as UvFolk.frame puts them back)
 		var H: Dictionary = layers[i]
