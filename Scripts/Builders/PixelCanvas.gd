@@ -30,8 +30,6 @@ const ZOOM_MAX := 8
 const FIT := 192  # px the canvas is at most as tall as when it opens (its zoom the largest that fits)
 const SWATCH := 9  # px a swatch
 const COLUMNS := 8  # swatches a row
-const PLACE_GAP := 0.08  # s between two place cues
-const PLACE := &"forge_place"  # the cue (w94-kit-shell makes it; a const, so Util/sfx.py check does not fail this branch for a cue that merges in beside it)
 const CLEAR := Color(0, 0, 0, 0)
 const TITLE := "Pixel"  # the one event title of every stroke
 
@@ -61,7 +59,6 @@ var _cells: Array[Vector2i] = []  # the cells this stroke visited (what its line
 var _ink := Color.WHITE
 var _pulled := {}  # trigger axis -> held
 var _repeat := Pad.Repeat.new()
-var _last_place := -10.0
 var _tex: ImageTexture
 
 
@@ -290,10 +287,7 @@ func _commit(what: StringName) -> void:
 		return
 	_refresh()
 	stroked.emit()
-	var now := Time.get_ticks_msec() / 1000.0
-	if now - _last_place >= PLACE_GAP:
-		_last_place = now
-		Feedback.fire(PLACE)
+	Builder.placed()  # the kit's one place click and its throttle (ForgeTuning.place_gap), as the Map and Set piece cards
 
 
 # A cell of the image, the mirror of it too when mirror is on.

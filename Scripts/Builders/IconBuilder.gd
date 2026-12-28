@@ -219,8 +219,22 @@ func open(of: StringName, owner_id: String, for_tags: Array = [], for_mark := ""
 	if draft:
 		canvas.resume(draft)
 	who.text = "%s  %s" % [str(of).capitalize(), owner_id.trim_prefix(Content.PREFIX).capitalize()]
+	save_button.disabled = false
 	_dirty = false
 	_changed()
+
+
+# The tab is up on a tab that makes no icon (nothing named yet, or a Look): no owner, so nothing to draw or save, and the last owner's art is not left to be drawn on.
+func clear() -> void:
+	flush()
+	kind = &""
+	id = ""
+	canvas.setup(null)
+	who.text = ""
+	save_button.disabled = true
+	_dirty = false
+	_changed()
+	say("Name it first")
 
 
 func _choose() -> void:
@@ -240,7 +254,7 @@ func ops() -> IconOps:
 
 # Writes the PNG to its path: the path, or "" (no owner, or no icons for the kind).
 func save() -> String:
-	var p := path_for(kind, id)
+	var p := path_for(kind, id) if kind != &"" else ""
 	if p == "" or canvas.image == null:
 		say("No icon to save")
 		return ""

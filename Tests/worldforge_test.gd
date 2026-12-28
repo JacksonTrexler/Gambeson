@@ -252,6 +252,42 @@ func test_a_saved_map_goes_to_the_content_store_and_an_old_one_is_replaced() -> 
 	s.free()
 
 
+# w94-place-calls (docs/plans/wt16-arenas.md): every paint card (a tile's and the icon's pixels, a piece's and a map's ground) clicks forge_place once per stroke
+# through Builder.placed(), the one throttle; the canvas had its own copy of it.
+func test_every_paint_card_clicks_place_through_one_entry() -> void:
+	var s := await _forge()
+	var stone: Terrain = load("res://Terrain/stone.tres")
+	var strokes := {
+		&"tile": func() -> void: (s.page(0) as TerrainBuilder).canvas.paint_stroke(&"pencil", [Vector2i(1, 1), Vector2i(3, 1)]),
+		&"icon": func() -> void:
+			var c := PixelCanvas.new()
+			tree.root.add_child(c)
+			c.setup(null)
+			c.paint_stroke(&"pencil", [Vector2i(1, 1)])
+			c.free(),
+		&"piece": func() -> void:
+			var b := s.page(1) as SetPieceBuilder
+			b.brush = stone
+			b._press(Vector2i(1, 1))
+			b._release(),
+		&"map": func() -> void:
+			var b := s.page(2) as ScenarioBuilder
+			b.brush = stone
+			b._press(Vector2i(5, 5))
+			b._release(),
+	}
+	for card: StringName in strokes:
+		Builder._placed_at = -INF
+		Feedback.fired.clear()
+		strokes[card].call()
+		var n := Feedback.fired.filter(func(f: Dictionary) -> bool: return f.cue == &"forge_place").size()
+		ok(n == 1, "%s: a stroke clicks forge_place once (%d)" % [card, n])
+		strokes[card].call()
+		ok(Feedback.fired.filter(func(f: Dictionary) -> bool: return f.cue == &"forge_place").size() == 1, "%s: a second stroke inside place_gap is the same click" % card)
+	s.free()
+	_clean()
+
+
 func _seeded(seed: int) -> RandomNumberGenerator:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed
