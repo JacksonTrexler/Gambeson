@@ -100,6 +100,7 @@ func test_cold_cuts_wait_on_the_budget() -> void:
 func test_live_by_default_timing_track() -> void:
 	ok(FolkRuntime.live(), "folk units play on the live tree by default (gambeson/folk/live_tree)")
 	var fig := UvFigure.json(FF % "t0-tavern-ai")
+	FolkRuntime.forget()  # a fresh track: a unit an earlier test walked filled its key frames' blanks (FolkTree._fill_clock)
 	var clk := FolkRuntime.clock(fig, &"blade", UvDoll.PAD)
 	var tables := UvFolk.tables(fig, &"blade")
 	var same := true
