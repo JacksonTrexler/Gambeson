@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_pixels", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage", "soulforge_dress", "soulforge_roster", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "prep_hidden", "turn", "turn_hidden", "adjust", "docked", "aim_tile", "aim_area", "log", "spellbook", "sheet", "sheet_tonic", "help", "sounds", "soulforge_starter"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "party", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_pixels", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage", "soulforge_dress", "soulforge_roster", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "prep_hidden", "turn", "turn_hidden", "adjust", "docked", "aim_tile", "aim_area", "log", "spellbook", "sheet", "sheet_tonic", "help", "sounds", "soulforge_starter"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena.tscn"  # the map Play.go lays
@@ -145,6 +145,15 @@ func _enter(state: String) -> bool:
 			current_scene.get_node("%Options").pressed.emit()
 			await _frames(2)
 			return true
+		"party":  # the Party screen over the entry screen, a roster of three so each member's Outfit and "Soulforge ??" buttons show
+			Game.roster.assign([{faction = "res://Factions/lancin.tres", role = "res://Roles/fighter.tres", name = "Brann", level = 1},
+					{faction = "res://Factions/lancin.tres", role = "res://Roles/cleric.tres", name = "Dag", level = 2},
+					{faction = "res://Factions/lancin.tres", role = "res://Roles/fighter.tres", name = "Ede", level = 1}])
+			if current_scene == null or current_scene.scene_file_path != "res://Scenes/entry.tscn":
+				await _enter("entry")
+			current_scene.open_party()
+			await _frames(4)
+			return current_scene.has_node(^"PartyPanel")
 		"skill_builder", "unit_builder", "scenario_builder", "ui_builder":
 			change_scene_to_file("res://Scenes/Builders/%s.tscn" % state)
 			await _frames(8)
@@ -601,6 +610,8 @@ func _leave(state: String) -> void:
 			_hud.layout.undock("turn")
 		"settings":
 			current_scene.settings.visible = false
+		"party":
+			current_scene.get_node(^"PartyPanel").queue_free()
 		"aim_tile", "aim_area":
 			_hud.aim = false
 			_hud.hover_cell(HUD.NOWHERE)
