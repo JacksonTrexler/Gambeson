@@ -422,10 +422,7 @@ func _try() -> void:
 func draw_preview(box: VBoxContainer) -> void:
 	var u: Unit = item
 	UnitStage.mount(box, u)
-	var card: UnitCard = load("res://Scenes/UI/unit_card.tscn").instantiate()  # the HUD's own card (UnitCard.info_for): the unit as its own side makes it out, no battle
-	box.add_child(card)
-	_fielded(u)
-	card.set_info(UnitCard.info_for(u))
+	mount_card(box)
 	var slots: Array[Slot] = []
 	slots.append_array(u.role.innate if u.role else [])
 	slots.append_array(u.innate)
@@ -451,6 +448,15 @@ func draw_preview(box: VBoxContainer) -> void:
 
 
 # The unit as a battle would field it, for the card to show (a unit outside a battle never ran _ready: no HP, Energy or AP yet). Not exported: never saved.
+# The HUD's own card (UnitCard.info_for) for the unit in hand, as its own side makes it out, no battle: the one card the Unit, Persona and Look previews share.
+func mount_card(box: Control) -> UnitCard:
+	var card: UnitCard = load("res://Scenes/UI/unit_card.tscn").instantiate()
+	box.add_child(card)
+	_fielded(item)
+	card.set_info(UnitCard.info_for(item))
+	return card
+
+
 func _fielded(u: Unit) -> void:
 	u.hp = u.max_hp
 	if not u.runs_on() is Reserve:

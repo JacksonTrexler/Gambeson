@@ -76,8 +76,7 @@ func _give() -> void:
 
 func draw_preview(box: VBoxContainer) -> void:
 	var u: Unit = item
-	var head := Form.label(u.nick if u.nick != "" else "Unnamed", &"Title")
-	box.add_child(head)
+	mount_card(box)
 	if u.bio == null:
 		box.add_child(Form.label("No persona", &"Muted"))
 		return
