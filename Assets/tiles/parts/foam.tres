@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_tilepart")
 id = &"foam"
-name = "Foam ??"
+name = "Foam"
 kind = &"drawn"
 slots = Dictionary[StringName, StringName]({&"foam": &"liquid.shallow"})
 density = 2

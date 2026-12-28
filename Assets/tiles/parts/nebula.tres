@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_tilepart")
 id = &"nebula"
-name = "Nebula ??"
+name = "Nebula"
 kind = &"ground"
 slots = Dictionary[StringName, StringName]({&"ground": &"void.haze"})
 scale = 4
