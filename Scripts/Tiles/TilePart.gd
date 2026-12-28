@@ -26,6 +26,9 @@ const KINDS: Array[StringName] = [&"ground", &"edge", &"decal", &"prop", &"sheen
 @export var lumps := 4  # edge noise lattice cells across a tile (a power of two; more: smaller lumps)
 @export var min_island := 3  # despeckle: a patch smaller than this many px, inside a mask and off its border, flips
 @export var halo := 0  # 0-256: a look with this edge glows in `colour` by this weight on its own px touching higher ground (a void's rim; 1 px, seamless)
+@export var grid := false  # board-game tiles: it covers its own cells exactly, a clean square at the grid line, over any lower look (not just those it bleeds into)
+@export var bleeds: Array[StringName] = []  # ground part ids it creeps into (grid edges only): over a lower look on one of these grounds its rough masks spill into that look's cells
+@export var bleed := 0.0  # pushes its masks' boundary outward (added to the corner field before the noise): how far a grid edge's creep reaches into what it bleeds into
 
 @export_group("Decal")  # small marks scattered by hash, kept off the cell's edges (pebbles, tufts, cracks)
 @export var generator := &"dot"  # dot (a pebble with its shadow), tuft (a blade fan), crack (a short dark line), flake, blade, reed, leaf, thorn, star, bubble

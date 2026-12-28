@@ -8,11 +8,15 @@
 [ext_resource type="Resource" path="res://Assets/tiles/parts/starmotes.tres" id="starmotes"]
 [ext_resource type="Resource" path="res://Assets/tiles/parts/edge_hard.tres" id="edge_hard"]
 [ext_resource type="Texture2D" path="res://Tiles/startile.png" id="startile"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/circuitface.tres" id="circuitface"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/starface.tres" id="starface"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/edge_grid.tres" id="edge_grid"]
 
 [sub_resource type="Resource" id="TileLook_art"]
 script = ExtResource("TileLook")
-parts = Array[ExtResource("TilePart")]([ExtResource("starfloor"), ExtResource("starmotes")])
-edge = ExtResource("edge_hard")
+parts = Array[ExtResource("TilePart")]([ExtResource("circuitface"), ExtResource("starface")])
+edge = ExtResource("edge_grid")
+ramps = Dictionary[StringName, StringName]({&"ground": &"circuit.star"})
 priority = 5
 variation = 16
 

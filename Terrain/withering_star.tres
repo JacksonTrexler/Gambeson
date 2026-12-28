@@ -1,28 +1,31 @@
 [gd_resource type="Resource" script_class="Terrain" format=3]
 [ext_resource type="Texture2D" path="res://Tiles/withering_star.png" id="look_1"]
 
-[ext_resource type="Script" path="res://Scripts/Effect.gd" id="1_mb7mb"]
-[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="2_sshuq"]
-[ext_resource type="Resource" path="res://Assets/tiles/parts/starfloor.tres" id="3_asur6"]
-[ext_resource type="Resource" path="res://Assets/tiles/parts/glow.tres" id="4_bpefl"]
-[ext_resource type="Resource" path="res://Assets/tiles/parts/bubbles.tres" id="5_11g3j"]
-[ext_resource type="Resource" path="res://Assets/tiles/parts/simmer.tres" id="6_0lwiq"]
-[ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="7_to0kc"]
-[ext_resource type="Resource" path="res://Effects/debuff.tres" id="8_1vfnk"]
-[ext_resource type="Script" path="res://Scripts/Terrain.gd" id="9_ybvib"]
+[ext_resource type="Script" path="res://Scripts/Effect.gd" id="1_sshuq"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/edge_grid.tres" id="2_asur6"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="3_bpefl"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/circuitface.tres" id="4_11g3j"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/bevel.tres" id="5_0lwiq"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/glow.tres" id="6_to0kc"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/sym_arrow_down.tres" id="7_1vfnk"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="8_ybvib"]
+[ext_resource type="Resource" path="res://Effects/debuff.tres" id="9_ry745"]
+[ext_resource type="Script" path="res://Scripts/Terrain.gd" id="10_m6jdv"]
 
-[sub_resource type="Resource" id="Resource_ry745"]
-script = ExtResource("7_to0kc")
-parts = Array[ExtResource("2_sshuq")]([ExtResource("3_asur6"), ExtResource("4_bpefl"), ExtResource("5_11g3j"), ExtResource("6_0lwiq")])
+[sub_resource type="Resource" id="Resource_3w1dm"]
+script = ExtResource("8_ybvib")
+parts = Array[ExtResource("3_bpefl")]([ExtResource("4_11g3j"), ExtResource("5_0lwiq"), ExtResource("6_to0kc"), ExtResource("7_1vfnk")])
+edge = ExtResource("2_asur6")
 ramps = Dictionary[StringName, StringName]({
-&"ground": &"star.dust"
+&"ground": &"circuit.debuff"
 })
+priority = 5
 
 [resource]
 look = ExtResource("look_1")
-script = ExtResource("9_ybvib")
+script = ExtResource("10_m6jdv")
 name = "Withering Star ??"
-art = SubResource("Resource_ry745")
+art = SubResource("Resource_3w1dm")
 tags = Array[StringName]([&"light"])
-at_end = Array[ExtResource("1_mb7mb")]([ExtResource("8_1vfnk")])
-metadata/gid = "380e331584a23dc302b69e936149caef"
+at_end = Array[ExtResource("1_sshuq")]([ExtResource("9_ry745")])
+metadata/gid = "c8d479249fd8642c1369f7cbdf9f8b5d"

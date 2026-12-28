@@ -20,6 +20,7 @@ static var _lattice := {}
 static var _macro := {}
 static var _masks := {}
 static var _mask_images := {}
+static var _grid_masks := {}  # grid edges' look masks (look_mask)
 static var _halos := {}  # (edges, masks) -> halo marks (compose_frames)
 static var _props := {}  # look key | corner -> prop marks (prop_marks)
 static var _full := {}  # look key / window / variant / frame -> Image: a field's cells recompose from these by native blits
@@ -183,8 +184,12 @@ static func masks(edge: TilePart) -> Array[PackedByteArray]:
 # Key of an edge's 16 masks at mask variant mv in the cache.
 static func masks_key(edge: TilePart, mv: int) -> String:
 	if mv <= 0:
-		return "%s/%d/%s/%d/%d" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island]
-	return "%s/%d/%s/%d/%d/v%d" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island, mv]
+		return "%s/%d/%s/%d/%d%s" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island, _bleed_key(edge)]
+	return "%s/%d/%s/%d/%d%s/v%d" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island, _bleed_key(edge), mv]
+
+
+static func _bleed_key(edge: TilePart) -> String:  # (a mask cache key part only when the edge pushes its boundary: older keys unchanged)
+	return "" if edge.bleed == 0.0 else "/b%s" % edge.bleed
 
 
 # One of the 16 masks (bits TL=1 TR=2 BL=4 BR=8) of an edge at mask variant mv (0: the plain one); masks_v() is 16 of these,
@@ -204,6 +209,7 @@ static func mask_one(edge: TilePart, mv: int, bits: int) -> PackedByteArray:
 		for x in TILE:
 			var u := float(x) / (TILE - 1)
 			var f := (tl * (1.0 - u) + tr * u) * (1.0 - v) + (bl * (1.0 - u) + br * u) * v
+			f += edge.bleed
 			f += (noise(edge.noise_seed, n, u * n, v * n) - 0.5) * edge.rough * 2.0
 			if mv > 0:
 				f += (noise(vs, n, u * n, v * n) - 0.5) * vary * 2.0 * (16.0 * u * (1.0 - u) * v * (1.0 - v))
@@ -535,6 +541,7 @@ static func compose_frames(corners: Array, window: Vector2i, variant: int, heigh
 		haloed = haloed or present[n].edge_part().halo > 0
 	var masks_at: Array[Image] = []
 	var all_bits := []
+	var bleed_at := []  # per look: the corners of lower looks its grid edge creeps into (-1: not a grid edge)
 	for n in present.size():
 		var bits := 15
 		if n > 0 or open:
@@ -543,19 +550,21 @@ static func compose_frames(corners: Array, window: Vector2i, variant: int, heigh
 				if ck[k] >= n:
 					bits |= 1 << k
 		all_bits.append(bits)
-		masks_at.append(mask_image_v(present[n].edge_part(), bits, mv))
+		var bb := bleed_bits(present, ck, n)
+		bleed_at.append(bb)
+		masks_at.append(look_mask_image(present[n].edge_part(), bits, bb, mv))
 	var marks := []  # [px index, colour, weight]: halo blends (weight > 0), then prop px (weight 0: set), the same every frame
 	if haloed:
 		var hk := [mv]  # the halo px depend only on each look's edge and mask: cached by those
 		for n in present.size():
 			var e: TilePart = present[n].edge_part()
-			hk.append_array([e.id, e.noise_seed, e.rough, e.lumps, e.min_island, e.halo, e.colour, all_bits[n]])
+			hk.append_array([e.id, e.noise_seed, e.rough, e.lumps, e.min_island, e.halo, e.colour, all_bits[n], bleed_at[n]])
 		if not _halos.has(hk):
 			var owner := PackedInt32Array()
 			owner.resize(TILE * TILE)
 			owner.fill(-1)
 			for n in present.size():
-				var m: PackedByteArray = masks_v(present[n].edge_part(), mv)[all_bits[n]]
+				var m: PackedByteArray = look_mask(present[n].edge_part(), all_bits[n], bleed_at[n], mv)
 				for i in TILE * TILE:
 					if m[i]:
 						owner[i] = n
@@ -600,6 +609,66 @@ static func compose_frames(corners: Array, window: Vector2i, variant: int, heigh
 
 
 # A lit rim on the high side, a shadow on the low side below the drop (top-down, 2.5).
+# ---- grid edges (board-game tiles: docs/folk/demo.md, the Starnest style guide) ----
+# The corners (bits) of looks below present[n] whose ground its grid edge bleeds into; -1 when its edge isn't a grid edge.
+static func bleed_bits(present: Array, ck: Array, n: int) -> int:
+	var e: TilePart = present[n].edge_part()
+	if not e.grid:
+		return -1
+	var bb := 0
+	if not e.bleeds.is_empty():
+		for k in 4:
+			if ck[k] >= 0 and ck[k] < n:
+				var g: TilePart = present[ck[k]].ground()
+				if g and g.id in e.bleeds:
+					bb |= 1 << k
+	return bb
+
+
+# The quadrants of the set corners, whole: a grid edge's own cells, square at the grid line.
+static func square_mask(bits: int) -> PackedByteArray:
+	var m := PackedByteArray()
+	m.resize(TILE * TILE)
+	var h := TILE / 2
+	for y in TILE:
+		for x in TILE:
+			m[y * TILE + x] = (bits >> ((1 if x >= h else 0) + (2 if y >= h else 0))) & 1
+	return m
+
+
+# What a look draws through over the looks below it: its edge's mask, or for a grid edge (bb >= 0) its own quadrants whole plus its
+# rough mask where it lies over the corners in bb (the creep). Grid masks meet seamlessly: on a tile's edge column both sides see the
+# same two corners. tileforge.look_mask.
+static func look_mask(edge: TilePart, bits: int, bb: int, mv: int) -> PackedByteArray:
+	if bb < 0:
+		return masks_v(edge, mv)[bits]
+	var k := "grid|%s|%d|%d|%d" % [masks_key(edge, maxi(mv, 0)), bits, bb, mv]
+	if not _grid_masks.has(k):
+		var m := square_mask(bits)
+		if bb > 0:
+			var r: PackedByteArray = masks_v(edge, mv)[bits]
+			var q := square_mask(bb)
+			for i in TILE * TILE:
+				if r[i] and q[i]:
+					m[i] = 1
+		_grid_masks[k] = m
+	return _grid_masks[k]
+
+
+static func look_mask_image(edge: TilePart, bits: int, bb: int, mv: int) -> Image:
+	if bb < 0:
+		return mask_image_v(edge, bits, mv)
+	var k := ["grid", masks_key(edge, maxi(mv, 0)), bits, bb, mv]
+	if not _mask_images.has(k):
+		var m := look_mask(edge, bits, bb, mv)
+		var px := PackedByteArray()
+		px.resize(TILE * TILE * 4)
+		for i in TILE * TILE:
+			px[i * 4 + 3] = 255 * m[i]
+		_mask_images[k] = Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGBA8, px)
+	return _mask_images[k]
+
+
 static func cliff(px: PackedByteArray, edge: TilePart, c: TilePart, hb: int, mv := 0) -> void:
 	var hm: PackedByteArray = masks_v(edge, mv)[hb]
 	var src := px.duplicate()
@@ -774,8 +843,11 @@ static func dress(look: TileLook, tags: Array) -> TileLook:
 	for p in look.parts:
 		if p:
 			ids[p.id] = true
+	var shown: Dictionary = knobs().get("sigil_shown", {})  # word -> parts that already say it (a board-game tile's own symbol): no sigil over them
 	for t in tags:
 		if not table.has(String(t)) or StringName(t) in have:
+			continue
+		if shown.get(String(t), []).any(func(pid: String) -> bool: return ids.has(StringName(pid))):
 			continue
 		for pid: String in table[String(t)]:
 			var p := dress_part(StringName(pid))

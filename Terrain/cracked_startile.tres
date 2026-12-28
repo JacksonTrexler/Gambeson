@@ -8,11 +8,15 @@
 [ext_resource type="Resource" path="res://Assets/tiles/parts/cracks.tres" id="cracks"]
 [ext_resource type="Resource" path="res://Assets/tiles/parts/edge_hard.tres" id="edge_hard"]
 [ext_resource type="Texture2D" path="res://Tiles/cracked_startile.png" id="cracked_startile"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/circuitface.tres" id="circuitface"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/crackface.tres" id="crackface"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/edge_grid.tres" id="edge_grid"]
 
 [sub_resource type="Resource" id="TileLook_art"]
 script = ExtResource("TileLook")
-parts = Array[ExtResource("TilePart")]([ExtResource("starfloor"), ExtResource("cracks")])
-edge = ExtResource("edge_hard")
+parts = Array[ExtResource("TilePart")]([ExtResource("circuitface"), ExtResource("crackface")])
+edge = ExtResource("edge_grid")
+ramps = Dictionary[StringName, StringName]({&"ground": &"circuit.cracked"})
 priority = 5
 variation = 16
 
