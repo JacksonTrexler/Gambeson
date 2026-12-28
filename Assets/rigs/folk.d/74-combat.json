@@ -19,7 +19,8 @@
     "impact": {"phase": "out", "dur": 0.8, "ease": "out"},
     "follow-through": {"phase": "out", "dur": 1.1, "ease": "out", "draw": 2},
     "recoil": {"phase": "out", "dur": 1.0, "ease": "out"},
-    "recover": {"phase": "out", "dur": 0.8}
+    "recover": {"phase": "out", "dur": 0.8},
+    "flourish": {"phase": "out", "dur": 1.0}
    },
    "smear": [2, 3],
    "settle": [{"dur": 0.7, "over": 1.0, "hair": 2, "sway": 2, "hem": 1}, {"dur": 0.9, "over": -0.5, "hair": -1, "sway": -1, "hem": -1, "ease": "out", "draw": 2}, {"dur": 0.6}],

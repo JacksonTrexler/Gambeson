@@ -208,21 +208,26 @@ static func tables(out: Dictionary, fig: Dictionary, held: StringName) -> void:
 			out[n + ".combo!"] = cf
 	if out.has("cast"):
 		out["cast!"] = flourished(out["cast"], fig, A, true)
-	_phase_all(out, base.keys(), A)
+	_phase_all(out, base.keys(), A, fig)
 
 
 # Every attack table phased (phased(): its keys timed and eased low > strike > low, the settle after), each led in from and back to the
 # end pose: the idle's first key (as the unit stands between blows, by state and all), so an attack and its follow-up both start and stop
 # there and attack > .combo > attack ... joins with no snap, and either goes back to idle (docs/folk/combat.md "Attack phases").
-static func _phase_all(out: Dictionary, plays: Array, A: Dictionary) -> void:
+static func _phase_all(out: Dictionary, plays: Array, A: Dictionary, fig: Dictionary) -> void:
 	if (C().get("phase", {}) as Dictionary).is_empty():
 		return
 	var rest: Dictionary = out.get("idle", out.get("waiting", {}))
 	var end: Dictionary = ((rest.get("frames", []) as Array)[0] as Dictionary).duplicate() if not (rest.get("frames", []) as Array).is_empty() else {"a": "idle", "k": 0}
+	var names: Array = []
 	for n: String in plays:
 		for k: String in ["", "!", ".combo", ".combo!"]:
-			if out.has(n + k) and not (out[n + k]["frames"] as Array).is_empty():
-				out[n + k] = phased(out[n + k], A, end)
+			names.append(n + k)
+	for act: Variant in (C().get("combo", {}) as Dictionary).get("acts", []):
+		names.append(String(act) + "_combo")
+	for n: String in names:
+		if out.has(n) and not (out[n]["frames"] as Array).is_empty():
+			out[n] = phased(out[n], A, end, fig)
 
 
 # An attack table as three phases (combat.phase): led in from the end pose (stage lead), then each key's stage gives its length (dur), its
@@ -230,7 +235,7 @@ static func _phase_all(out: Dictionary, plays: Array, A: Dictionary) -> void:
 # its last key the settle keys: the weapon arm, the weapon and the lean carried on past it the way the last move went and back (over), the
 # hair, curls and a robe's hem thrown the strike's way and back, eased out into the end pose, held still. The whole lasts length x the
 # keys' own time.
-static func phased(a: Dictionary, A: Dictionary, end: Dictionary) -> Dictionary:
+static func phased(a: Dictionary, A: Dictionary, end: Dictionary, fig := {}) -> Dictionary:
 	var PH: Dictionary = C().get("phase", {})
 	var ST: Dictionary = PH.get("stages", {})
 	var subs: Array = (a.get("frames", []) as Array).duplicate()
@@ -245,7 +250,7 @@ static func phased(a: Dictionary, A: Dictionary, end: Dictionary) -> Dictionary:
 	var hair_dir := "right"
 	for sub: Dictionary in subs:
 		var g := sub.duplicate()
-		var stg := "lead" if g.get("lead", false) else _sub_stage(A, g)
+		var stg := "lead" if g.get("lead", false) else ("flourish" if g.has("shine") or g.has("set") or g.has("grip") else _sub_stage(A, g))
 		var P: Dictionary = ST.get(stg, {})
 		g["dur"] = float(P.get("dur", 1.0))
 		for k: String in ["ease", "draw", "phase"]:
@@ -298,6 +303,8 @@ static func phased(a: Dictionary, A: Dictionary, end: Dictionary) -> Dictionary:
 		if not d.is_empty():
 			g["settle"] = d
 		out.append(g)
+	if not fig.is_empty():  # the way back to the end pose drawn a drawing for every two pixels the busiest joint walks (2 to 4)
+		_spread(fig, out, out.size() - 2, out.size() - 1)
 	var total := 0.0
 	for g: Dictionary in out:
 		total += float(g["dur"])
@@ -308,6 +315,13 @@ static func phased(a: Dictionary, A: Dictionary, end: Dictionary) -> Dictionary:
 	b["frames"] = out
 	b["loop"] = false
 	return b
+
+
+static func _spread(fig: Dictionary, out: Array, i: int, j: int) -> void:
+	if i < 0 or j >= out.size():
+		return
+	var steps := FolkRate.pixel_steps(fig, UvFolk.pose_of(fig, out[i]), UvFolk.pose_of(fig, out[j]))
+	out[i]["draw"] = clampi(ceili(steps / 2.0), int(out[i].get("draw", 1)), 4)
 
 
 static func _sub_frame(A: Dictionary, sub: Dictionary) -> Dictionary:
