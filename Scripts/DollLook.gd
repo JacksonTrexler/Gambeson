@@ -32,7 +32,54 @@ static func dressed(u: Unit) -> Paperdoll:
 		if st != "" and (d as UvDoll).rig_name() == UvFolk.RIG:
 			d = (d as UvDoll).copy()
 			(d as UvDoll).style = StringName(st)
-	return FolkCombat.dressed(u, d)  # its live effects as hold modifiers (wary: alert ...; docs/folk/combat.md)
+	return ability_dressed(u, FolkCombat.dressed(u, d))  # its live effects as hold modifiers (wary: alert ...; docs/folk/combat.md)
+
+
+# Its doll with its ability states (Assets/rigs/folk.d/86-ability.json `ability.unit`: very weak, weak, exhausted, drained, stunned,
+# dozing ...) among its modifiers, so its arms have as much will as it has (FolkArms.control; docs/folk/magic.md "Ability").
+static func ability_dressed(u: Object, d: Object) -> Object:
+	if not d is UvDoll or not u is Unit:
+		return d
+	var add: Array[StringName] = []
+	for m: StringName in ability_states(u as Unit):
+		if not (d as UvDoll).modifiers.has(m):
+			add.append(m)
+	if add.is_empty():
+		return d
+	var c := (d as UvDoll).copy()
+	for m: StringName in add:
+		c.modifiers.append(m)
+	return c
+
+
+# The ability states that hold for u now: by its health share (the first threshold it is at or under), drained of health and energy both,
+# and the first-matching words of each rule (effect:<id> an effect it has, as well as DollLook's tag:, bears:, stat:).
+static func ability_states(u: Unit) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var U: Dictionary = (UvFolk.R().get("ability", {}) as Dictionary).get("unit", {})
+	if U.is_empty() or not u.is_alive():
+		return out
+	var hs := float(u.hp) / maxf(float(u.max_hp), 1.0)
+	var es := float(u.energy) / maxf(float(u.max_energy), 1.0) if u.max_energy > 0 else 1.0
+	for row: Array in U.get("health", []):
+		if hs <= float(row[0]):
+			out.append(StringName(String(row[1])))
+			break
+	var D: Dictionary = U.get("drained", {})
+	if not D.is_empty() and hs <= float(D["health"]) and es <= float(D["energy"]):
+		var dry: Dictionary = D.get("dry", {})
+		out.append(StringName(String(dry["state"]) if not dry.is_empty() and hs <= float(dry["health"]) else String(D["state"])))
+	var ids := {}
+	for e: Variant in u.timed.keys():
+		if e is Resource:
+			ids[(e as Resource).resource_path.get_file().get_basename()] = true
+	for r: Dictionary in U.get("rules", []):
+		var st := StringName(String(r.get("state", "")))
+		if out.has(st):
+			continue
+		if (r.get("when", []) as Array).all(func(w: String) -> bool: return ids.has(w.trim_prefix("effect:")) if w.begins_with("effect:") else _holds(u, null, w)):
+			out.append(st)
+	return out
 
 
 # Its doll dressed, as the frames Unit plays (Paperdoll.frames()). showing: the animations it shows now; given, a folk figure composes

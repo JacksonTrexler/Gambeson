@@ -1109,11 +1109,13 @@ static func pose_of(fig: Dictionary, sub: Dictionary) -> Dictionary:
 	var k := clampi(int(sub.get("k", 0)), 0, fr.size() - 1)
 	var st := stand(style)
 	var p := FolkBuild.posed(fig, full(style, fr[k]), st, n, k)  # its species and the response to the frame's motion (FolkBuild)
+	p = FolkArms.purposeful(fig, p, A, n, k)  # a cast's support arm braces, its casting arm drives; driven strides (folk_arms.gd)
 	p = FolkCombat.before_grip(fig, p, sub, n)  # a flourish's pose, the weapon held by state (docs/folk/combat.md)
 	p = FolkGrip.gripped(fig, p)  # both hands on a two-handed weapon, or the off-hand item held (docs/folk/weapons.md)
 	p = FolkItems.held(fig, p, n)  # the hand items' tags on the arms (docs/folk/runtime.md)
 	p = FolkCombat.after(fig, modified(winded(p, fig.get("wind"), k), fig.get("modifiers", []), n, k, st), n, k)  # the off hand by state, the float
-	return FolkHold.held(fig, p, n, k)  # palm-up holds, the staff's foot on the ground (folk_hold.gd; the tree draws them)
+	p = FolkHold.held(fig, p, n, k)  # palm-up holds, the staff's foot on the ground (folk_hold.gd; the tree draws them)
+	return FolkArms.limp(fig, p, A, n, k)  # an arm without full control hangs toward gravity and inertia (the ability table)
 
 
 # A wind (up, down, left or right) over a pose: the hair blown its way, strongly and then not at all, frame by frame (rustling).

@@ -301,6 +301,7 @@ var hp := 0:
 			over_max = 0
 		hp_changed.emit(was, v)
 		_landed(was, v)
+		_ability_check()
 
 
 # What comes of its HP going from was to v (the hp setter; fall()): nothing while its death is put off
@@ -5458,6 +5459,7 @@ func afflict(e: Effect, turns: int, at_rank := 1, source: Variant = null) -> App
 		_arrange()  # its slots follow (a disarmed weapon's granted slots are gone)
 	if e.stat in ["level", "disarm", "constitution", "hardy"]:
 		refit()  # and its max HP
+	_ability_check()  # stunned, winded ...: its arms' will (FolkArms)
 	return timed[e]
 
 
@@ -6189,18 +6191,46 @@ func strikes_live() -> bool:
 	return folk_tree != null and sprite != null and is_inside_tree()
 
 
-# A reaction to one of its blows, shown on its strike drawing (or after STRIKE_WAIT if it plays none).
+# A reaction to one of its blows, shown on its strike drawing (or after STRIKE_WAIT if it plays none). Asked while its action already
+# plays (the reaction worked out after the action began): on the strike drawing still to come, or at once if that has shown.
 func on_strike(react: Callable) -> void:
 	_on_strike.append(react)
 	if _on_strike.size() == 1:
-		get_tree().create_timer(STRIKE_WAIT).timeout.connect(_struck.bind(_strike_gen))
+		var now := Time.get_ticks_msec()
+		if now < _strike_due:
+			get_tree().create_timer(float(_strike_due - now) / 1000.0).timeout.connect(_struck.bind(_strike_gen))
+		elif now < _strike_end:
+			_struck(_strike_gen)
+		else:
+			get_tree().create_timer(STRIKE_WAIT).timeout.connect(_struck.bind(_strike_gen))
+
+
+# Shows react on cause's release or strike drawing when cause is a folk unit on the live tree acting now (its blow, its cast: on_strike),
+# else at once. Every look one unit's action brings on another (a wince, a hit, a cheer at a buff, relief at a heal or a cleanse) goes
+# through here, so it starts on the drawing the action lands on (docs/folk/magic.md "Action and reaction").
+func react_to(by: Variant, react: Callable) -> void:
+	if by is Unit and is_instance_valid(by) and (by as Unit).strikes_live() and is_inside_tree():
+		(by as Unit).on_strike(react)
+	else:
+		react.call()
+
+
+var cause: Unit = null  # the unit whose action is landing on it now (Battle._apply sets it round a cast's steps): its reactions wait for that action's release (react_to)
+var _strike_due := 0  # msec when its playing action's strike or release drawing shows (_strike_in)
+var _strike_end := 0  # msec when that action's animation ends
 
 
 # Shows what waits for its strike in t seconds (now if its animation has no strike drawing).
 func _strike_in(anim: StringName, before := 0.0) -> void:
+	var t := hit_time(anim) if folk_tree else -1.0
+	if t >= 0.0:  # kept for reactions asked after the action began (on_strike)
+		_strike_due = Time.get_ticks_msec() + roundi((before + t) * 1000.0)
+		_strike_end = Time.get_ticks_msec() + roundi((before + anim_length(anim)) * 1000.0)
+	else:
+		_strike_due = 0
+		_strike_end = 0
 	if _on_strike.is_empty():
 		return
-	var t := hit_time(anim)
 	if t < 0.0 or not is_inside_tree():
 		_struck(_strike_gen)
 		return
@@ -6251,6 +6281,20 @@ var _combo := {}  # FolkCombat.combo: when it last attacked and how many in a ro
 
 func _pace() -> void:
 	sprite.speed_scale = anim_pace()
+	_ability_check()
+
+
+var _ability_sig := ""  # its ability states as last dressed (DollLook.ability_states)
+
+
+# Its figure dressed anew when its ability states change (very weak, exhausted, stunned ...: how much will its arms have; FolkArms).
+func _ability_check() -> void:
+	if not doll is UvDoll or not is_node_ready() or not live_tree() or not sprite or not sprite.sprite_frames:
+		return
+	var sig := ",".join(PackedStringArray(Array(DollLook.ability_states(self)).map(func(m: StringName) -> String: return String(m))))
+	if sig != _ability_sig:
+		_ability_sig = sig
+		_dress.call_deferred()
 
 
 # A live effect laid over whatever its sprite plays (folk figures: Assets/rigs/folk.json effects): spike (it jerks up, eyes shut),
@@ -6287,14 +6331,14 @@ var _flash_tw: Tween
 # ranks came off.
 func _felt_relief(_u: Unit, ranks: int) -> void:
 	if ranks > 0:
-		emote(&"relief", clampf(0.35 + 0.15 * ranks, 0.0, 1.0))
+		react_to(cause, func() -> void: emote(&"relief", clampf(0.35 + 0.15 * ranks, 0.0, 1.0)))
 
 
 # An effect put on it (afflict()): a new buff cheers, as strongly as it changes the unit; a new debuff frightens, shakes or aches it.
 func _felt(e: Effect, rank: int, turns: int, fresh: bool) -> void:
 	if not fresh or turns <= 0 or not doll is UvDoll or not is_node_ready():
 		return
-	emote(FolkReact.effect_emote(e), FolkReact.effect_impact(self, e, rank))
+	react_to(cause, func() -> void: emote(FolkReact.effect_emote(e), FolkReact.effect_impact(self, e, rank)))  # on the caster's release
 
 
 # HP back (recovered): relief, or gratitude for a big heal from someone else; the lower it was, the more it means.
@@ -6303,7 +6347,8 @@ func _felt_heal(_u: Unit, pool: Variant, n: int) -> void:
 		_injured(injury, hp, true)  # healing washes the blood off and the face cleaner
 	if pool is StringName and pool == &"hp" and n > 0 and doll is UvDoll and is_node_ready():
 		var k := FolkReact.impact(n, max_hp) * (1.5 - 0.5 * clampf(float(hp) / maxf(max_hp, 1.0), 0.0, 1.0))
-		emote(FolkReact.heal_emote(k, healed_by != null and healed_by != self), clampf(k, 0.0, 1.0))
+		var thanks := healed_by != null and healed_by != self
+		react_to(healed_by if healed_by != null else cause, func() -> void: emote(FolkReact.heal_emote(k, thanks), clampf(k, 0.0, 1.0)))  # on the healer's release
 
 
 # A pose change kept on a folk figure at run time over whatever it plays (any folk pose keys: gaze, tilt, gaze_add, hair, lean...),

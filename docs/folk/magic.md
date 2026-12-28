@@ -160,8 +160,97 @@ bare hands; the energy just above it; none at the release; the orb in the palm i
 `screenshots/tavern/r13-palm.gif` (flame, lightning, frost, an orb, bare hands; `r13-palm-before.gif` without the holds), made by
 `Util/folk_hold_capture.gd` and `Util/folk_hold_gif.py`.
 
+## Arms ??
+
+Jackson, 2026-12-28: "caster animation arms (particularly off-hand) are a little floppy, units should move their arms to facilitate movement
+when possible ... a fully able wizard should still look dramatic / striking when he struts in and casts a spell to turn the tide of battle".
+
+**Why they read floppy** (measured on the classic and fire wizards, the sun cleric and the tome caster: each arm's key-to-key travel in
+degrees, and how much of it the motion response's drag gave). Drag gave nothing in any cast or loop (`FolkBuild.responded` swings arms only
+on a push: walk_in/out, dodge, hurt), so the floppiness was in the keys: in the invocations a staff caster's staff arm didn't move at all
+(0 degrees over 8 keys); in the staff casts the free hand hung at its idle angle and was swung back loose on the release (-30, -20: a
+straight arm trailing behind); the idle swung the free arm 70 degrees as a pendulum; the steady style's run held both arms still.
+
+`FolkArms` (`addons/paperdoll/folk_arms.gd`, rules `arms` in `Assets/rigs/folk.d/86-ability.json`) lays purposeful keys over the live
+tree's poses (`UvFolk.pose_of`, before the grip solve and the holds, so a staff still stands on the ground and a palm still opens):
+
+- **Roles.** A cast's casting arm is the one its energies sit at (`hand_l`, `hand_r`; `tip`: the hand holding the main item; `between`:
+  both, no support); the other is its support arm, by what it holds: `empty`, `staff`, `item`. Stages map to phases (`arms.phases`: lift,
+  in, hold, peak, out, follow, back, settle), so the cleric, tome and staff casts and the style casts (call, focus, thrust ...) all fit.
+- **Support, empty hand** (set where the cast leaves the arm slack: a straight arm between -70 and 34 degrees): brought forward clear of the
+  body on the gather (48, 72), drawn in on the peak, a straight counter-sweep held back on a forward release (-50, -60), thrown back and up
+  behind on an overhead one (-112, -128: with the staff raised, a V; a hand raised in front would sit behind the head), lowered to the
+  side on the ease. Authored gestures (a hand at the chest) are kept. Lift and settle keep the cast's own keys, which meet the idle.
+- **Support, staff** (added): braced on the gather, lifted a little on the peak, driven forward and down on the release (+12, +18; FolkHold
+  slides the staff so its foot stays on the ground), settling: 76 degrees of its own in each invocation, was 0. **Item** (a tome, an orb):
+  presented, pushed out on the release.
+- **Accent, the casting arm:** its peak drawn 14 % further back from the release (at most 14 degrees), a forward release straightened (45 %
+  of the elbow's bend out), carried 8 % further in the follow-through; the body rears back 2 degrees on the peak and drives 2 into the release.
+- **Idle:** a caster's empty hand keeps 30 % of its swing about the idle's first key (70 degrees of travel became 22; the first key, where
+  every animation meets the idle, is unchanged). **Stride:** a slack walking arm swings 15 % wider with the elbow bent (fore = upper + 10
+  + 45 % of the forward swing), so it drives instead of dangling; a run whose arm the style holds still pumps it with the legs (24, 30
+  degrees at full stride, opposite its own side's leg): 0 degrees became 192.
+- **Drag:** on an able arm only a quarter of the motion response's swing is kept, a small settle at the end of a move; a limp arm keeps it all.
+
+## Ability: how much will an arm has ??
+
+The reference table is `ability` in `Assets/rigs/folk.d/86-ability.json`. `FolkArms.control(fig)` gives each arm segment a control 0..1:
+`[upper, fore]` for `al` and `ar`, the product of the arm's part tags (the shoulder's for the upper arm, the elbow's for the forearm;
+tags inherit down the arm as part tags do, so `"arm_l": ["injured"]` reaches the forearm, the hand and what it holds) and the figure's
+states (its modifiers). Within 0.05 of 1 or 0 it is taken as 1 or 0.
+
+| part tag | control | state (modifier) | control | from (a unit, `DollLook.ability_states`) |
+|---|---|---|---|---|
+| injured | 0.4 | weak | 0.55 | health at or under 30 % (or the dazed_str or asphyxia effect) |
+| numb | 0.3 | very_weak | 0.2 | health at or under 15 % |
+| broken | 0.1 | exhausted | 0.5 | winded, strained, sprint_debt |
+| paralyzed, limp | 0 | drained, drained_dry | 0.4, 0.12 | health at or under 30 % and energy at or under 20 % (12 %: dry) |
+| | | stunned, dazed | 0.15, 0.4 | the stunned or dazed effect, a helpless stat |
+| | | dozing, asleep | 0.3, 0 | a drowsy or sleep status |
+
+At 1 an arm plays its purposeful keys; at 0 it hangs (`FolkArms.hang`): straight down under gravity, swung after the body (9 and 15 degrees
+a unit of the motion's push, 1.2 and 2 degrees against each degree the trunk turned since the last key, and in the loops 40 % of its own
+swing one key late, the forearm trailing the upper arm by half the upper arm's last move): the old floppy arm. Between, the keys and the
+hang blend the short way round. A hand under 0.5 drops a palm-up hold, and the energy a weak arm holds is drawn a size smaller under 0.5
+and again under 0.2 (never under 1): a drained caster casts a spark, not a sun before its face. Weakened hold levels (`drowsy`,
+`relaxed`: docs/folk/combat.md "Holding by state") stay the hold system's.
+
+In battle `DollLook.dressed` puts the unit's states among its doll's modifiers (`ability_dressed`), and `Unit._ability_check` (on a health
+change, a new effect, each animation) dresses the unit anew when they change, so a unit brought to its last hit points casts with sagging
+arms. A figure's own `part_tags` and `modifiers` set them in the Tavern and in samples.
+
+## Action and reaction ??
+
+Jackson, 2026-12-28: "need to minimize dissonance between a units action in one part and the effect / reaction another has". The battle
+works a cast out at once, before the caster's animation plays; every look it brings on another unit now starts on the drawing the action
+lands on: an attack's strike (the last key of its first strike run) or a cast's release (the first key whose stage is in
+`FolkRate.HIT_STAGES`: release, flash, thrust, slam ...), at the tempo, on the timing track the caster's sprite plays (`Unit.hit_time`).
+
+| what | where | waits for |
+|---|---|---|
+| a blow's wince, red flash, blood; the target's hit animation | `Unit._winced`, `Unit.hit` | the attacker's strike or release (round 13) |
+| a buff's cheer, a debuff's fright | `Unit._felt` (afflict) | the caster's release: `Unit.cause`, set by `Battle._apply` round a cast's steps |
+| a heal's relief or thanks | `Unit._felt_heal` | the healer's release (`healed_by`) |
+| a cleanse's relief | `Unit._felt_relief` | the caster's release (`cause`) |
+| the caster's own energy (burst, bolt, flare, spread, aura) | the composed cast's release key | drawn on that key itself |
+
+**The hook for new skills:** `target.react_to(by, callable)`: on `by`'s strike or release drawing when `by` is a folk unit on the live tree,
+else at once. `Unit.on_strike` now also serves a reaction asked after the action began (a reaction worked out later): on the strike drawing
+still to come (`_strike_due`), at once if it has shown and the action still plays (`_strike_end`), else after `STRIKE_WAIT` (0.3 s) for an
+action that never plays. The HP bar and floating numbers still change when the battle works the cast out (not yet moved to the release).
+Siphon tethers are continuous (FolkSpiritFx), not tied to a release.
+
+Tests: `Tests/folk_arm_test.gd` (the support arm keys its own moves in every cast, staff and bare-handed; the accent; driven strides, a
+pumping run, a still idle hand; drag on an able arm at most a quarter; the table's controls and products; a paralyzed arm at the hang, an
+injured one between, a very weak caster's arms near it, nothing detached, a limp hand without its palm; a unit's states from its health and
+effects; a buff's, a heal's and a late reaction all on the cast's release, within a drawing of the tree's release key). Samples:
+`screenshots/tavern/r14-arms.gif` (the fire wizard walking in, casting a charged staff raise and a staff attack, idling: before, after, an
+injured off arm, a drained caster) from `Util/folk_arm_capture.gd` (`arms=off` for before) and `Util/folk_hold_gif.py`;
+`r14-sync.gif` (an invoke blast and its target's reel at once, as before, and on the release) from `Util/folk_sync_capture.gd`.
+
 ## Hooks
 
 Three one-line hooks (HOOKS.md) put this in the runtimes: `UvFolk.anims`/`folk.anims` return `composed(style, out)`, `UvFolk.armed`
 starts with `A = FolkCompose.tweaked(A, wset)`, and `UvFolk.frame`/`folk.frame` end with `energy(img, fig, ctx, fr, o, pose)`
-(HOOKS.md asks for `sub` to be passed too, so an orb held in a style's own animation pulses by its frame).
+(HOOKS.md asks for `sub` to be passed too, so an orb held in a style's own animation pulses by its frame). `UvFolk.pose_of` calls
+`FolkArms.purposeful` before the grip solve and `FolkArms.limp` last (live tree only; the baked strips and the Python reference don't).

@@ -1948,6 +1948,8 @@ func _apply(p: CastPlan) -> void:
 	var skill := p.skill
 	var target := p.target
 	var acts := p.acts
+	var was_cause: Unit = target.cause
+	target.cause = caster  # its reactions to what lands start on the caster's release (Unit.react_to)
 	for step: Variant in p.steps:
 		if step is CastPlan.Afflict:
 			var e: Effect = step.effect
@@ -1977,6 +1979,8 @@ func _apply(p: CastPlan) -> void:
 				step.by.act(p, step.moment)
 		else:
 			_apply_legacy(p, step)
+	if is_instance_valid(target):
+		target.cause = was_cause
 
 
 # A Blow step: hit by hit, each planned as it lands (blow_of()), its dice rolled as before (behaviours' bonus dice, then the tier's).
