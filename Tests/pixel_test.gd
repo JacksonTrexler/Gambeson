@@ -105,6 +105,18 @@ func test_saved_at_the_owners_path() -> void:
 	Drafts._remove("user://pixel_test_res")
 
 
+func test_a_saved_res_icon_shows_without_import() -> void:
+	var p := "res://Icons/Skills/zz_fresh_probe.png"  # (no .import beside it: the importer has not run)
+	var img := Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	img.set_pixel(3, 4, Color("#e0705a"))
+	img.save_png(p)
+	Content.refresh()
+	var tex := Content.icon(&"skill", "zz_fresh_probe")
+	ok(tex != null and tex.get_image().get_pixel(3, 4).is_equal_approx(Color("#e0705a")), "a res:// icon saved this run is read off disk, no god import")
+	DirAccess.remove_absolute(p)
+	Content.refresh()
+
+
 func test_placeholder_and_draft() -> void:
 	for id in ["mindpalace", "phantom_pain"]:
 		var s: Skill = load("res://Skills/%s.tres" % id)

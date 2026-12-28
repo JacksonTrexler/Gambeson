@@ -128,16 +128,16 @@ static func icon_path(kind: StringName, id: String, player := false) -> String:
 	return k.icon % (bare.to_pascal_case() if kind == &"unit" else bare)
 
 
-# The icon of an id, or null: the game's an imported texture, the player's a PNG read off disk (user:// has no import).
+# The icon of an id, or null: the game's an imported texture (in a source run the PNG as it is on disk, saved or not yet imported), the player's a PNG read off disk (user:// has no import).
 static func icon(kind: StringName, id: String, player := false) -> Texture2D:
 	var p := icon_path(kind, id, player)
 	if p == "":
 		return null
 	if not _icons.has(p):
 		var tex: Texture2D = null
-		if p.begins_with("res://"):
+		if p.begins_with("res://") and not FileAccess.file_exists(p):  # (a built game: only the imported copy exists)
 			tex = load(p) if ResourceLoader.exists(p) else null
-		elif FileAccess.file_exists(p):
+		elif FileAccess.file_exists(p):  # (a source run reads the PNG itself, so an icon just saved there shows without `god import`)
 			var img := Image.load_from_file(p)
 			tex = ImageTexture.create_from_image(img) if img else null
 		_icons[p] = tex
