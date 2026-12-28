@@ -145,7 +145,7 @@
    }
   },
   "white": "#ece6dc",
-  "white_mix": 150,
+  "white_mix": 120,
   "brows": {
    "_": "per shape: [dx, dy, depth] from an eye's back column on the brow row (dx past the eye's width runs toward its front), drawn as shading of the skin (or in the hair's dark tone with tone \"hair\")",
    "none": {
@@ -199,8 +199,8 @@
     "kind": "marks",
     "at": "cheeks",
     "marks": [
-     [0, 0, 1],
-     [1, 1, 1]
+     [0, 0, 2],
+     [1, -1, 1]
     ]
    },
    "scar": {
@@ -208,10 +208,10 @@
     "kind": "marks",
     "at": "eye_near",
     "marks": [
-     [-1, -2, -1],
-     [0, -1, -1],
-     [0, 2, -1],
-     [1, 3, -1]
+     [-1, -2, -2],
+     [0, -1, -2],
+     [0, 2, -2],
+     [1, 3, -2]
     ]
    },
    "beauty_mark": {
@@ -219,7 +219,7 @@
     "kind": "marks",
     "at": "mouth",
     "marks": [
-     [2, -1, 2]
+     [2, 0, 3]
     ]
    },
    "glasses": {
@@ -293,6 +293,7 @@
     "gem": "sapphire"
    },
    "swing": [0, 1, 1, 2]
-  }
+  },
+  "scar": "#f0c8b8"
  }
 }

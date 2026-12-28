@@ -7,6 +7,107 @@ On the live tree the head turns by one facing model (docs/folk/facing.md): the e
 facing's layout, the gaze moves an eye at most a pixel, and an eye under the hair is covered where it is instead of retried elsewhere
 (the `eyes()` retries below are the baked renderers' and the Python reference's). Ears: facing.md.
 
+## The face kit (anchored faces) ??
+
+Jackson, 2026-12-27: "face is mostly blank skin color with face shape shading / contours, configurable anchor points for eye distance,
+mouth nose ear position / players / agents can pick interchangeable options for eyes, nose, ears, facial accessories etc. / these
+components are anchored to their corresponding facial positions: if face is turned they will appear closer or further from one another.
+the face handles the anchor point shift / translation when it rotates and transforms. / eyes should probably have consistent width and
+height except at extremes ... / the child components need to transform / expand or contract along with the face ... / mouth nose ears,
+base hair should be fully coupled to face movement"; "especially if eye shape and eye distance are configurable / accessories: dangly /
+chained jewelry for fine chain necklaces and earrings".
+
+- Code: `addons/paperdoll/folk_face_kit.gd` (`FolkFaceKit`: the view, anchors, eyes, brows, accessories), `addons/paperdoll/folk_jewelry.gd`
+  (`FolkJewelry`), called from `FolkFacing.build` (facing.md) and `FolkTreePose.cut` (the necklace). Data:
+  `Assets/rigs/folk.d/81-face-kit.json` (`face_kit`). Pickers: `Scripts/FolkFaceUi.gd`. Runtime only (the live tree); `FolkFaceKit.enabled`
+  off draws the head drawing as before.
+- Which heads: a figure's `"face"` (a dictionary; `{"off": true}` opts out), or a head drawing on `face_kit.auto_heads` (the smooth face:
+  every runtime look built on it gets the kit).
+- Tests: `Tests/folk_face_anchor_test.gd`. Samples: `godot --headless --path . -s Util/folk_face_kit_capture.gd -- /tmp/fkit`, then
+  `python3 Util/folk_face_kit_samples.py /tmp/fkit` (8x `face-anchors.png`, `face-options.png`, `face-sweep2.gif`, `jewelry.gif`).
+
+### The skin surface
+
+A shape (`face_kit.shapes`: oval, round, long, square, heart, broad) is rows of `[a, cf, cb]` (pixels): the half width across, the depth
+to the face's front and to the skull's back. Each facing turns that solid by its yaw (`face_kit.yaw` by |facing|: 0, 15, 28, 50, 90
+degrees): a row spans `-sqrt(a²cos² + cb²sin²) .. sqrt(a²cos² + cf²sin²)` about the head's axis (no row a lone column past both its
+neighbours), so a profile is a column deeper at the back and the chin comes forward. Each pixel is lit by its surface's normal (the row's
+half-ellipse turned, tilted by how the rows widen) against `face_kit.light`, a fixed world direction (a left facing is drawn as its right
+one and mirrored, so it is lit from the other side first and lands lit from the world's side), in four levels (`levels`) of the head
+drawing's own skin ramp: deep (the shade a step down), shade, base, light. Contours on top: the nose's bridge a level up between the
+eyes, the jaw's underside a level down, no pixel two levels off both neighbours. No outline: the old smooth face's outline was in its hair
+tones and got recoloured with the hair (patchy); the kit's face is all skin.
+
+### Anchors
+
+On the face in 3D: x across, y down (head rows), z toward the front. Per figure (`"face"`, clamped to `face_kit.ranges`):
+
+| key | range | moves |
+|---|---|---|
+| `eye_distance` | -2..2 | the eyes' x, `anchor.eye_x` (1.75) + `eye_step` (0.25) each |
+| `eye_height` | -1..1 | the eye row (and everything hung on it: brows, nose, mouth) |
+| `nose_y` | 0..1 | the nose a row lower |
+| `mouth_y` | 0..1 | the mouth a row lower (to the chin) |
+| `ear_y` | -1..1 | the ears' row (`V["ear_y"]`, read by `FolkFacing.ears`) |
+
+Eyes sit `eye_inset` behind the surface, the nose `nose_out` past the face's front, the mouth `mouth_inset` behind it, the brows
+`brow_gap` rows over the eyes, the cheeks under the eyes' outer halves, the ears on the head's sides, the lobes at the ears' lowest
+pixels. Projected per facing: `screen x = x cos + z sin`; an anchor's **scale** (how square-on its patch of face is: cos of its angle on
+the head plus the yaw) narrows an eye a column below `anchor.narrow` (0.55) and hides it below `anchor.hide` (0.1). The eyes round half
+away from the axis (a front view is symmetric), the nose and mouth toward it (they move once the turn is a whole pixel). The far eye
+stays past the nose's bridge: in front of it a column is dropped; with no face left past the bridge (3/4+) only its top pixel shows over
+the bridge. A 7-wide face at the front has two spacings for eyes two wide (a skin column between them, or three: the eyes on the
+outline); the turned views and dot eyes show every step.
+
+What the facing does (the default oval, round eyes): front: eyes at columns -2,-1 and 1,2, the nose between; slight: the same, the nose
+coming round; 3/4: near eye -2,-1, the nose at 1, the far eye one column (behind the bridge) at 2; 3/4+: near eye -1,0, the far eye's top
+pixel at 3; profile: one eye one column wide at 1, the nose a pixel past the face's front.
+
+The face owns the translation: the eyes, brows, nose and mouth kinds (`UvFolkFace.marks` at the view's `nose_at` / `mouth_at`), marks,
+glasses, a patch, studs and earrings draw at their anchors only. The view is FolkFacing.view's shape (head, masks, face, eye_at, gap,
+near_x, far_x, far_mode, knots), so lids, emotes, bags, dirt, blood and the wrapped circlet work on it unchanged. The hair, a beard and a
+hat are remapped by knots from the head drawing (the hair was made for it) to the kit's facing: its back and front edges round the eyes,
+the near eye's back column, the nose, the far eye's front column (`FolkFacing.kit_knots`), so hair beside an eye stays beside it and the
+base hair turns with the face.
+
+### Components
+
+- **Eyes** (`face_kit.eyes`; the figure's `face.eyes`): `round` (default: white and pupil, 2 x 2), `dot` (the old 1 x 2), `narrow` (a
+  lash over the white and pupil), `almond` (a lid over the back), `wide` (a pale lid over it), `droopy` (heavy lids), `sharp` (a lash and
+  a flick at the corner). Tokens per eye as the unit faces (the pupil to its front): T/B the figure's eye colours top and bottom, W the
+  white (the light skin toward `white` by `white_mix`), L a lash (skin 2 down), l a lid (1 down), c a lifted pale lid. Width and height
+  stay put away from the extremes (tested); a narrowed eye keeps its front column. The gaze moves the **pupil** inside an eye two wide
+  (back, or up/down by its rows), the eye a pixel only when one wide; a front view's pupils look at the viewer (in). Lids: `lid` 0..4,
+  `squint`, and the old names (open, half, closed, wide, squint, droopy, slight, severe, shut) close any shape as shading of the skin.
+- **Brows** (`face_kit.brows`): none, soft, straight, arched, heavy (the hair's dark tone), stern; marks from each shown eye's back
+  column on the brow row, only over the part of the eye that shows.
+- **Nose and mouth**: the kinds below (`face.nose` / `face.mouth`, else the figure's `nose` / `mouth`), at their anchors.
+- **Ears**: facing.md's types, on the `ear_y` row.
+- **Accessories** (`face.accessories`, a list): freckles (dots on the cheeks), scar (pale, across the brow and cheek of the same eye
+  whichever way it faces), beauty_mark (a mole beside the mouth), glasses (lenses catching the light over the whites, a bridge, the
+  temples), eyepatch (one eye, its strap up and out and up across the brow, inside the head), studs (the ear lobes), nose_stud,
+  brow_stud. Marks under the eyes; glasses, the patch and studs over them, under the front strands.
+
+### Jewelry
+
+`face.jewelry`: `{"earrings": {"metal", "gem", "length" (0..3), "drop" (gem, plain, none)}, "necklace": {"metal", "gem", "length" (1..5),
+"pendant"}}` (`true` takes the defaults). Metals (`face_kit.metals`: gold, silver, copper, iron; four tones, the last a glint) and gems
+(`face_kit.gems`). Earrings hang under each lobe the head shows (the first link touching it); the necklace's ends sit on the collar's top
+row three columns each side of the neck (behind the neck and under the chin unseen), its chain down to a pendant with a glint over it,
+drawn over the collar, under the near arm and the head (`FolkTreePose.cut`). Fine chain: one pixel a row, links alternating the metal's
+mid tone and a step lighter. The drop and pendant **swing**: the hair's push (direction and degree, `FolkMaterials.hair_of`) plus the
+motion's intensity (`face_kit.jewelry.swing`), or a hard lean, moves them a pixel or two, a throw up lifts them a row; the chain is
+redrawn from its anchor every frame, so it never parts (tested through a walk and a run).
+
+### Picking a face
+
+- Tavern (under Kin) and Bioforge (Body panel): a **Face** toggle opens the face's shape, sliders for eye distance, eye height, the
+  nose's, mouth's and ears' rows, the eye shape, brows, nose and mouth kinds, a box per accessory, and earrings and a necklace (a metal,
+  and a gem or plain). `UvDoll.face` keeps only what differs from the defaults; it merges over the spec's own `face`, goes into the
+  doll's signature and its save.
+- SoulOps: `face <part> <choice>`: `face shape heart`, `face eyes almond`, `face eye_distance 1`, `face nose hook`, `face accessories
+  freckles+scar` (or `none`), `face earrings gold`, `face necklace none`. One event each, keyed by the part in a recipe.
+
 ## Face accessories: nose and mouth (shading on the skin)
 
 - `Util/folk_face.py` (reference) and `addons/paperdoll/folk_face.gd` (`UvFolkFace`) draw the same pixels; `Tests/folk_test.gd`

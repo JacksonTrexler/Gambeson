@@ -121,22 +121,13 @@ static func necklace(fig: Dictionary, ctx: Dictionary, pose: Dictionary, S: Dict
 	var M := metal(String(N.get("metal", "silver")))
 	var L := clampi(int(N.get("length", 3)), 1, 5)
 	var row := neck.y + 1
-	var x0 := neck.x - 2
-	var x1 := neck.x + 2
-	if not collar.is_empty():  # on the collar: its top row's ends, a pixel in
+	if not collar.is_empty():  # its ends on the collar's top row, out past the jaw (the chain behind the neck and under the chin unseen)
 		var ty := 1 << 20
 		for k: Vector2i in collar:
 			ty = mini(ty, k.y)
-		var lo := 1 << 20
-		var hi := -(1 << 20)
-		for k: Vector2i in collar:
-			if k.y == ty:
-				lo = mini(lo, k.x)
-				hi = maxi(hi, k.x)
-		if hi - lo >= 3:
-			row = ty
-			x0 = maxi(lo + 1, neck.x - 3)
-			x1 = mini(hi - 1, neck.x + 3)
+		row = ty
+	var x0 := neck.x - 3
+	var x1 := neck.x + 3
 	var sw := swing(fig, ctx, pose, 1)
 	var pend := Vector2i((x0 + x1 + 1) / 2 + sw.x, row + L + sw.y)
 	if pend.y <= row:
@@ -150,7 +141,8 @@ static func necklace(fig: Dictionary, ctx: Dictionary, pose: Dictionary, S: Dict
 			var g := gem(String(N.get("gem", "sapphire")))
 			out[pend] = g
 			out[tip] = M[3]  # the setting's glint
-			out[pend + Vector2i(0, 1)] = UvFolkFace.shaded(g, 2)
+			if L >= 4:
+				out[pend + Vector2i(0, 1)] = UvFolkFace.shaded(g, 2)  # a long chain's drop
 		"plain":
 			out[pend] = M[2]
 			out[tip] = M[3]

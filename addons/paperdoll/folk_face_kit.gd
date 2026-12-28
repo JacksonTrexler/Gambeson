@@ -695,7 +695,7 @@ static func accessories(V: Dictionary, ears: Dictionary) -> Array:
 						var P := Vector2i(m + at.x + int(mk[0]), at.y + int(mk[1]))
 						var sk: Variant = UvFolkFace.skin_at(F, P)
 						if sk != null and not covered.has(P):
-							under[P] = UvFolkFace.shaded(sk, int(mk[2]))
+							under[P] = mark(sk, int(mk[2]))
 			"glasses":  # lenses catching the light over the eyes' whites, a bridge over the nose, the near temple back to the ear
 				var M: Array = (metals.get(String(a.get("metal", "iron")), {}) as Dictionary).get("tones", ["#2c2c34", "#4a4a54", "#7a7a86", "#b0b0bc"])
 				var dark := Color(String(M[1]))
@@ -740,13 +740,13 @@ static func accessories(V: Dictionary, ears: Dictionary) -> Array:
 						for c in cs:
 							over[Vector2i(m + int(c), ey + r)] = cloth
 					over[Vector2i(m + inner, ey)] = lit
-				var p := Vector2i(outer + out, ey - 1)  # out to the head's edge, then up it
-				var edge := front if far else back
-				while p.y >= ey - 3 and (p.x - edge) * out <= 1:
+				var head: Dictionary = V["head"]
+				var p := Vector2i(outer + out, ey - 1)  # the strap: up and out to the head's edge, and up and in across the brow
+				while head.has(Vector2i(m + p.x, p.y)):
 					over[Vector2i(m + p.x, p.y)] = cloth
-					p += Vector2i(out, 0) if (p.x - edge) * out < 0 else Vector2i(0, -1)
-				var q := Vector2i(inner - out, ey - 1)  # in: up across the brow, a row per column
-				while q.y >= ey - 3 and q.x >= back and q.x <= front:
+					p += Vector2i(out, -1)
+				var q := Vector2i(inner - out, ey - 1)
+				while head.has(Vector2i(m + q.x, q.y)):
 					over[Vector2i(m + q.x, q.y)] = cloth
 					q += Vector2i(-out, -1)
 			"studs":
@@ -768,6 +768,17 @@ static func accessories(V: Dictionary, ears: Dictionary) -> Array:
 								if UvFolkFace.skin_at(F, P) != null and not covered.has(P):
 									over[P] = Color(String(M[3]))
 	return [under, over]
+
+
+# A mark's colour on skin: depth 1, 2 shading (UvFolkFace.shaded), 3 a mole (two steps of 2), -1 lifted, -2 a scar's pale (the skin toward
+# face_kit.scar).
+static func mark(sk: Color, depth: int) -> Color:
+	match depth:
+		3:
+			return UvFolkFace.shaded(UvFolkFace.shaded(sk, 2), 2)
+		-2:
+			return FolkFaces.mix(sk, Color(String(conf().get("scar", "#f0c8b8"))), 150)
+	return UvFolkFace.shaded(sk, depth)
 
 
 # The ear lobes (the lowest pixel of each shown ear), in head places, near ear first.

@@ -101,10 +101,32 @@ instead of sliding the head a pixel. `FolkTreePose.head_shift` and the smoothnes
 
 Played as any emote (`FolkFx`, `Unit.emote`, Bioforge's emote buttons); `facing` passes through the effect's scaling unchanged.
 
+## The face kit: anchors and components
+
+A head the face kit draws (docs/folk/face.md "The face kit": a figure's `"face"`, or the smooth face) replaces the remapped head drawing
+with a skin surface made for each facing, and the step table's columns with **projected anchors**: the eyes, brows, nose, mouth, cheeks
+and ears sit on the face in 3D and the facing's yaw (`face_kit.yaw`: 0, 15, 28, 50, 90 degrees) moves them, near ones spreading, far ones
+compressing, the far eye narrowing behind the nose's bridge and gone round the head in profile. Components only draw at their anchor;
+the view keeps this model's shape (eye_at, gap, near_x, far_x, far_mode, nose_at, mouth_at, knots), so the eyes' rules above (a glance at
+most a pixel, never against a strong facing, covered under the hair) and every layer reading the view hold. Eyes two wide move their
+pupil instead of the eye. The hair, a beard and a hat take knots from the drawing to the kit's anchors (`FolkFacing.kit_knots`), so the
+base hair turns with the face's own eyes and nose.
+
+## Hair per facing, lit from the world
+
+- `FolkFacing.hair_view`: from 2 on the hair is remapped as above; a **front** view (0) grows the back side's hair on the front side too
+  (the remapped back half mirrored about the head's middle: the curtain, the temples, the back strands), the hairline opened in the middle
+  as wide as the face shows it on its front side, a column kept at each temple; a slight view (1) the same with the front side a column
+  narrower. Cached once a look per facing.
+- `FolkFacing.relight`: FolkHair lit a hair from the drawing's side (a highlight a row under the crown just left of the middle, the
+  strands' left edges below the eyes a step down). A grown pixel, and every pixel of a left facing (mirrored after), keeps its own tone
+  less the light its source place had and plus the light its new place has as the screen shows it: the strands and streaks stay, the light
+  stays where the world's light is (tested: a left facing's hair is not the right one's mirror image).
+- The kit's face is lit from the world too; a head drawing (not the kit's) is still mirrored with its light.
+
 ## Not yet
 
-- The left facings are mirrors of the right ones (lighting flips with them); the head art has no drawn back of the head.
-- Hair is remapped, not redrawn per facing: a 3/4 curtain on the back side becomes a curtain on the far side when mirrored, but a front
-  view does not grow hair on the second side.
-- A 1-px-wide eye can't move a pupil inside it: a glance moves the eye a pixel or not at all.
+- A head drawing (not the kit's) is still mirrored with its light for a left facing; no head has a drawn back.
+- Hair is grown for the front from the 3/4 hair (its back half mirrored), not generated per facing from its spec; a hat is remapped only.
+- A dot eye (1 px wide) still can't move a pupil inside it: a glance moves the eye a pixel or not at all (the kit's other eyes can).
 - The baked renderers and the Python reference draw the old head (turn slides it, no ears).
