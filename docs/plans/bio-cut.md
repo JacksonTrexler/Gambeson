@@ -71,3 +71,11 @@ CLI: `god build cut --say ... [--to dir]` / `--recipe docs/recipes/cut-example.j
 ## Not done
 - Arms and legs aren't guessed (box/brush them). No live folk-figure preview in the tab (parts preview only). Weapon `ne` is a crude turn.
 - Parts saved into res:// list in the Tavern after `god import` (the .tres links a PNG not yet imported, as Bioforge's Save piece).
+
+## Checks
+- Tool checks uv, rig, folk, parts: 0 errors; skill: ok. `biocut.py check S/biocut/parts`: 6 parts, 0 errors (warnings: weapon tone steps, ne length).
+- ui_check bioforge, bioforge_paint, bioforge_cut (wide, four_three, portrait): errors only the Mac window-size one (before too); Cut tab
+  warnings text-small/tap-small at portrait, as the other Bioforge tabs. Fixed on the way: part previews wrap (HFlowContainer), were spilling.
+- Updated test: `bioforge_test.test_bioforge_ui` counts 4 follow-focus columns (Animate's two + Cut's two), was 2; Cut's columns follow focus.
+- Full suite: 19444 checks, 2 failed: bioforge_ui (fixed above, rerun 0 failed) and dress_test flooded load budget (88 ms vs 75, under a
+  loaded machine; passes alone).

@@ -27,7 +27,7 @@ var path_edit: LineEdit
 var name_edit: LineEdit
 var line_edit: LineEdit
 var swatch: ColorRect
-var previews: HBoxContainer
+var previews: HFlowContainer
 var _from := Vector2i(-1, -1)  # a gesture under way: where it began, the cells it crossed
 var _cells: Array[Vector2i] = []
 var _down := false
@@ -50,6 +50,7 @@ func _build() -> void:
 	var left_scroll := ScrollContainer.new()
 	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left_scroll.custom_minimum_size = Vector2(150, 0)
+	left_scroll.follow_focus = true  # a pad walking down the column brings each control into view
 	add_child(left_scroll)
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -111,8 +112,11 @@ func _build() -> void:
 	add_child(canvas)
 	var right_scroll := ScrollContainer.new()
 	right_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_scroll.follow_focus = true
 	add_child(right_scroll)
-	previews = HBoxContainer.new()
+	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	previews = HFlowContainer.new()
+	previews.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	previews.name = "Parts"
 	right_scroll.add_child(previews)
 
