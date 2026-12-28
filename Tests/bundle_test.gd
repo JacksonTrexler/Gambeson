@@ -187,3 +187,37 @@ func test_folder_form_matches_file_form() -> void:
 		var r := Bundle.import_bundle(evil)
 		ok(not r.ok and str(r.why).contains("isn't allowed") and _written().is_empty(), "path %s refused, nothing written (%s)" % [bad, r.get("why", "imported")])
 	_wipe()
+
+
+# The Share menu's folder entries (wt14-uifix) are the same Bundle calls as `god bundle ... --folder`: a stub tab for the scenario,
+# Export folder writes the folder form beside the file form and its manifest matches the CLI's; import_from takes that folder back.
+class _Tab extends Builder:
+	func kind() -> String:
+		return "way"
+
+	func item_name() -> String:
+		return "Bundle Hold"
+
+
+func test_share_menu_folder_form_is_the_cli_path() -> void:
+	_world()
+	var shell := ForgeShell.new()
+	var tab := _Tab.new()
+	shell.current = tab
+	var cli := Bundle.export_bundle(&"scenario", "bundle_hold", SCRATCH, true)
+	var ui := shell.export_current(true)
+	ok(ui.ends_with("." + Bundle.DIR_EXT) and DirAccess.dir_exists_absolute(ui), "Export folder makes the folder form (%s)" % ui)
+	ok(FileAccess.get_file_as_string(ui + "/manifest.json") == FileAccess.get_file_as_string(cli.path + "/manifest.json"), "its manifest is the CLI's")
+	var file := shell.export_current()
+	ok(file.ends_with("." + Bundle.EXT) and FileAccess.file_exists(file), "Export is still the file")
+	_wipe()
+	shell.current = null  # (present() wants a built tab)
+	ok(shell.import_from(ui).ok and not _written().is_empty(), "Import folder reads it back")
+	for p: String in [ui, file]:
+		if DirAccess.dir_exists_absolute(p):
+			Drafts._remove(p)
+		else:
+			DirAccess.remove_absolute(p)
+	tab.free()
+	shell.free()
+	_wipe()
