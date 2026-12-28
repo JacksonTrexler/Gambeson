@@ -2922,6 +2922,8 @@ func scaling(s: StringName, tags: Array[StringName]) -> float:
 		s = role.swaps[s]  # a Warlock's Hex: charisma for wisdom
 	var base := stat(s)
 	var best := base
+	if tags.is_empty():
+		return best  # (a stand-in answers only to the tags it names: none asked, none stands in)
 	for x in on_passives:
 		var p := x.skill
 		if not (p.stand_in and s in p.replaces and p.tags.any(func(t): return t in tags)):
