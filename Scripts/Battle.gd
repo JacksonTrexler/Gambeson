@@ -994,6 +994,7 @@ func move(u: Unit, c: Vector2i) -> bool:
 		units.erase(u.cell)
 		_vacated(u.cell)
 	u.cell = c
+	Unit.changed()
 	units[c] = u
 	u.position = map.map_to_local(c)
 	if u.steadied != null and u.steadied != c:
@@ -3104,6 +3105,7 @@ func suspect(o: Unit, t: Variant, n := 1, told_of := false) -> void:
 	var hid := _hidden_from(o, who) if pleased else 0
 	var first := o.suspects(t) == 0
 	var k := o.suspects(t) + n
+	Unit.changed()  # (a read reads it: a turn's stretch finds afresh)
 	if k > 0:
 		o.suspicion[t] = k
 	else:

@@ -178,7 +178,7 @@ static func _act(b: Battle, u: Unit, posture: StringName) -> Array[String]:
 	if posture == &"":
 		Generalship.plan(b, u)  # its army's general orders its leaders on the first of the army to act each side turn (a unit of no army: nothing)
 	_phase(&"general")
-	Unit.begin_read()  # the turn is one stretch (Unit.suspend()): what each unit's effects and readings come to is found once between the changes it makes, not per question
+	var level := Unit.hold_turn()  # the turn is one stretch (Unit.suspend()): what each unit's effects and readings come to is found once between the changes it makes, not per question
 	if posture == &"" and _calm(b, u):
 		_phase(&"drill")
 		_drill(b, u, log)
@@ -190,7 +190,7 @@ static func _act(b: Battle, u: Unit, posture: StringName) -> Array[String]:
 		_prowl(b, u, log)
 	else:
 		await _full(b, u, posture, log)
-	Unit.end_read()
+	Unit.release_turn(level)
 	_phase(&"")
 	u.set_meta(&"calm_hp", u.hp)  # what it ended its turn on: less next turn, it was hurt (_calm())
 	u.remove_meta(&"fixed_aim")

@@ -297,6 +297,7 @@ var hp := 0:
 			return
 		var was := hp
 		hp = v
+		changed()
 		if v <= max_hp:
 			over_max = 0
 		hp_changed.emit(was, v)
@@ -429,6 +430,7 @@ var energy := 0:
 			return
 		var was := energy
 		energy = v
+		changed()
 		energy_changed.emit(was, v)
 
 # Overcharge: an extra buffer spent before its own Energy or reserve on a cost (pay_for()), while the
@@ -3969,6 +3971,7 @@ func set_store(r: Reserve, v: int) -> void:
 	if v == was:
 		return
 	stores[r] = v
+	changed()
 	reserve_changed.emit(r, was, v)
 
 
@@ -5432,6 +5435,7 @@ func sync_forgotten() -> void:
 
 
 func afflict(e: Effect, turns: int, at_rank := 1, source: Variant = null) -> Applied:
+	changed()
 	if e.stat == "seal":  # a lock on a pool, held by `source` (seal()): not a timed effect, so each seal stacks
 		var id: StringName = e.tags.filter(func(t): return t != DEBT_TAG).front() if e.tags.any(func(t): return t != DEBT_TAG) else &"energy"
 		var pool: Variant = &"energy" if id == &"energy" else (power_pool() if id == POWER else pools().keys().filter(func(r: Reserve): return pool_id(r) == id).front())  # power: whichever pool its Power is (power_pool())
@@ -5969,15 +5973,42 @@ static func end_read() -> void:
 # ever - and taken up again after it (resume()), with everything found afresh (a new epoch). Battle's actions put it by
 # themselves (Journal.open()); the AI's own few changes outside them (AI._change()) and the frames a paced turn lets by
 # (Pace.breathe()) too. Returns what resume() takes. (w15-aiturn: one stretch a turn, not ~140, halved a busy turn.)
-static func suspend() -> int:
-	var was := reading
+static func suspend() -> Vector2i:
+	var was := Vector2i(reading, _turn_level)
 	reading = 0
+	_turn_level = 0
 	return was
 
 
-static func resume(was: int) -> void:
-	if was > 0:
-		reading = was
+static func resume(was: Vector2i) -> void:
+	if was.x > 0:
+		reading = was.x
+		_turn_level = was.y
+		_epoch += 1
+
+
+# A turn's stretch (AI._act()): begin_read() with its level noted, so a change made at that level (changed()) is known for one.
+static func hold_turn() -> int:
+	var was := _turn_level
+	begin_read()
+	_turn_level = reading
+	return was
+
+
+static func release_turn(was: int) -> void:
+	_turn_level = was
+	end_read()
+
+
+static var _turn_level := 0  # the `reading` a turn's stretch holds at (hold_turn()); 0: none
+
+
+# Something a read reads changed (a unit's suspicion, HP, Energy, a slot, where one stands): inside a turn's stretch and no stretch
+# of its own, what was found before it goes, as the next stretch would have found afresh without the turn's (a change inside a
+# planning stretch is the planner's own, as ever: Battle.standing()). A safety net under suspend(): a "pure" step that changes
+# something anyway (a foresee that rolls the song's check: Battle.lured()) is caught here.
+static func changed() -> void:
+	if reading > 0 and reading <= _turn_level:
 		_epoch += 1
 
 

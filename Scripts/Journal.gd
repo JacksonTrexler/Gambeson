@@ -34,7 +34,7 @@ var _open: Dictionary  # the outermost entry under way
 var _last_end := ""  # the rng's state as the last entry ended: another as the next begins means something drew between them (gap)
 var undone_last := {}  # the entry undo() took back last (what `undone` carried)
 var _undo: Array[Dictionary] = []  # {entry, snap, by: Unit}, oldest first
-var _held := 0  # the read stretch the outermost action put by (Unit.suspend()), taken up again as it closes
+var _held := Vector2i.ZERO  # the read stretch the outermost action put by (Unit.suspend()), taken up again as it closes
 
 
 func _init(battle: Battle) -> void:
