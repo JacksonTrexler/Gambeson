@@ -92,6 +92,11 @@ func test_gates_hold_for_words() -> void:
 	ok(ops.say("beard short").why == &"locked" and not u.has_tag(&"beard"), "a femme human's beard is locked")
 	u.race = load("res://Races/dwarf.tres")
 	ok(ops.say("beard short").ok and u.has_tag(&"beard"), "a femme dwarf's is free")
+	u.race = load("res://Races/human.tres")
+	ok(ops.say("tag beard").why == &"locked" and ops.say("tag -beard").why == &"locked" and u.has_tag(&"beard"), "a typed tag can neither add nor drop the table's `beard`")
+	ok(ops.say("tag marked").ok and u.has_tag(&"marked") and ops.say("tag -marked").ok and not u.has_tag(&"marked"), "other tags are typed freely")
+	u.tags.erase(&"beard")
+	ok(SoulOpsUnit.lines(ops, &"tag", [&"femme", &"beard", &"x"]) == [[&"tag", ["beard"]], [&"tag", ["x"]]] and ops.say("tag beard").why == &"locked" and not u.has_tag(&"beard"), "the Unit tab's tag row goes through it")
 	u.free()
 	Expanded.debug = _debug
 
