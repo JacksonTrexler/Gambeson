@@ -527,8 +527,7 @@ func _frame_buttons() -> void:
 		b.theme_type_variation = &"SmallButton"
 		b.pressed.connect(func() -> void: say("frame %d" % (i + 1)))
 		frame_row.add_child(b)
-	show_frame(0)
-	if has_meta(&"rate_ui"):
+	if has_meta(&"rate_ui"):  # (the frame shown is the doc's own: BioOps' frame verb; review-14)
 		BioforgeRate.load_saved(self)
 
 
