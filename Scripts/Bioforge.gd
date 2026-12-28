@@ -13,9 +13,10 @@ const SCENE := "res://Scenes/bioforge.tscn"
 const RIG_PATH := "res://Assets/rigs/folk.json"
 const OVERLAY := "res://Assets/rigs/folk.d/50-bioforge.json"  # what Save writes: the edits only, merged over folk.json (UvRig.rig)
 const PIECES := "res://Assets/uv/pieces/folk/"
+const ZERO := ["lean", "turn", "x", "air"]  # pose keys a frame may leave out, meaning 0
+const RECIPE := "user://builders/bioforge.recipe.json"  # the session's lines, written at each Save frame
 const ZOOM := 5  # the game draws at 480 x 270
 const PAINT_ZOOM := 9
-const UNDO_DEPTH := 40  # strokes Undo can take back
 const COLUMN := 150  # the Animate tab's side columns, design px
 const HANDLES := {"elbow_l": ["shoulder_l", "arm_l_upper"], "wrist_l": ["elbow_l", "arm_l_fore"], "elbow_r": ["shoulder_r", "arm_r_upper"],
 		"wrist_r": ["elbow_r", "arm_r_fore"], "knee_l": ["hip_l", "leg_l_thigh"], "ankle_l": ["knee_l", "leg_l_shin"],
@@ -28,11 +29,33 @@ var overlay_path := OVERLAY  # where Save writes (a test points it at a file of 
 var body: FolkBody
 var stage: Control
 var overlay: Control  # the joints' handles, over the body
-var style := "steady"
-var wset := ""
-var anim := "walk"
-var frame_k := 0
-var poses: Array = []  # the animation's frames being edited (full poses)
+var doc := BioDoc.new()  # what is edited (Scripts/Forge/BioDoc.gd): every control changes it through ops, a line at a time (say())
+var ops := BioOps.new(doc, ForgeLog.new())  # its verbs and its one history (Undo, Redo, the recipe)
+var style: String:
+	get:
+		return doc.style
+	set(v):
+		doc.style = v
+var wset: String:
+	get:
+		return doc.wset
+	set(v):
+		doc.wset = v
+var anim: String:
+	get:
+		return doc.anim
+	set(v):
+		doc.anim = v
+var frame_k: int:
+	get:
+		return doc.frame_k
+	set(v):
+		doc.frame_k = v
+var poses: Array:  # the animation's frames being edited (full poses)
+	get:
+		return doc.poses
+	set(v):
+		doc.poses = v
 var dragging := ""
 var status: Label
 var fields := {}  # joint -> SpinBox
@@ -53,7 +76,9 @@ var mat_pick: OptionButton
 var mat_row: HFlowContainer
 var mat_key := "boots"
 # paint
-var paint_img: Image
+var paint_img: Image:  # the painting (the doc's: the body draws this very image)
+	get:
+		return doc.paint
 var paint_slot := "torso"
 var paint_mat := "armor"
 var paint_tone := 2
@@ -61,7 +86,12 @@ var canvas: Control
 var paint_preview: TextureRect
 var paint_erase := false  # the Erase toggle: a stroke clears texels instead
 var paint_at := Vector2i.ZERO  # the keyboard and pad's cursor on the canvas
-var _undo: Array[Image] = []  # the painting before each stroke, newest last (UNDO_DEPTH)
+var _stroke: PackedStringArray = []  # the texels of the stroke under way ("x,y"), said as one line when it ends
+var _stroke_erase := false
+var _drag_line := ""  # the drag's last line, said when the button comes up
+var _figure_shown := ""
+var _stroke_head := ""  # the stroke's verb and brush ("paint torso armor base", "erase torso")
+var _play_k := 0
 var paint_first: OptionButton  # the Paint tab's first control (a pad starts there)
 
 
@@ -106,23 +136,15 @@ func _build() -> void:
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_scroll.add_child(left)
-	style_pick = _picker(left, "Style", UvFolk.styles(), func(v: String) -> void:
-		style = v
-		load_anim())
+	style_pick = _picker(left, "Style", UvFolk.styles(), func(v: String) -> void: say("style " + v))
 	var figs := Tavern.presets()  # the look it poses: any preset (the runtime looks too: the orc with a sword and an orb)
 	var fig_names := PackedStringArray(["wanderer"])
 	for f: String in figs:
 		fig_names.append(f.get_file().get_basename().trim_suffix("-ai"))
-	_picker(left, "Figure", fig_names, func(v: String) -> void:
-		var i := fig_names.find(v)
-		use_figure("" if i <= 0 else figs[i - 1]))
+	_picker(left, "Figure", fig_names, func(v: String) -> void: say("figure " + v))
 	var sets := PackedStringArray([""] + (UvFolk.R().get("weapons", {}) as Dictionary).keys())
-	set_pick = _picker(left, "Weapon", sets, func(v: String) -> void:
-		wset = v
-		load_anim())
-	anim_pick = _picker(left, "Animation", PackedStringArray(UvFolk.anims(style).keys()), func(v: String) -> void:
-		anim = v
-		load_anim())
+	set_pick = _picker(left, "Weapon", sets, func(v: String) -> void: say("weapon " + (v if v != "" else "none")))
+	anim_pick = _picker(left, "Animation", PackedStringArray(UvFolk.anims(style).keys()), func(v: String) -> void: say("anim " + v))
 	anim_pick.select(maxi(0, PackedStringArray(UvFolk.anims(style).keys()).find(anim)))
 	frame_row = HFlowContainer.new()  # 8 frames wrap to a second row
 	frame_row.name = "Frames"
@@ -146,12 +168,7 @@ func _build() -> void:
 		cb.text = m.capitalize()
 		cb.theme_type_variation = &"Small"
 		cb.tooltip_text = String(UvFolk.R()["modifiers"][m].get("title", m))
-		cb.toggled.connect(func(on: bool) -> void:
-			if on:
-				body.modifiers.append(m)
-			else:
-				body.modifiers.erase(m)
-			body._dirty())
+		cb.toggled.connect(func(on: bool) -> void: say("modifier %s %s" % [m, "on" if on else "off"]))
 		left.add_child(cb)
 	var fl := Label.new()
 	fl.text = "Live effects"
@@ -163,12 +180,7 @@ func _build() -> void:
 		var b := Button.new()
 		b.text = e.replace("_", " ").capitalize()
 		b.theme_type_variation = &"SmallButton"
-		b.pressed.connect(func() -> void:
-			body.fx = UvFolk.effect(e).get("steps", [{}])[0]
-			body._dirty()
-			get_tree().create_timer(0.4).timeout.connect(func() -> void:
-				body.fx = {}
-				body._dirty()))
+		b.pressed.connect(func() -> void: say("effect " + e))
 		fx_row.add_child(b)
 	_materials(left)
 	stage = Control.new()
@@ -218,10 +230,14 @@ func _build() -> void:
 		sb.max_value = 360
 		sb.step = 0.5 if v is float else 1
 		sb.custom_minimum_size = Vector2(64, 0)
-		sb.value_changed.connect(func(x: float) -> void:
-			if body.get(j) != x:
-				body.set(j, x)
-				_keep())
+		sb.value_changed.connect(func(x: float) -> void:  # a typed angle: the line a drag says (arrows held: one undo step, ForgeLog.fold_last)
+			var said := "hair %s %d" % [body.hair_dir, int(x)] if j == "hair_degree" else "angle %s %s" % [j, x]
+			if j == "hair_degree" and body.hair_dir == "none":
+				_sync_fields()
+				return
+			if not ForgeLog.same(body.get(j), x):
+				say(said)
+				ops.log.fold_last())
 		line.add_child(sb)
 		fields[j] = sb
 	var hl := Label.new()
@@ -232,23 +248,29 @@ func _build() -> void:
 	hair_pick.name = "Hair"
 	for d: String in ["none", "up", "down", "left", "right"]:
 		hair_pick.add_item(d)
-	hair_pick.item_selected.connect(func(i: int) -> void:
-		body.hair_dir = hair_pick.get_item_text(i)
-		if body.hair_dir != "none" and body.hair_degree == 0:
-			body.hair_degree = 1
-		_keep())
+	hair_pick.item_selected.connect(func(i: int) -> void: say("hair " + hair_pick.get_item_text(i)))
 	right.add_child(hair_pick)
 	wind_pick = OptionButton.new()
 	wind_pick.name = "Wind"
 	for d: String in ["none", "up", "down", "left", "right"]:
 		wind_pick.add_item("wind " + d if d != "none" else "no wind")
-	wind_pick.item_selected.connect(func(i: int) -> void: body.wind = ["none", "up", "down", "left", "right"][i])
+	wind_pick.item_selected.connect(func(i: int) -> void: say("wind " + BioOps.DIRS[i]))
 	right.add_child(wind_pick)
 	BioforgeFace.build(self, left, right)  # eyes, mouth and nose pickers, emotes to play (Scripts/BioforgeFace.gd)
 	stage_label = Label.new()
 	stage_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(stage_label)
-	for b: Array in [["Save frame", save_frame], ["Export animation", export_animation], ["Export sheet", export_sheet], ["Copy pose", copy_pose]]:
+	var ur := HBoxContainer.new()
+	right.add_child(ur)
+	for b: Array in [["Undo", undo], ["Redo", redo]]:
+		var btn := Button.new()
+		btn.name = b[0]
+		btn.text = b[0]
+		btn.theme_type_variation = &"SmallButton"
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.pressed.connect(b[1])
+		ur.add_child(btn)
+	for b: Array in [["Save frame", func() -> void: say("save frame")], ["Export animation", func() -> void: say("export anim")], ["Export sheet", func() -> void: say("export sheet")], ["Copy pose", copy_pose]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
@@ -287,9 +309,12 @@ func leave() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed(&"ui_undo") and canvas and canvas.is_visible_in_tree():
+	if e.is_action_pressed(&"ui_redo"):
 		get_viewport().set_input_as_handled()
-		undo_paint()
+		redo()
+	elif e.is_action_pressed(&"ui_undo"):
+		get_viewport().set_input_as_handled()
+		undo()
 	elif Pad.back(e):
 		get_viewport().set_input_as_handled()
 		leave()
@@ -314,10 +339,7 @@ func _picker(parent: Control, label: String, items: PackedStringArray, on: Calla
 
 # Material tags on the previewed body (docs/folk/materials.md): pick a slot, part or colour material, tick what it's made of.
 func _materials(parent: Control) -> void:
-	var keys := PackedStringArray(["*"] + (UvFolk.R().get("slots", {}) as Dictionary).keys() + ["head", "hair", "helmet", "weapon"])
-	for c: Dictionary in UvFolk.R().get("colors", []):
-		if not String(c["material"]) in keys:
-			keys.append(String(c["material"]))
+	var keys := ops.material_keys()
 	mat_key = "boots"
 	mat_pick = _picker(parent, "Materials", keys, func(k: String) -> void:
 		mat_key = k
@@ -340,20 +362,7 @@ func _materials(parent: Control) -> void:
 
 # Tag `tag` on or off for key (a slot, part, colour material or *) on the previewed body.
 func tag_material(key: String, tag: String, on: bool) -> void:
-	if not body or not body.doll:
-		return
-	var mt := body.doll.material_tags.duplicate(true)
-	var ts: Array = (mt.get(key, []) as Array).duplicate()
-	if on and not tag in ts:
-		ts.append(tag)
-	elif not on:
-		ts.erase(tag)
-	if ts.is_empty():
-		mt.erase(key)
-	else:
-		mt[key] = ts
-	body.doll.material_tags = mt
-	body.doll = body.doll  # drawn anew
+	say("material %s %s %s" % [key, tag, "on" if on else "off"])
 
 
 func _sync_materials() -> void:
@@ -362,40 +371,161 @@ func _sync_materials() -> void:
 		(cb as CheckBox).set_pressed_no_signal(String(cb.name) in ts)
 
 
-# Pose and export another look (a preset's figure; "" the wanderer): its style is taken up too.
+# Pose and export another look (a preset's figure; "" the wanderer): its style is taken up too. A preset is said by name (the figure verb).
 func use_figure(path: String) -> void:
-	var d := _doll()
-	if path != "":
-		d.figure = path
-		var st := String(UvFigure.json(path).get("style", ""))
-		if st != "" and UvFolk.styles().has(st):
-			style = st
-	body.doll = d
-	load_anim()
+	var n := path.get_file().get_basename().trim_suffix("-ai") if path != "" else "wanderer"
+	if path == "" or BioOps.figures().get(n, "") == path:
+		say("figure " + n)
+		return
+	var st := String(UvFigure.json(path).get("style", ""))
+	doc.view = doc.view_for(st if UvFolk.styles().has(st) else style, wset, anim, path)
+	_flush()
 
 
 func _doll() -> UvDoll:
-	var d := UvDoll.new()
-	d.figure = "res://Assets/uv/folk/figures/a-wanderer-ai.json"
-	return d
+	return doc.doll()
+
+
+# ---- the verbs: every control's way in
+
+# Says a line through the verbs (BioOps: the gates, one event, one undo step) and shows what changed. A refusal says why on the status line.
+# A drag or a stroke under way ends first (its own lines go through _live_say).
+func say(line: String) -> Dictionary:
+	_end_live()
+	return _live_say(line)
+
+
+func _live_say(line: String) -> Dictionary:
+	var r := ops.say(line)
+	if not r.ok and status and r.why != &"no_room":
+		status.text = "%s: %s%s" % [line, r.why, (" (%s)" % ", ".join(r.near)) if not r.near.is_empty() else ""]
+	_flush()
+	return r
+
+
+func undo() -> bool:
+	_end_live()
+	var e := ops.log.undo(doc)
+	_flush()
+	if status and not e.is_empty():
+		status.text = "Undid " + (ForgeLog.line_of(e) if e.has("verb") else String(e.get("t", "")))
+	return not e.is_empty()
+
+
+func redo() -> bool:
+	_end_live()
+	var e := ops.log.redo(doc)
+	_flush()
+	return not e.is_empty()
+
+
+# A drag or a stroke under way said as its one line.
+func _end_live() -> void:
+	if not ops.live():
+		return
+	var line := _drag_line
+	if not _stroke.is_empty():
+		var seen := {}
+		for t in _stroke:
+			seen[t] = true
+		line = _stroke_head + " " + " ".join(PackedStringArray(seen.keys()))
+	_stroke.clear()
+	_drag_line = ""
+	ops.end(line)
+	_flush()
+
+
+# What changed in the doc, shown: the frames, the body, the pickers, the canvas (BioDoc.dirty).
+func _flush() -> void:
+	var d := doc.dirty
+	doc.dirty = {}
+	if d.is_empty() or not body:
+		return
+	if d.has("view"):
+		if doc.figure != _figure_shown:
+			_figure_shown = doc.figure
+			body.doll = _doll()
+			d["paint"] = true
+		body.anim = anim
+		_frame_buttons()
+		_sync_pickers()
+	if d.has("view") or d.has("frame") or d.has("pose"):
+		_show(frame_k)
+	if d.has("body") and body.doll:  # species, build: the body redraws from them
+		doc.apply_body(body.doll)
+		if body_ui:
+			body_ui.refresh()
+	if d.has("out"):  # the file actions said (save, export): done here, as their buttons did
+		var outs := doc.outs.duplicate()
+		doc.outs.clear()
+		for o: Array in outs:
+			_file(o)
+	if d.has("modifiers"):
+		body.modifiers = doc.modifiers.duplicate()
+		body._dirty()
+		for m: String in UvFolk.R().get("modifiers", {}):
+			var cb := find_child(m, true, false) as CheckBox
+			if cb:
+				cb.set_pressed_no_signal(m in doc.modifiers)
+	if d.has("materials") and body.doll:
+		body.doll.material_tags = doc.material_tags.duplicate(true)
+		body.doll = body.doll  # drawn anew
+		_sync_materials()
+		d["paint"] = true
+	if d.has("wind"):
+		body.wind = doc.wind
+		if wind_pick:
+			wind_pick.select(BioOps.DIRS.find(doc.wind))
+	if d.has("paint"):
+		if canvas:
+			canvas.queue_redraw()
+		_preview_paint()
+	if d.has("play"):
+		var pl: Array = d["play"]
+		if pl[2]:  # a live effect: its first step, a moment
+			body.fx = UvFolk.effect(pl[0]).get("steps", [{}])[0]
+			body._dirty()
+			if is_inside_tree():
+				get_tree().create_timer(0.4).timeout.connect(func() -> void:
+					body.fx = {}
+					body._dirty())
+		else:
+			BioforgeFace.play(self, pl[0], pl[1])
+
+
+func _sync_pickers() -> void:
+	for pair: Array in [[style_pick, style], [set_pick, wset]]:
+		var o: OptionButton = pair[0]
+		if not o:
+			continue
+		for i in o.item_count:
+			if String(o.get_item_metadata(i)) == pair[1]:
+				o.select(i)
+	if anim_pick:
+		anim_pick.clear()
+		for n: String in UvFolk.armed(UvFolk.anims(style), wset).keys():
+			anim_pick.add_item(n)
+			anim_pick.set_item_metadata(anim_pick.item_count - 1, n)
+			if n == anim:
+				anim_pick.select(anim_pick.item_count - 1)
 
 
 # ---- the animation being edited
 
+# Opens style, wset and anim as set (unrecorded: the verbs style, weapon and anim are the recorded way), its unsaved edits kept.
 func load_anim() -> void:
-	var A := UvFolk.armed(UvFolk.anims(style), wset)
-	if not A.has(anim):
-		anim = "idle"
-	poses = (A[anim]["frames"] as Array).map(func(p: Dictionary) -> Dictionary: return UvFolk.full(style, p))
-	if body:
-		body.anim = anim
+	doc.view = doc.view_for(style, wset, anim, doc.figure)
+	_flush()
+
+
+func _frame_buttons() -> void:
 	_clear(frame_row)
 	for i in poses.size():
 		var b := Button.new()
 		b.text = str(i + 1)
 		b.toggle_mode = true
 		b.theme_type_variation = &"SmallButton"
-		b.pressed.connect(show_frame.bind(i))
+		b.pressed.connect(func() -> void: say("frame %d" % (i + 1)))
 		frame_row.add_child(b)
 	show_frame(0)
 	if has_meta(&"rate_ui"):
@@ -410,12 +540,22 @@ static func _clear(n: Node) -> void:
 
 func show_frame(i: int) -> void:
 	frame_k = clampi(i, 0, maxi(0, poses.size() - 1))
-	if poses.is_empty():
+	_flush()
+
+
+# Frame k on the body (the one edited, or Play's), its button lit.
+func _show(k: int) -> void:
+	if poses.is_empty() or not body:
 		return
-	body.frame_k = frame_k
-	body.set_pose(poses[frame_k])
-	for k in frame_row.get_child_count():
-		(frame_row.get_child(k) as Button).button_pressed = k == frame_k
+	k = clampi(k, 0, poses.size() - 1)
+	body.frame_k = k
+	var p: Dictionary = (poses[k] as Dictionary).duplicate()
+	for z: String in ZERO:  # a frame without them has none (set_pose keeps what the last frame had)
+		if not p.has(z):
+			p[z] = 0
+	body.set_pose(p)
+	for i in frame_row.get_child_count():
+		(frame_row.get_child(i) as Button).set_pressed_no_signal(i == k)
 	_sync_fields()
 
 
@@ -432,25 +572,19 @@ func _sync_fields() -> void:
 		body_ui.sync()
 
 
-# The body's joints back into the frame being edited (what Save writes).
-func _keep() -> void:
-	if frame_k < poses.size():
-		var p: Dictionary = poses[frame_k]
-		var bp := body.pose()
-		p.merge(bp, true)
-		if not bp.has("hair"):
-			p.erase("hair")
-		for k: String in ["mouth", "nose"]:  # the head's own face: no key
-			if not bp.has(k):
-				p.erase(k)
-	_sync_fields()
-
-
 # ---- dragging joints: a handle turns the bone that ends at it, toward the pointer
 
+# A drag is one event: its moves change the frame live, unrecorded; the button coming up says its last angle (BioOps.begin/end).
 func _stage_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
-		dragging = handle_at(e.position) if e.pressed else ""
+		if e.pressed:
+			_end_live()
+			dragging = handle_at(e.position)
+			if dragging != "":
+				ops.begin()
+		else:
+			dragging = ""
+			_end_live()
 	elif e is InputEventMouseMotion and dragging != "":
 		drag_to(dragging, e.position)
 
@@ -473,8 +607,12 @@ func drag_to(h: String, p: Vector2) -> void:
 	var d := p - root
 	if d.length() < 1.0:
 		return
-	body.set(HANDLES[h][1], snappedf(rad_to_deg(atan2(d.x, d.y)), 0.5))
-	_keep()
+	var line := "angle %s %s" % [HANDLES[h][1], snappedf(rad_to_deg(atan2(d.x, d.y)), 0.5)]
+	if ops.live():
+		_drag_line = line
+		_live_say(line)
+	else:
+		say(line)
 	status.text = "%s: %.1f" % [HANDLES[h][1].replace("_", " "), body.get(HANDLES[h][1])]
 
 
@@ -489,22 +627,31 @@ func _draw_stage() -> void:
 
 # ---- saving
 
+# A file action said (BioOps save/export: [verb, what, animation]).
+func _file(o: Array) -> void:
+	match "%s %s" % [o[0], o[1]]:
+		"save frame":
+			save_frame()
+		"save anim":
+			body_ui.save_anim()
+		"export anim":
+			export_animation(String(o[2]))
+		"export sheet":
+			export_sheet()
+
+
+# The frame shown into the overlay (BioDoc.anim_edit: what a recipe replayed headless writes for every frame it changed). The session's
+# recipe goes beside the builders' drafts (RECIPE): `god build bioforge --recipe <it>` makes the same edits again.
 func save_frame() -> void:
-	var p: Dictionary = poses[frame_k].duplicate(true)
-	var R := UvFolk.R()
-	var edit: Dictionary
-	if wset != "" and (R["weapons"][wset]["anims"] as Dictionary).has(anim) and (R["weapons"][wset]["anims"][anim] as Dictionary).has("frames"):
-		var frs: Array = (R["weapons"][wset]["anims"][anim]["frames"] as Array).duplicate(true)
-		if frame_k < frs.size():
-			frs[frame_k] = p
-		edit = {"weapons": {wset: {"anims": {anim: {"frames": frs}}}}}
-	else:
-		var a: Dictionary = (R["styles"][style].get("anims", {}) as Dictionary).get(anim, UvFolk.anims(style)[anim]).duplicate(true)
-		if frame_k < (a["frames"] as Array).size():
-			a["frames"][frame_k] = p
-		edit = {"styles": {style: {"anims": {anim: a}}}}
+	_end_live()
+	var edit := BioDoc.anim_edit(style, wset, anim, {frame_k: (poses[frame_k] as Dictionary).duplicate(true)})
 	if travels:
 		save_rig_edit(edit, overlay_path)
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(RECIPE.get_base_dir()))
+		var f := FileAccess.open(RECIPE, FileAccess.WRITE)
+		if f:
+			f.store_string(ops.log.recipe_text("bioforge"))
+			f.close()
 	status.text = "Saved %s frame %d of %s. Run python3 Util/folk.py bake to refresh the reference strips." % [anim, frame_k + 1, style]
 
 
@@ -544,18 +691,59 @@ static func _whole(v: Variant) -> Variant:
 	return v
 
 
-func export_animation() -> String:
+# The animation open (or an: another of the style's) as an Animation keying a FolkBody's joints (the export verb's, its button's).
+func export_animation(an := "") -> String:
 	var fig := body._fig().duplicate()
 	fig["style"] = style
 	if wset != "":
 		fig["weapon_set"] = wset
-	var res := FolkBody.to_animation(fig, anim)
-	var path := "res://Animations/folk/%s_%s%s.tres" % [style, (wset + "_") if wset != "" else "", anim]
+	var path := anim_path(style, wset, an if an != "" else anim)
 	if travels:
-		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-		ResourceSaver.save(res, path)
+		write_animation(fig, an if an != "" else anim, path)
 	status.text = "Exported %s (an AnimationPlayer keys a FolkBody's joints with it)" % path
 	return path
+
+
+# Where an exported animation goes under root (res:// in the game; the CLI's --to elsewhere).
+static func anim_path(st: String, ws: String, an: String, root := "res://") -> String:
+	return root + "Animations/folk/%s_%s%s.tres" % [st, (ws + "_") if ws != "" else "", an]
+
+
+static func write_animation(fig: Dictionary, an: String, path: String) -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+	ResourceSaver.save(FolkBody.to_animation(fig, an), path)
+
+
+# The file actions a doc was told (BioDoc.outs: save anim, export anim, export sheet; save frame is the CLI's edits already), written as
+# the buttons write them, under root (the CLI's --to when elsewhere: sheets too, else user://exports). The paths written.
+static func write_outs(d: BioDoc, root := "res://", elsewhere := false) -> PackedStringArray:
+	var out := PackedStringArray()
+	for o: Array in d.outs:
+		match "%s %s" % [o[0], o[1]]:
+			"save anim":
+				var path := root + OVERLAY.trim_prefix("res://")
+				DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+				save_rig_edit(BioDoc.anim_save(d.style, d.anim, d.poses), path)
+				out.append(path)
+			"export anim":
+				var an := String(o[2]) if String(o[2]) != "" else d.anim
+				var path := anim_path(d.style, d.wset, an, root)
+				write_animation(d.fig(), an, path)
+				out.append(path)
+			"export sheet":
+				var f := d.fig()
+				var path := sheet_path(f, root if elsewhere else "user://")
+				DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+				FolkRuntime.write_sheet(FolkRuntime.sheet(f, SHEET_ANIMS, SHEET_FPS), path)
+				out.append(path)
+	d.outs.clear()
+	return out
+
+
+# Where a figure's sheet goes under root (user://exports in the game; the CLI's --to elsewhere).
+static func sheet_path(fig: Dictionary, root := "user://") -> String:
+	var name := String(fig.get("title", "figure")).trim_suffix(" ??").to_snake_case().replace(" ", "_")
+	return root + "exports/%s_%s-sheet.png" % [name if name != "" else "figure", String(fig.get("style", ""))]
 
 
 const SHEET_ANIMS := ["idle", "walk", "run", "attack", "cast"]
@@ -571,8 +759,7 @@ func export_sheet(fig: Dictionary = {}) -> String:
 		fig["style"] = style
 		if wset != "":
 			fig["weapon_set"] = wset
-	var name := String(fig.get("title", "figure")).trim_suffix(" ??").to_snake_case().replace(" ", "_")
-	var path := "user://exports/%s_%s-sheet.png" % [name if name != "" else "figure", style]
+	var path := sheet_path(fig)
 	last_sheet = FolkRuntime.sheet(fig, SHEET_ANIMS, SHEET_FPS)
 	if travels:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
@@ -611,11 +798,15 @@ func _build_paint(tabs: TabContainer) -> void:
 	erase.text = "Erase"
 	erase.toggled.connect(func(on: bool) -> void: paint_erase = on)
 	left.add_child(erase)
-	var undo := Button.new()
-	undo.name = "Undo"
-	undo.text = "Undo"
-	undo.pressed.connect(undo_paint)
-	left.add_child(undo)
+	var ur := HBoxContainer.new()  # one history with the Animate tab's (ForgeLog)
+	left.add_child(ur)
+	for pair: Array in [["Undo", undo], ["Redo", redo]]:
+		var btn := Button.new()
+		btn.name = pair[0]
+		btn.text = pair[0]
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.pressed.connect(pair[1])
+		ur.add_child(btn)
 	var save := Button.new()
 	save.text = "Save piece"
 	save.pressed.connect(func() -> void: save_piece("painted"))
@@ -629,7 +820,9 @@ func _build_paint(tabs: TabContainer) -> void:
 	canvas.gui_input.connect(_paint_input)
 	canvas.draw.connect(_draw_canvas)
 	canvas.focus_entered.connect(canvas.queue_redraw)
-	canvas.focus_exited.connect(canvas.queue_redraw)
+	canvas.focus_exited.connect(func() -> void:
+		_end_live()
+		canvas.queue_redraw())
 	tab.add_child(canvas)
 	paint_preview = TextureRect.new()
 	paint_preview.name = "Preview"
@@ -638,34 +831,39 @@ func _build_paint(tabs: TabContainer) -> void:
 	paint_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	paint_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tab.add_child(paint_preview)
-	paint_img = Image.create_empty(tw, th, false, Image.FORMAT_RGBA8)
 	tabs.tab_changed.connect(func(i: int) -> void:
 		if tabs.get_tab_control(i) == tab:
 			_preview_paint())  # the preview shows the body as soon as the tab opens
 
 
 func tone_colour() -> Color:
-	var names := PartData.ramp_names(paint_mat)
-	var t := PartData.ramp(paint_mat, names[0]) if not names.is_empty() else []
-	return t[clampi(paint_tone, 0, t.size() - 1)] if not t.is_empty() else Color.MAGENTA
+	return BioOps.colour(paint_mat, paint_tone)
 
 
-# Paint (left) or clear (right) texel uv, if the slot may paint it.
+# Paint (left) or clear (right) texel uv, if the slot may paint it: the paint or erase verb. Within a stroke (begin_stroke) it changes the
+# painting live and the stroke's texels are said as one line when it ends; alone it is a line of its own.
 func paint(uv: Vector2i, erase := false) -> bool:
-	var rest: Array = UvFolk.R()["rest"]
-	if uv.y < 0 or uv.y >= rest.size() or uv.x < 0 or uv.x >= String(rest[uv.y]).length():
-		return false
-	var ch := String(rest[uv.y])[uv.x]
-	var letters := String(UvFolk.R()["slots"][paint_slot]["letters"])
-	if ch == "." or (letters != "*" and not letters.contains(ch)):
-		return false
-	paint_img.set_pixelv(uv, Color(0, 0, 0, 0) if erase else tone_colour())
-	canvas.queue_redraw()
-	_preview_paint()
-	return true
+	var head := "erase %s" % paint_slot if erase else "paint %s %s %s" % [paint_slot, paint_mat, BioOps.TONES[clampi(paint_tone, 0, 3)]]
+	var line := "%s %d,%d" % [head, uv.x, uv.y]
+	if not ops.live():
+		return say(line).ok
+	if _stroke_head != head and not _stroke.is_empty():  # the brush changed mid-stroke: a stroke of its own
+		_end_live()
+		begin_stroke()
+	_stroke_head = head
+	var r := _live_say(line)
+	if r.ok:
+		_stroke.append("%d,%d" % [uv.x, uv.y])
+	return r.ok
 
 
 func _paint_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and not e.pressed:
+		_end_live()  # the stroke said
+	elif (e.is_action_released(&"ui_accept") or e.is_action_released(&"ui_select")) and ops.live():
+		_end_live()
+		canvas.accept_event()
+		return
 	if e is InputEventMouseButton and e.pressed:
 		begin_stroke()
 	if (e is InputEventMouseButton and e.pressed) or (e is InputEventMouseMotion and e.button_mask != 0):
@@ -700,21 +898,17 @@ func _paint_key(e: InputEvent) -> void:
 		canvas.accept_event()
 
 
-# Remember the painting before a stroke (Undo puts it back).
+# A stroke begins: the texels painted until it ends are one line, one event, one undo step.
 func begin_stroke() -> void:
-	_undo.append(paint_img.duplicate() as Image)
-	if _undo.size() > UNDO_DEPTH:
-		_undo.pop_front()
+	_end_live()
+	_stroke.clear()
+	_stroke_head = ""
+	ops.begin()
 
 
-# Take back the last stroke. Whether there was one.
+# Take back the last change (a stroke, or anything else: one history). Whether there was one.
 func undo_paint() -> bool:
-	if _undo.is_empty():
-		return false
-	paint_img.copy_from(_undo.pop_back())  # the same image: the body's drawing holds it
-	canvas.queue_redraw()
-	_preview_paint()
-	return true
+	return undo()
 
 
 func _draw_canvas() -> void:
@@ -751,6 +945,7 @@ func _preview_paint() -> void:
 		texs.append(paint_img)
 		body._ctx["painted"] = true
 	(body._ctx["dressed"] as Dictionary).erase("_lut")  # painted in place: its texel lookup built anew (UvFolk._lut)
+	(body._ctx["dressed"] as Dictionary).erase("_skins")  # and the live tree's dressed bones (FolkTreePose.cut)
 	body._cache.clear()
 	body._dirty()
 	if paint_preview:
@@ -759,27 +954,9 @@ func _preview_paint() -> void:
 
 # A piece file from the painting: Assets/uv/pieces/folk/<id>-ai.png, its sidecar (the tones it used) and its SpritePart.
 func save_piece(id: String) -> String:
-	var used := {}
-	for y in paint_img.get_height():
-		for x in paint_img.get_width():
-			var c := paint_img.get_pixel(x, y)
-			if c.a > 0:
-				for c2: Dictionary in UvFolk.R().get("colors", []):
-					var m := String(c2["material"])
-					var names := PartData.ramp_names(m)
-					if not names.is_empty() and c in PartData.ramp(m, names[0]):
-						used[m] = PartData.ramp(m, names[0]).map(func(t: Color) -> String: return "#" + t.to_html(false))
+	_end_live()
 	var png := PIECES + id + "-ai.png"
-	var side := {"title": id.replace("-", " ") + " ??", "ai": true, "kind": "piece", "rig": UvFolk.RIG, "slot": paint_slot, "materials": used}
 	if travels:
-		paint_img.save_png(png)
-		var f := FileAccess.open(png.get_basename() + ".json", FileAccess.WRITE)
-		f.store_string(JSON.stringify(side, " ") + "\n")
-		f.close()
-		# The piece links the PNG just written (as every hand-made piece's .tres does), not a copy of its pixels: ResourceSaver would embed an
-		# image for a PNG not imported yet, and the copy would stop following the file. It loads once the editor reimports (the status says so).
-		var tres := FileAccess.open(png.get_basename() + ".tres", FileAccess.WRITE)
-		tres.store_string('[gd_resource type="Resource" script_class="SpritePart" format=3]\n\n[ext_resource type="Script" path="%s" id="1_part"]\n[ext_resource type="Texture2D" path="%s" id="2_tex"]\n\n[resource]\nscript = ExtResource("1_part")\nslot = &"%s"\ntexture = ExtResource("2_tex")\ntitle = "%s"\nai = true\n' % [(SpritePart as Script).resource_path, png, paint_slot, side["title"]])
-		tres.close()
+		BioDoc.write_piece(paint_img, paint_slot, id, PIECES)
 	status.text = "Saved %s (%s): reimport, then it shows in the Tavern's %s grid" % [png, paint_slot, paint_slot]
 	return png

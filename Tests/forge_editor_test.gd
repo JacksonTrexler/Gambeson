@@ -251,7 +251,7 @@ func test_a_recipe_rebuilds_the_unit_headless() -> void:
 func test_every_example_recipe_adds_its_thing() -> void:
 	var res := ProjectSettings.globalize_path("res://")
 	var to := ProjectSettings.globalize_path(SCRATCH)
-	var kinds := ["skill", "effect", "item", "terrain", "unit", "setpiece", "journey", "scenario", "map", "icon"]
+	var kinds := ["skill", "effect", "item", "terrain", "unit", "setpiece", "journey", "scenario", "map", "icon", "bioforge"]
 	for kind: String in kinds:
 		var out := []
 		var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", res, "-s", "res://Util/recipe.gd", "--", kind, "--recipe", res + "docs/recipes/%s-example.json" % kind, "--to", to], out, true)

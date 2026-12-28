@@ -52,6 +52,19 @@ var _smear: Sprite2D
 var _ghost_sprites: Array[Sprite2D] = []
 static var _shared := {}  # figure text -> {pose key -> cut}: every unit of a look poses each drawing once
 const SHARED_MAX := 64
+static var _cut_total := 0  # cuts all looks keep (FolkLive.cuts_all_max)
+static var _use := 0  # a clock of drawings shown: each cut keeps when it last showed ("used"), the least recent go first
+# The frame's budget for cold work (FolkLive.cut_budget_ms): a new pose cut, an in-between solved. Past it a unit following its sprite
+# keeps what it shows (an in-between its key, if that's drawn) and tries again next frame; one that has waited cut_wait_frames goes first.
+static var _b_frame := -1
+static var _b_spent := 0  # usec of cold work this frame
+static var _b_count := 0
+static var _b_avg := 1500.0  # usec: a cold job's running mean (one is let in while it should still fit)
+static var _b_starve := -9  # the last frame a drawing that had waited cut_wait_frames was refused: the next slot is such a one's
+var _waited := 0  # frames this tree's wanted drawing has waited on the budget
+var _wait_frame := -1
+var _fb := ""  # the key whose drawing an in-between waiting last tried to show
+var _denied := ""  # the host key whose drawing waits (sync_host: a retry while the budget's still spent costs nothing)
 var playing := false
 var lit_material: Material  # lighting (folk_light.gd): the lit parts' material (FolkLightRig sets it), the glowing parts' (glow_material)
 var glow_material: Material
@@ -85,7 +98,7 @@ func build(f: Dictionary) -> void:
 	_sig = JSON.stringify(f, "", true)
 	if not _shared.has(_sig):
 		if _shared.size() >= SHARED_MAX:
-			_shared.clear()
+			_drop_all()
 		_shared[_sig] = {"ctx": UvFolk.prepare(f), "cuts": {}, "inbs": {}, "rates": {}}
 	ctx = _shared[_sig]["ctx"]
 	_cuts = _shared[_sig]["cuts"]
@@ -110,9 +123,72 @@ func build(f: Dictionary) -> void:
 
 # Every shared drawing dropped (the rig changed: Bioforge.forget_rig).
 static func forget() -> void:
-	_shared.clear()
+	_drop_all()
 	FolkTreePose.forget()
 	FolkRate.forget()
+
+
+static func _drop_all() -> void:
+	_shared.clear()
+	_cut_total = 0
+
+
+# May a unit do cold work now (FolkLive.cut_budget_ms): the frame's first job always, then each that should still fit (the jobs' running
+# mean); while a drawing has waited cut_wait_frames, only such a one (no unit starves behind the others' new drawings).
+static func _budget_ok(waited: int) -> bool:
+	if not _budget_open(waited):
+		return false
+	if waited >= int(FolkLive.of(&"cut_wait_frames")):
+		_b_starve = -9
+	return true
+
+
+# Whether _budget_ok would let it (taking nothing; a starving drawing refused says so, for the next slot).
+static func _budget_open(waited: int) -> bool:
+	var ms := float(FolkLive.of(&"cut_budget_ms"))
+	if ms <= 0.0:
+		return true
+	_b_tick()
+	var starving := waited >= int(FolkLive.of(&"cut_wait_frames"))
+	var ok := (starving or Engine.get_process_frames() - _b_starve > 1) and (_b_count == 0 or _b_spent + int(_b_avg) <= int(ms * 1000.0))
+	if not ok and starving:
+		_b_starve = Engine.get_process_frames()
+	return ok
+
+
+static func _b_tick() -> void:
+	var f := Engine.get_process_frames()
+	if f != _b_frame:
+		_b_frame = f
+		_b_spent = 0
+		_b_count = 0
+
+
+static func _spent(t0: int) -> void:
+	_b_tick()
+	var dt := Time.get_ticks_usec() - t0
+	_b_spent += dt
+	_b_count += 1
+	_b_avg = lerpf(_b_avg, float(dt), 0.1)
+
+
+# A look's cuts past FolkLive.cuts_max (or all looks' past cuts_all_max): the least recently shown half of them dropped (each cut holds a
+# texture per part: kept unbounded, a busy fight of 40 looks ran into the renderer's texture limit).
+func _trim() -> void:
+	if _cuts.size() >= int(FolkLive.of(&"cuts_max")):
+		_cut_total -= _halve(_cuts)
+	if _cut_total >= int(FolkLive.of(&"cuts_all_max")):
+		for sg: String in _shared:
+			_cut_total -= _halve(_shared[sg]["cuts"])
+
+
+static func _halve(cuts: Dictionary) -> int:
+	var ks: Array = cuts.keys()
+	ks.sort_custom(func(a: String, b: String) -> bool: return int(cuts[a].get("used", 0)) < int(cuts[b].get("used", 0)))
+	var n := ks.size() / 2
+	for i in n:
+		cuts.erase(ks[i])
+	return n
 
 
 static func _depth(n: String) -> int:
@@ -129,6 +205,11 @@ func joint(n: String) -> Node2D:
 
 # Show one pose. sub: look, eyes, grip, gleam, weapon (as UvFolk.frame's sub-frame keys).
 func pose(p: Dictionary, sub := {}) -> void:
+	_put(_merged(p, sub), sub, false)
+
+
+# The pose with what lies over every pose: the figure's own keys under it, the held keys and injuries over it.
+func _merged(p: Dictionary, sub: Dictionary) -> Dictionary:
 	var own: Variant = fig.get("pose_keys")  # the figure's own face and stance keys under every pose (a gaunt knight's sunken eyes: lid, bags); an emote's win
 	if own is Dictionary and not (own as Dictionary).is_empty():
 		var q: Dictionary = (own as Dictionary).duplicate(true)
@@ -144,18 +225,30 @@ func pose(p: Dictionary, sub := {}) -> void:
 	if not injury.is_empty():
 		p = p.duplicate(true)
 		p.merge(injury, true)
+	return p
+
+
+# Show a merged pose, cut once a look. budget: a cold cut waits on the frame's budget; cached_only: only a pose cut already. False: not
+# shown, nothing changed.
+func _put(p: Dictionary, sub: Dictionary, budget: bool, cached_only := false) -> bool:
 	var key := JSON.stringify([p, sub], "", true)
 	if not _cuts.has(key):
-		if _cuts.size() >= 4096:
-			_cuts.clear()
+		if cached_only or (budget and not _budget_ok(_waited)):
+			return false
+		var t0 := Time.get_ticks_usec()
+		_trim()
 		var c := FolkTreePose.cut(fig, ctx, p, sub)
 		for L: Dictionary in c["layers"]:
 			_texture(L)
 		_cuts[key] = c
+		_cut_total += 1
+		_spent(t0)
 	var prev := current
 	current = _cuts[key]
+	_use += 1
+	current["used"] = _use
 	if is_same(prev, current) and _shown_isolated == isolated:
-		return  # the same drawing (an in-between that hasn't reached the next whole pixel): nothing on show changes
+		return true  # the same drawing (an in-between that hasn't reached the next whole pixel): nothing on show changes
 	_show()
 	var fp := FolkCombat.fast(fast_parts, sub)  # a flourish's spin smears the main item, tagged or not (docs/folk/combat.md)
 	if not (fp.is_empty() and ghost_parts.is_empty()) and not is_same(prev, current):
@@ -163,6 +256,7 @@ func pose(p: Dictionary, sub := {}) -> void:
 	elif fp.is_empty() and _smear:
 		smear_px = {}
 		_smear.visible = false
+	return true
 
 
 # The runtime motion tags on the new drawing (docs/folk/runtime.md): fast_motion's smear on the parts that moved fast since the last one
@@ -494,22 +588,44 @@ func sync_host() -> void:
 	if j < 0:
 		step = 0
 	var key := "%s|%d|%d/%d|%s|%s|%s|%s|%s|%s" % [an, i, step, steps, host.flip_h, host.offset, host.centered, fx.hash(), fx_next.hash(), fx_f]
-	if key != _host_key:
-		_host_key = key
+	if key == _denied and key != _host_key and not _budget_open(_waited):
+		_wait_tick()
+	elif key != _host_key:
 		var sub: Dictionary = fr[i]
-		var p := _host_pose(fr, i, j, step, steps, fx)
-		if not fx_next.is_empty():  # an effect between two of its steps: from this drawing with the one toward the next
-			var q := _host_pose(fr, i, j, step, steps, fx_next)
-			if q != p:
+		var p: Variant = _host_pose(fr, i, j, step, steps, fx, true)
+		if p != null and not fx_next.is_empty():  # an effect between two of its steps: from this drawing with the one toward the next
+			var q: Variant = _host_pose(fr, i, j, step, steps, fx_next, true)
+			if q == null:
+				p = null
+			elif q != p:
 				var k := JSON.stringify([fr[i], fr[j] if step > 0 else {}, step, steps, fx, fx_next, fx_f, held, injury], "", true)
 				if not _inbs.has(k):
-					if _inbs.size() >= 4096:
-						_inbs.clear()
-					_inbs[k] = FolkTreePose.inbetween(fig, p, q, fx_f, sub, sub)
-				p = _inbs[k]
-		pose(p, sub)
-		if step == 0 and fx.is_empty():
-			_fill_clock(i)
+					if not _budget_ok(_waited):
+						p = null
+					else:
+						var t0 := Time.get_ticks_usec()
+						if _inbs.size() >= int(FolkLive.of(&"inbs_max")):
+							_inbs.clear()
+						_inbs[k] = FolkTreePose.inbetween(fig, p, q, fx_f, sub, sub)
+						_spent(t0)
+				if p != null:
+					p = _inbs[k]
+		var shown := p != null and _put(_merged(p, sub), sub, true)
+		if shown:
+			_host_key = key
+			_waited = 0
+			_denied = ""
+			_fb = ""
+			if step == 0 and fx.is_empty():
+				_fill_clock(i)
+		else:  # past the frame's budget: an in-between shows its key while it waits (if drawn), else what's on show stays
+			_denied = key
+			_wait_tick()
+			var fb := "%s|%d|%d|%d" % [an, i, fx.hash(), injury.hash()]
+			if step > 0 and fb != _fb and FolkLive.of(&"inbetweens_wait"):
+				_fb = fb  # (tried once a key: what it shows doesn't change while it waits)
+				var kp: Dictionary = _host_pose(fr, i, -1, 0, 1, fx)
+				_put(_merged(kp, sub), sub, true, true)
 		var cell := int(UvFolk.R()["cell"])
 		var fw := cell + 2 * host_pad
 		var left := (-fw / 2.0 if host.centered else 0.0) + host.offset.x
@@ -519,9 +635,15 @@ func sync_host() -> void:
 	visible = true
 
 
+func _wait_tick() -> void:
+	if Engine.get_process_frames() != _wait_frame:
+		_wait_frame = Engine.get_process_frames()
+		_waited += 1
+
+
 # The host's drawing with a live effect's change on it: key frame i, or the in-between step of steps toward key frame j (the effect on both
-# keys first, so its change walks with the rest).
-func _host_pose(fr: Array, i: int, j: int, step: int, steps: int, change: Dictionary) -> Dictionary:
+# keys first, so its change walks with the rest). budget: a cold in-between waits on the frame's budget (null: not now).
+func _host_pose(fr: Array, i: int, j: int, step: int, steps: int, change: Dictionary, budget := false) -> Variant:
 	var p := _key_pose(fr[i])
 	if not change.is_empty():
 		p = UvFolk.pose_plus(p, change)
@@ -530,17 +652,22 @@ func _host_pose(fr: Array, i: int, j: int, step: int, steps: int, change: Dictio
 		if not change.is_empty():
 			q = UvFolk.pose_plus(q, change)
 		if q != p:
-			return _inbetween(fr[i], fr[j], p, q, step, steps, change)
+			return _inbetween(fr[i], fr[j], p, q, step, steps, change, budget)
 	return p
 
 
 # FolkTreePose.inbetween of two key poses, once a look (the joints' whole-pixel solve is the costly part of a frame that's drawn already).
-func _inbetween(si: Dictionary, sj: Dictionary, p: Dictionary, q: Dictionary, step: int, steps: int, change := {}) -> Dictionary:
+# budget: a cold solve waits on the frame's budget (null: not now).
+func _inbetween(si: Dictionary, sj: Dictionary, p: Dictionary, q: Dictionary, step: int, steps: int, change := {}, budget := false) -> Variant:
 	var k := JSON.stringify([si, sj, step, steps, change], "", true)
 	if not _inbs.has(k):
-		if _inbs.size() >= 4096:
+		if budget and not _budget_ok(_waited):
+			return null
+		var t0 := Time.get_ticks_usec()
+		if _inbs.size() >= int(FolkLive.of(&"inbs_max")):
 			_inbs.clear()
 		_inbs[k] = FolkTreePose.inbetween(fig, p, q, float(step) / float(steps), si, sj)
+		_spent(t0)
 	return _inbs[k]
 
 
@@ -590,6 +717,11 @@ func _texture(L: Dictionary) -> void:
 	var px: Dictionary = L["px"]
 	if px.is_empty():
 		return
+	var made: Variant = L.get("tex_of")  # a dressed bone's pixels another cut drew already (FolkTreePose.cut): its texture too
+	if made is Dictionary and (made as Dictionary).has("tex"):
+		L["tex"] = made["tex"]
+		L["at"] = made["at"]
+		return
 	var lo := Vector2i(1 << 20, 1 << 20)
 	var hi := -lo
 	for k: Vector2i in px:
@@ -600,6 +732,9 @@ func _texture(L: Dictionary) -> void:
 		img.set_pixelv(k - lo, px[k])
 	L["tex"] = ImageTexture.create_from_image(img)
 	L["at"] = lo
+	if made is Dictionary:
+		made["tex"] = L["tex"]
+		made["at"] = lo
 
 
 func _show() -> void:
