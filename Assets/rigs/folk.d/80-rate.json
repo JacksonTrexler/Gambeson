@@ -1,0 +1,8 @@
+{
+ "_about": "The live tree's draw rate per animation (FolkRate, docs/folk/runtime.md 'Draw rate'): drawings a second, \"auto\" (from the keys' whole-pixel steps, clamped to auto.min..auto.max), or 0 for keys only. Unlisted animations take the project setting gambeson/folk/draw_rate (10). A key is always drawn at its own time, so keys faster than the rate play keys only. Bioforge's Draw rate writes here.",
+ "draw_rate": {
+  "auto": {"min": 6, "max": 24},
+  "anims": {"idle": "auto", "debuffed": "auto"},
+  "styles": {}
+ }
+}

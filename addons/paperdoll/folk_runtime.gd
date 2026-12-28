@@ -76,11 +76,12 @@ static func _padded(cell_img: Image, pad: int) -> Image:
 	return img
 
 
-# Each frame of an animation (any name a unit plays) as the tree draws it at a frame rate, in-betweens and all: cell images.
+# Each frame of an animation (any name a unit plays) as the tree draws it at a frame rate, in-betweens and all: cell images. A sheet has
+# one frame rate, so its frames are even in time (FolkTree.play_frames), not the live tree's key-priority draw rate (docs/folk/runtime.md).
 static func frames_of(fig: Dictionary, anim: String, rate := 12.0) -> Array[Image]:
 	var t := FolkTree.new()
 	t.build(fig)
-	t.play(anim, rate)
+	t.play_frames(anim, FolkTreePose.table_frames_at(FolkTreePose.table_keys(fig, anim), rate), rate)
 	var out: Array[Image] = []
 	for i in t.frame_count():
 		t._i = i

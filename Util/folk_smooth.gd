@@ -50,8 +50,9 @@ static func held_of(fig: Dictionary) -> StringName:
 	return StringName(UvFigure.part(fig["weapon"]).info().get("class", "blade"))
 
 
-# Every drawing of an animation as a unit shows it at 24 fps, in order, once through (a loop's seam back to its first key included):
-# {anim, loop, steps, keys, frames: [{key, step, joints, layers: {name: [Vector2i top-left, pixel count, shape hash]}}],
+# Every drawing of an animation as a unit shows it at fps drawings a second (24; below 0 the animation's own draw rate, FolkRate), key
+# priority (each key and the in-betweens after it: sched), in order, once through (a loop's seam back to its first key included):
+# {anim, loop, steps (the most a key gets), sched, keys, frames: [{key, step, joints, layers: {name: [Vector2i top-left, pixel count, shape hash]}}],
 #  paths: {key: {joint: [[x, y] floats, ...]}} (the natural path of the move from that key to the next, SAMPLES + 1 samples)}.
 static func trace(fig: Dictionary, anim: String, held := &"", fps := FPS) -> Dictionary:
 	if held == &"":
@@ -70,8 +71,10 @@ static func trace(fig: Dictionary, anim: String, held := &"", fps := FPS) -> Dic
 	var n: int = subs.size()
 	var loop: bool = a["loop"]
 	s.play(StringName(anim))
-	var rate := clk.get_animation_speed(StringName(anim))
-	var steps := maxi(1, roundi(fps / rate)) if rate > 0.0 else 1
+	var S: Array = t.host_steps(anim)  # the drawings each key gets at this rate (key priority, FolkRate.steps)
+	var steps := 1
+	for x: int in S:
+		steps = maxi(steps, x)
 	var frames: Array = []
 	var paths := {}
 	var Bd := FolkBuild.body_of(fig)
@@ -80,18 +83,19 @@ static func trace(fig: Dictionary, anim: String, held := &"", fps := FPS) -> Dic
 			var sa: Dictionary = subs[i]
 			var sb: Dictionary = subs[(i + 1) % n]
 			paths[i] = natural(Bd, UvFolk.pose_of(fig, sa), UvFolk.pose_of(fig, sb), sa, sb)
-		for st in steps:
+		var per: int = S[i] if i < S.size() else 1
+		for st in per:
 			if i == n - 1 and not loop and st > 0:
 				break
-			s.set_frame_and_progress(i, (float(st) + 0.5) / float(steps))
+			s.set_frame_and_progress(i, (float(st) + 0.5) / float(per))
 			t.sync_host()
 			frames.append(_record(t.current, i, st))
 	if loop:
-		s.set_frame_and_progress(0, 0.5 / float(steps))
+		s.set_frame_and_progress(0, 0.5 / float(S[0] if not S.is_empty() else 1))
 		t.sync_host()
 		frames.append(_record(t.current, n, 0))  # the loop's first key again: the seam
 	s.free()
-	return {"anim": anim, "loop": loop, "steps": steps, "keys": n, "frames": frames, "paths": paths}
+	return {"anim": anim, "loop": loop, "steps": steps, "sched": S, "keys": n, "frames": frames, "paths": paths}
 
 
 # A live effect (an emote: doze, sleep, intimidate ...) played by FolkFx over a unit standing on its first idle key, as trace() records an
@@ -367,7 +371,7 @@ static func spread() -> Array:
 
 
 # Every check over a figure's animations: {kind: n} summed, and the first few flags of each kind.
-static func survey(fig: Dictionary, names: Array = [], show := 3) -> Dictionary:
+static func survey(fig: Dictionary, names: Array = [], show := 3, fps := FPS) -> Dictionary:
 	var held := held_of(fig)
 	if names.is_empty():
 		names = anims_of(fig, held)
@@ -378,7 +382,7 @@ static func survey(fig: Dictionary, names: Array = [], show := 3) -> Dictionary:
 		counts[k] = 0
 		some[k] = []
 	for n: String in names:
-		var tr := trace(fig, n, held)
+		var tr := trace(fig, n, held, fps)
 		drawings += (tr["frames"] as Array).size()
 		var r := check(tr)
 		tr.clear()

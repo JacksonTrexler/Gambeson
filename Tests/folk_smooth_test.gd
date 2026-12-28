@@ -123,4 +123,34 @@ func test_unit_walk_holds_its_hips() -> void:
 	var tr := FolkSmooth.trace(fig, "walk", &"blade")
 	var r := FolkSmooth.check(tr)
 	ok(int(r["counts"]["drift"]) + int(r["counts"]["reversal"]) + int(r["counts"]["seam"]) == 0, "the tavern figure's walk: no drift, no blip, a clean seam (%s)" % [r["counts"]])
-	ok((tr["frames"] as Array).size() == int(tr["keys"]) * int(tr["steps"]) + 1, "a loop's drawings: each key and its in-betweens, then the seam (%d)" % (tr["frames"] as Array).size())
+	var want := 1
+	for x: int in tr["sched"]:
+		want += x
+	ok((tr["frames"] as Array).size() == want, "a loop's drawings: each key and its in-betweens, then the seam (%d)" % (tr["frames"] as Array).size())
+
+
+# The draw rate (docs/folk/runtime.md, "Draw rate"): at any rate from 6 to 24 a second, and at each animation's own (FolkRate: 10, auto),
+# the in-betweens it draws stay on their paths: no blips, every key drawn.
+func test_clean_at_every_rate() -> void:
+	var plan := {"u-orc-tiara-ai": ["idle", "walk", "attack", "cast"], "u-barbarian-greataxe-ai": ["attacking", "guard_high"],
+		"u-starman-ai": ["idle", "cast", "dazed"], "u-villager-tired-ai": ["idle", "walk"]}
+	var said: Array = []
+	for fps: float in [6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 24.0, -1.0]:
+		var rev := 0
+		var all := 0
+		var keys := true
+		for n: String in plan:
+			var fig := UvFigure.json(RT % n)
+			var r := FolkSmooth.survey(fig, plan[n], 1, fps)
+			rev += int(r["counts"]["reversal"])
+			all += _sum(r)
+			if fps == 10.0 and all > 0:
+				said.append("%s: %s" % [n, _say(r)])
+		for an: String in ["attack", "idle"]:
+			var tr := FolkSmooth.trace(UvFigure.json(RT % "u-orc-tiara-ai"), an, &"", fps)
+			var seen := {}
+			for f: Dictionary in tr["frames"]:
+				if int(f["step"]) == 0:
+					seen[int(f["key"])] = true
+			keys = keys and seen.size() >= int(tr["keys"])
+		ok(rev == 0 and all == 0 and keys, "drawn at %s a second: no reversals (%d), nothing else flagged (%d), every key drawn %s" % [fps if fps > 0.0 else "its own rate", rev, all, said])

@@ -36,7 +36,8 @@ var injury: Dictionary = {}  # its injuries as pose keys laid over every pose (i
 var anim := ""
 var fps := 12.0
 var repeat := false  # play(): a one-shot plays over and over (a preview)
-var inbetween_fps := 24.0  # follow(): frames a second the tree draws, in-betweens at whole-pixel steps between the host's key frames (0: keys only)
+var inbetween_fps := -1.0  # drawings a second, in-betweens at whole-pixel steps between the keys: below 0 each animation's draw rate (FolkRate: the project's 10, the rig's per animation, auto), 0 keys only, above 0 this rate for all
+var durs: Array = []  # play(): each drawing's length of time (seconds; key priority: FolkRate.steps)
 var fx := {}  # a live effect's pose change laid over what it shows (FolkFx on a tree's host: a wince, an emote, a held gaze)
 var fx_next := {}  # the effect's next step, and how far toward it it has come (0..1, whole in-between steps): the effect walks too
 var fx_f := 0.0
@@ -59,6 +60,7 @@ var _sprites := {}  # layer name -> Sprite2D
 var _cuts := {}  # pose key -> cut, with each layer's texture
 var _shown_isolated := false  # isolated as the parts on show were laid out (pose skips a drawing already on show)
 var _inbs := {}  # [key frame, next key frame, step, steps] as text -> the in-between pose (shared by a look, as _cuts)
+var _rates := {}  # animation -> its draw rate, and [animation, key rate, draw rate] -> the drawings each key gets (FolkRate.steps); shared by a look
 var _frames: Array = []
 var _i := 0
 var _t := 0.0
@@ -84,10 +86,11 @@ func build(f: Dictionary) -> void:
 	if not _shared.has(_sig):
 		if _shared.size() >= SHARED_MAX:
 			_shared.clear()
-		_shared[_sig] = {"ctx": UvFolk.prepare(f), "cuts": {}, "inbs": {}}
+		_shared[_sig] = {"ctx": UvFolk.prepare(f), "cuts": {}, "inbs": {}, "rates": {}}
 	ctx = _shared[_sig]["ctx"]
 	_cuts = _shared[_sig]["cuts"]
 	_inbs = _shared[_sig]["inbs"]
+	_rates = _shared[_sig]["rates"]
 	fast_parts = FolkRuntime.tagged(f, "fast_motion")
 	ghost_parts = FolkRuntime.tagged(f, "after_image")
 	smear_px = {}
@@ -109,6 +112,7 @@ func build(f: Dictionary) -> void:
 static func forget() -> void:
 	_shared.clear()
 	FolkTreePose.forget()
+	FolkRate.forget()
 
 
 static func _depth(n: String) -> int:
@@ -284,20 +288,35 @@ func injure(keys: Dictionary) -> void:
 		_pose_frame(_frames[_i])
 
 
-# Play an animation at a frame rate: its key poses with whole-pixel in-betweens, as many frames as the rate fits in the keys' time. Any
-# name a unit plays (UvFolk.tables: "attacking", "attack!", "staff.cast", a style's own) or its stem (FolkTreePose.table_keys).
-func play(a: String, rate := 12.0) -> void:
+# Play an animation at a draw rate (drawings a second; below 0 its own: draw_rate()): its key poses with whole-pixel in-betweens, every key
+# at its own time and the in-betweens filling the time between (key priority, FolkTreePose.table_schedule), the animation as long as its
+# keys. Any name a unit plays (UvFolk.tables: "attacking", "attack!", "staff.cast", a style's own) or its stem (FolkTreePose.table_keys).
+func play(a: String, rate := -1.0) -> void:
 	table = FolkTreePose.table_keys(fig, a)
-	play_frames(a, FolkTreePose.table_frames_at(table, rate), rate)
+	anim = a
+	if rate < 0.0:
+		rate = draw_rate(a)
+	fps = rate
+	_frames = []
+	durs = []
+	for d: Dictionary in FolkTreePose.table_schedule(fig, table, rate):
+		_frames.append([d["pose"], d["sub"]])
+		durs.append(float(d["dur"]))
+	_start()
 
 
-# Play an animation as exactly n frames, shown rate frames a second.
+# Play an animation as exactly n frames, shown rate frames a second (evenly: a key may fall between two frames).
 func play_frames(a: String, n: int, rate := 12.0) -> void:
 	if table.is_empty() or anim != a:
 		table = FolkTreePose.table_keys(fig, a)
 	anim = a
 	fps = rate
+	durs = []
 	_frames = FolkTreePose.table_timeline(fig, table, n)
+	_start()
+
+
+func _start() -> void:
 	_i = 0
 	_t = 0.0
 	playing = true
@@ -348,10 +367,9 @@ func advance(dt: float) -> void:
 	if _frames.is_empty():
 		return
 	_t += dt
-	var step := 1.0 / fps
 	var moved := false
-	while _t >= step - 1e-6:
-		_t -= step
+	while _t >= _dur() - 1e-6:
+		_t -= _dur()
 		_i += 1
 		if _i >= _frames.size():
 			if not loops() and not repeat:
@@ -364,6 +382,50 @@ func advance(dt: float) -> void:
 		moved = true
 	if moved:
 		_pose_frame(_frames[_i])
+
+
+# How long the drawing on show lasts (seconds).
+func _dur() -> float:
+	return float(durs[_i]) if _i < durs.size() else 1.0 / maxf(fps, 0.01)
+
+
+# The draw rate of an animation on this tree (drawings a second; 0 keys only): inbetween_fps when set, else FolkRate's (the figure's, the
+# rig's per animation, the project's; auto from the keys), worked out once a look.
+func draw_rate(a: String) -> float:
+	if inbetween_fps >= 0.0:
+		return inbetween_fps
+	if not _rates.has(a):
+		_rates[a] = FolkRate.rate_of(fig, a, FolkTreePose.table_keys(fig, a, host_tables))
+	return _rates[a]
+
+
+# The rate a live effect (FolkFx) walks between its steps at: inbetween_fps when set, else the project's (auto: the bounds' middle).
+func fx_rate() -> float:
+	if inbetween_fps >= 0.0:
+		return inbetween_fps
+	var p: Variant = FolkRate.project()
+	if p is String:
+		var b := FolkRate.bounds()
+		return roundf((b.x + b.y) / 2.0)
+	return float(p)
+
+
+# The drawings each key frame of a host's animation gets at its draw rate (key priority, FolkRate.steps): an, its key frames' lengths
+# (the sprite's frame durations over its rate, keys a second), whether it loops.
+func host_steps(an: String) -> Array:
+	var fr: Array = (host_tables.get(an, {}) as Dictionary).get("frames", [])
+	var sf := host.sprite_frames if is_instance_valid(host) else null
+	if fr.is_empty() or not sf or not sf.has_animation(an):
+		return []
+	var rate := sf.get_animation_speed(an) * (absf(host.get_playing_speed()) if host.is_playing() else 1.0)
+	var D := draw_rate(an)
+	var k := "%s|%s|%s" % [an, rate, D]
+	if not _rates.has(k):
+		var d: Array = []
+		for i in fr.size():
+			d.append((sf.get_frame_duration(an, i) if i < sf.get_frame_count(an) else 1.0) / maxf(rate, 0.01))
+		_rates[k] = FolkRate.steps(d, bool((host_tables[an] as Dictionary).get("loop", false)), D)
+	return _rates[k]
 
 
 func _process(delta: float) -> void:
@@ -404,9 +466,11 @@ func _exit_tree() -> void:
 		_unhook(host)
 
 
-# The host's key frame (its animation and frame), and between it and the next one the in-between its progress has reached, at
-# inbetween_fps: a walk of 8 keys at 8 fps draws 24 frames a second, each joint a pixel at a time (FolkTreePose.inbetween). The host
-# keeps every rule of when and what (Unit.animate); the tree draws how. A key frame shows exactly what the baked frame would.
+# The host's key frame (its animation and frame), and between it and the next one the in-between its progress has reached, at the
+# animation's draw rate with key priority (host_steps: a walk of 8 keys at 16 a second drawn at 10 a second draws its keys and nothing
+# between; an idle of 8 keys at 6 a second at 10 draws 1, 2, 2, 1 ... drawings a key), each joint a pixel at a time
+# (FolkTreePose.inbetween). The host keeps every rule of when and what (Unit.animate); the tree draws how. A key frame shows exactly what
+# the baked frame would.
 func sync_host() -> void:
 	if not is_instance_valid(host):
 		host = null
@@ -420,10 +484,11 @@ func sync_host() -> void:
 	var steps := 1
 	var step := 0
 	var j := -1
-	if inbetween_fps > 0.0 and host.is_playing() and host.sprite_frames and host.sprite_frames.has_animation(host.animation):
+	if host.is_playing() and host.sprite_frames and host.sprite_frames.has_animation(host.animation) and draw_rate(an) > 0.0:
 		var rate := host.sprite_frames.get_animation_speed(host.animation) * absf(host.get_playing_speed())
-		if rate > 0.0:
-			steps = maxi(1, roundi(inbetween_fps / rate))
+		var S := host_steps(an) if rate > 0.0 else []
+		if i < S.size():
+			steps = int(S[i])
 			step = clampi(floori(host.frame_progress * steps), 0, steps - 1)
 		j = i + 1 if i + 1 < fr.size() else (0 if bool((host_tables[an] as Dictionary).get("loop", false)) else -1)
 	if j < 0:
