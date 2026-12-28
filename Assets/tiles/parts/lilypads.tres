@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_tilepart")
 id = &"lilypads"
-name = "Lily Pads ??"
+name = "Lily Pads"
 kind = &"prop"
 slots = Dictionary[StringName, StringName]({&"pad": &"plant.moss"})
 pattern = &"lilypad"

@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1_tilepart")
 id = &"riverstones"
-name = "River Stones ??"
+name = "River Stones"
 kind = &"decal"
 slots = Dictionary[StringName, StringName]({&"stone": &"stone.grey"})
 density = 1

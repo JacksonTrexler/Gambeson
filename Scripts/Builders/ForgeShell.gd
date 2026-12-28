@@ -151,7 +151,7 @@ func lend(b: Builder) -> void:
 		b.share(donor)
 
 
-# Share (wt4-share, D5 a file only): Export writes the tab's published thing and what it depends on as a bundle in Bundle.OUT; Import... reads one
+# Share (wt4-share; wt14-uifix adds the folder form beside each entry): Export writes the tab's published thing and what it depends on as a bundle in Bundle.OUT; Import... reads one
 # back into the player's content (Bundle.import_bundle: untrusted, scanned, all or nothing). The same calls as `god bundle`.
 func _share_menu(bar: Control) -> void:
 	share = MenuButton.new()
@@ -162,35 +162,42 @@ func _share_menu(bar: Control) -> void:
 	var pop := share.get_popup()
 	pop.add_item("Export", 0)
 	pop.add_item("Import…", 1)
+	pop.add_item("Export folder", 2)  # the diffable form (Bundle.DIR_EXT), as `god bundle export --folder`
+	pop.add_item("Import folder…", 3)
 	pop.id_pressed.connect(func(id: int) -> void:
 		if id == 0:
 			export_current()
+		elif id == 2:
+			export_current(true)
 		else:
-			open_import())
+			open_import(id == 3))
 	bar.add_child(share)
 
 
 # Exports the thing the tab up shows, as published. The bundle's path, or "" (the status line says why).
-func export_current() -> String:
+func export_current(folder := false) -> String:
 	var r := Bundle.root_of(current) if current else {}
 	if r.is_empty():
 		_tell("Not published yet")
 		return ""
-	var out := Bundle.export_bundle(r.kind, r.id)
+	var out := Bundle.export_bundle(r.kind, r.id, Bundle.OUT, folder)
 	_tell("Exported: %s" % ProjectSettings.globalize_path(out.path) if out.ok else "Not exported: %s" % out.why)
 	return str(out.get("path", ""))
 
 
-func open_import() -> void:
+func open_import(folder := false) -> void:
 	var d := FileDialog.new()
-	d.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	d.file_mode = FileDialog.FILE_MODE_OPEN_DIR if folder else FileDialog.FILE_MODE_OPEN_FILE
 	d.access = FileDialog.ACCESS_FILESYSTEM
-	d.filters = PackedStringArray(["*.%s" % Bundle.EXT])
+	if not folder:
+		d.filters = PackedStringArray(["*.%s" % Bundle.EXT])
 	DirAccess.make_dir_recursive_absolute(Bundle.OUT)
 	d.current_dir = ProjectSettings.globalize_path(Bundle.OUT)
-	d.file_selected.connect(func(p: String) -> void:
+	var chosen := func(p: String) -> void:
 		import_from(p)
-		d.queue_free())
+		d.queue_free()
+	d.dir_selected.connect(chosen)
+	d.file_selected.connect(chosen)
 	d.canceled.connect(d.queue_free)
 	add_child(d)
 	d.popup_centered_ratio(0.8)

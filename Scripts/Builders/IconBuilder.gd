@@ -204,8 +204,8 @@ static func placeholder(text: String, px := DEFAULT_SIZE) -> Image:
 
 
 # Opens the icon of a thing: its tags (the palette's own colours, the states' tone) and mark (the placeholder's letters) are read off
-# the resource unless given. Resumes the draft of the last session on it.
-func open(of: StringName, owner_id: String, for_tags: Array = [], for_mark := "") -> void:
+# the resource unless given. Resumes the draft of the last session on it (unless `fresh`).
+func open(of: StringName, owner_id: String, for_tags: Array = [], for_mark := "", fresh := false) -> void:
 	flush()
 	kind = of
 	id = owner_id
@@ -215,7 +215,7 @@ func open(of: StringName, owner_id: String, for_tags: Array = [], for_mark := ""
 	var img := read(of, owner_id)
 	canvas.setup(img if img else placeholder(mark, SIZES.get(of, DEFAULT_SIZE)), tags)
 	view.tone = Tags.color(StringName(tags[0])) if not tags.is_empty() else Ui.MUTED
-	var draft := _draft()
+	var draft: ForgeLog = null if fresh else _draft()  # (fresh: a headless recipe starts from the icon, not the last session's draft)
 	if draft:
 		canvas.resume(draft)
 	who.text = "%s  %s" % [str(of).capitalize(), owner_id.trim_prefix(Content.PREFIX).capitalize()]
@@ -229,6 +229,11 @@ func _choose() -> void:
 
 func _picked(e: Catalogue.Entry) -> void:
 	open(&"skill", (Content.PREFIX if e.path.begins_with("user://") else "") + e.id)
+
+
+# The Ops on the canvas (IconOps): the strokes' verbs, as a recipe or an agent says them.
+func ops() -> IconOps:
+	return IconOps.new(canvas, canvas.history)
 
 
 # --- Saving and the draft

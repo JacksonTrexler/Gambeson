@@ -139,7 +139,7 @@ func form_options() -> Dictionary:
 
 const OPS := {&"title": &"epithet", &"faction": &"side", &"role": &"class", &"learned": &"learn", &"level": &"level", &"max_hp": &"hp", &"max_energy": &"stat energy",
 		&"strength": &"stat str", &"dexterity": &"stat dex", &"constitution": &"stat con", &"intelligence": &"stat int", &"wisdom": &"stat wis", &"charisma": &"stat cha",
-		&"movement": &"stat mov", &"reach": &"stat reach"}  # rows a verb owns (SoulOps, SoulOps_unit): their edits are the verb's ("stat str": the verb and the words before the value)
+		&"movement": &"stat mov", &"reach": &"stat reach", &"tags": &"tag"}  # rows a verb owns (SoulOps, SoulOps_unit): their edits are the verb's ("stat str": the verb and the words before the value)
 
 
 # The unit's verbs, on the unit and history every tab shares.

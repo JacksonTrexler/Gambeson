@@ -12,11 +12,16 @@ extends RefCounted
 # (scripts only the game's own Resource classes, other files only the game's existing ones or the bundle's own, no "..", no picture named by
 # path), then written through Content.import_files() (Content's scan again, all or nothing). A picture (a player's icon PNG) travels only
 # with the Worldkey (D2): decoded, size-capped and re-encoded. Any doubt refuses the whole bundle with the reason, and nothing is written.
+# Two forms, one content: the file, and a folder <id>.gworld.d (manifest.json = the file's header with each entry's text/png replaced by a
+# `file` path, files/<kind>/<id>.tres, art/<kind>/<id>.png: readable, diffable). import_bundle() takes either; export_bundle(.., folder = true)
+# and `god bundle export --folder` write the folder. Folder paths are rebuilt from kind and id and refused on any other spelling.
 # File: {bundle = FORMAT, version, root = {kind, id}, files = [{kind, id, gid, keyed, text}], art = [{kind, id, png (base64)}]}.
 
 const FORMAT := "gambeson-world"
 const VERSION := 1
 const EXT := "gworld"
+const DIR_EXT := "gworld.d"  # the folder form's name: <id>.gworld.d
+const MANIFEST := "manifest.json"
 const OUT := "user://bundles"  # where the Share menu's Export writes
 const FORGE := &"worldforge"  # whose key lets pictures travel (Expanded.open)
 const LINK := "bundle://"  # a reference from one bundle file to another: bundle://<kind>/<id>
@@ -37,11 +42,17 @@ static var _scripts := {}  # path -> allowed (the Resource classes' scripts unde
 # --- Export
 
 # Writes `kind` `id`'s bundle into `to_dir` as <id>.gworld. id: "user:<id>" or a bare one (the player's first, then the game's).
-static func export_bundle(kind: StringName, id: String, to_dir := OUT) -> Dictionary:
+static func export_bundle(kind: StringName, id: String, to_dir := OUT, folder := false) -> Dictionary:
 	var got := gather(kind, id)
 	if not got.ok:
 		return got
 	DirAccess.make_dir_recursive_absolute(to_dir)
+	if folder:
+		var dir := "%s/%s.%s" % [to_dir.trim_suffix("/"), got.root.id, DIR_EXT]
+		var why := write_folder(got.bundle, dir)
+		if why != "":
+			return {ok = false, why = why}
+		return {ok = true, path = dir, files = got.bundle.files.size(), art = got.bundle.art.size(), left = got.left}
 	var path := "%s/%s.%s" % [to_dir.trim_suffix("/"), got.root.id, EXT]
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
@@ -49,6 +60,80 @@ static func export_bundle(kind: StringName, id: String, to_dir := OUT) -> Dictio
 	f.store_string(JSON.stringify(got.bundle, "\t"))
 	f.close()
 	return {ok = true, path = path, files = got.bundle.files.size(), art = got.bundle.art.size(), left = got.left}
+
+
+# A bundle (the file's data) written as a folder; "" or why not. Old files in it are cleared first so it is exactly the bundle.
+static func write_folder(bundle: Dictionary, dir: String) -> String:
+	_clear(dir)
+	var man := {bundle = bundle.bundle, version = bundle.version, root = bundle.root, files = [], art = []}
+	for e: Dictionary in bundle.files:
+		var rel := "files/%s/%s.tres" % [e.kind, e.id]
+		if not _put(dir + "/" + rel, e.text.to_utf8_buffer()):
+			return "can't write %s/%s" % [dir, rel]
+		man.files.append({kind = e.kind, id = e.id, gid = e.gid, keyed = e.keyed, file = rel})
+	for a: Dictionary in bundle.art:
+		var rel := "art/%s/%s.png" % [a.kind, a.id]
+		if not _put(dir + "/" + rel, Marshalls.base64_to_raw(a.png)):
+			return "can't write %s/%s" % [dir, rel]
+		man.art.append({kind = a.kind, id = a.id, file = rel})
+	return "" if _put(dir + "/" + MANIFEST, JSON.stringify(man, "\t").to_utf8_buffer()) else "can't write %s" % MANIFEST
+
+
+static func _put(path: String, bytes: PackedByteArray) -> bool:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_buffer(bytes)
+	f.close()
+	return true
+
+
+static func _clear(dir: String) -> void:
+	if not DirAccess.dir_exists_absolute(dir):
+		return
+	for sub in DirAccess.get_directories_at(dir):
+		_clear(dir + "/" + sub)
+		DirAccess.remove_absolute(dir + "/" + sub)
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir + "/" + f)
+
+
+# A folder bundle read back into the file's data: {ok, data} or {ok = false, why}. Every path comes from the manifest and must be exactly
+# files/<kind>/<id>.tres or art/<kind>/<id>.png (kind and id as the checks want them): no "..", no absolute path, nothing outside `dir`.
+static func read_folder(dir: String) -> Dictionary:
+	var m := FileAccess.open(dir + "/" + MANIFEST, FileAccess.READ)
+	if m == null or m.get_length() > MAX_BYTES:
+		return _no("no %s in %s" % [MANIFEST, dir.get_file()])
+	var man: Variant = JSON.parse_string(m.get_as_text())
+	m.close()
+	if not man is Dictionary or not man.get("files") is Array or not man.get("art", []) is Array:
+		return _no("%s is malformed" % MANIFEST)
+	var id_re := RegEx.create_from_string(ID)
+	var total := 0
+	var data := {bundle = man.get("bundle"), version = man.get("version"), root = man.get("root"), files = [], art = []}
+	for part: String in ["files", "art"]:
+		for e: Variant in man.get(part, []):
+			if not (e is Dictionary and e.get("kind") is String and e.get("id") is String and e.get("file") is String):
+				return _no("a %s entry in %s is malformed" % [part, MANIFEST])
+			if not id_re.search(e.id) or not id_re.search(e.kind):
+				return _no("bad id %s" % str(e.id).c_escape())
+			var rel := "%s/%s/%s.%s" % [part, e.kind, e.id, "tres" if part == "files" else "png"]
+			if e.file != rel:
+				return _no("the path %s isn't allowed (expected %s)" % [e.file.c_escape(), rel])
+			var f := FileAccess.open(dir + "/" + rel, FileAccess.READ)
+			if f == null:
+				return _no("%s is missing" % rel)
+			total += f.get_length()
+			if total > MAX_BYTES:
+				return _no("over %d MB" % (MAX_BYTES >> 20))
+			var bytes := f.get_buffer(f.get_length())
+			f.close()
+			if part == "files":
+				data.files.append({kind = e.kind, id = e.id, gid = e.get("gid"), keyed = e.get("keyed"), text = bytes.get_string_from_utf8()})
+			else:
+				data.art.append({kind = e.kind, id = e.id, png = Marshalls.raw_to_base64(bytes)})
+	return {ok = true, data = data}
 
 
 # The bundle of `kind` `id` as data: {ok, bundle, root, left (pictures left out without the key)} or {ok = false, why}.
@@ -160,13 +245,20 @@ static func _relink(text: String, links: Dictionary) -> String:
 
 # Imports a bundle file into the player's content. {ok, written (paths), root {kind, id: "user:<id>"}} or {ok = false, why}: nothing written.
 static func import_bundle(path: String) -> Dictionary:
-	if path.get_extension() != EXT or not FileAccess.file_exists(path):
-		return {ok = false, why = "not a .%s file: %s" % [EXT, path]}
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null or f.get_length() > MAX_BYTES:
-		return {ok = false, why = "unreadable or over %d MB" % (MAX_BYTES >> 20)}
-	var data: Variant = JSON.parse_string(f.get_as_text())
-	f.close()
+	var data: Variant
+	if DirAccess.dir_exists_absolute(path):
+		var got := read_folder(path)
+		if not got.ok:
+			return got
+		data = got.data
+	else:
+		if path.get_extension() != EXT or not FileAccess.file_exists(path):
+			return {ok = false, why = "not a .%s file or .%s folder: %s" % [EXT, DIR_EXT, path]}
+		var f := FileAccess.open(path, FileAccess.READ)
+		if f == null or f.get_length() > MAX_BYTES:
+			return {ok = false, why = "unreadable or over %d MB" % (MAX_BYTES >> 20)}
+		data = JSON.parse_string(f.get_as_text())
+		f.close()
 	var plan := check(data)
 	if not plan.ok:
 		return plan
@@ -381,13 +473,13 @@ static func root_of(b: Builder) -> Dictionary:
 	return {kind = kind, id = id} if Content.path_of(kind, id) != "" else {}
 
 
-# `god bundle export <journey|scenario|map|tile|setpiece> <id> [--to dir]` | `god bundle import <path>`: prints the outcome, 0 when done.
+# `god bundle export <journey|scenario|map|tile|setpiece> <id> [--to dir] [--folder]` | `god bundle import <file|folder>`: prints the outcome, 0 when done.
 static func cli(args: PackedStringArray) -> int:
 	var verb := args[0] if args.size() > 0 else ""
 	if verb == "export" and args.size() >= 3:
 		var kind := StringName({"map": "arena", "tile": "terrain"}.get(args[1], args[1]))
 		var to := args[args.find("--to") + 1] if args.find("--to") >= 0 and args.find("--to") + 1 < args.size() else OUT
-		var r := export_bundle(kind, args[2], to)
+		var r := export_bundle(kind, args[2], to, "--folder" in args)
 		if not r.ok:
 			printerr("bundle export: %s" % r.why)
 			return 1
@@ -400,5 +492,5 @@ static func cli(args: PackedStringArray) -> int:
 			return 1
 		print("imported %s %s (%d file(s))" % [r.root.kind, r.root.id, r.written.size()])
 		return 0
-	printerr("god bundle export <journey|scenario|map|tile|setpiece> <id> [--to <dir>] | god bundle import <file.%s>" % EXT)
+	printerr("god bundle export <journey|scenario|map|tile|setpiece> <id> [--to <dir>] [--folder] | god bundle import <file.%s|folder.%s>" % [EXT, DIR_EXT])
 	return 2

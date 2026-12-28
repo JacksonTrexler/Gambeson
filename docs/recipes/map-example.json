@@ -1,0 +1,7 @@
+{
+	"kind": "map",
+	"say": [
+		"name Recipe Moat Example",
+		"paint stone 3,4-8,4"
+	]
+}

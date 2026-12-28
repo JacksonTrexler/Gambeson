@@ -251,13 +251,74 @@ func test_a_recipe_rebuilds_the_unit_headless() -> void:
 func test_every_example_recipe_adds_its_thing() -> void:
 	var res := ProjectSettings.globalize_path("res://")
 	var to := ProjectSettings.globalize_path(SCRATCH)
-	var kinds := ["skill", "effect", "item", "terrain", "unit", "setpiece", "journey"]
+	var kinds := ["skill", "effect", "item", "terrain", "unit", "setpiece", "journey", "scenario", "map", "icon"]
 	for kind: String in kinds:
 		var out := []
 		var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", res, "-s", "res://Util/recipe.gd", "--", kind, "--recipe", res + "docs/recipes/%s-example.json" % kind, "--to", to], out, true)
 		var said := "".join(out)
 		ok(code == 0 and said.contains("added "), "%s-example.json adds a %s (exit %d: %s)" % [kind, kind, code, said.left(200)])
 	_clean()
+
+
+# The words recipes (a `say` list): one row a kind that has an Ops verb layer. Replaying the recipe is typing its lines (same document, same recipe
+# text), and a line that names nothing refuses the whole batch: `god build` exits 1 and adds nothing. (Icon's row is below: its target is the pixel canvas, not a Builder's item.)
+func test_words_recipes_replay_as_typed_and_refuse_whole() -> void:
+	var res := ProjectSettings.globalize_path("res://")
+	var to := ProjectSettings.globalize_path(SCRATCH)
+	var rows := [
+		{kind = "scenario", cls = ScenarioTab, lines = ["name Words Row", "map duel", "goal Hold the shrine"], bad = "map nowhere_at_all", dir = "Scenarios"},
+		{kind = "map", cls = ScenarioBuilder, lines = ["name Words Row", "paint stone 3,4-8,4"], bad = "paint nothing_such 3,4", dir = "Arenas"},
+	]
+	for row: Dictionary in rows:
+		var kind: String = row.kind
+		var rb: Builder = row.cls.new()
+		var typed: Builder = row.cls.new()
+		var th := ForgeLog.new()
+		var made := typed.blank()
+		var tops := typed.ops_for(made, th)
+		var all_said := true
+		for l: String in row.lines:
+			all_said = tops.say(l).ok and all_said
+		ok(all_said and rb.rebuild(JSON.stringify({kind = kind, say = row.lines})) and rb.refused.is_empty(), "%s: the lines are all taken" % kind)
+		ok(ForgeLog.same_state(rb.item, made) and rb.history.recipe_text(kind) == th.recipe_text(kind), "%s: replaying the recipe is typing its lines" % kind)
+		var bad: Builder = row.cls.new()
+		ok(bad.rebuild(JSON.stringify({kind = kind, say = row.lines + [row.bad]})) and not bad.refused.is_empty(), "%s: a bad word is refused (%s)" % [kind, bad.refused])
+		var recipe := SCRATCH + "words_%s.recipe.json" % kind
+		Drafts.write_text(recipe, JSON.stringify({kind = kind, say = row.lines + [row.bad]}))
+		var out := []
+		var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", res, "-s", "res://Util/recipe.gd", "--", kind, "--recipe", ProjectSettings.globalize_path(recipe), "--to", to], out, true)
+		ok(code == 1 and not FileAccess.file_exists(SCRATCH + "%s/words_row.tres" % row.dir), "%s: nothing is added when one line is refused (exit %d)" % [kind, code])
+		for b: Builder in [rb, typed, bad]:
+			b.free()
+		if made is Node:
+			made.free()
+	_icon_words_row(res, to)
+	_clean()
+
+
+# The icon row: IconOps on a PixelCanvas. The recipe's lines replayed (`god build icon`'s own path, ForgeLog.apply_recipe) are the lines typed; a bad word
+# refuses the whole batch from the CLI and saves no icon.
+func _icon_words_row(res: String, to: String) -> void:
+	var lines := ["pen e0705a 1,1 5,1 5,5", "fill mirror 74b4e8 12,12", "line white 0,15 15,0", "pen clear 3,1"]
+	var typed := PixelCanvas.new()
+	var replayed := PixelCanvas.new()
+	var tops := IconOps.new(typed, typed.history)
+	var all_said := true
+	for l: String in lines:
+		all_said = tops.say(l).ok and all_said
+	var rops := IconOps.new(replayed, replayed.history)
+	ok(all_said and ForgeLog.apply_recipe(replayed, JSON.stringify({kind = "icon", say = lines}), rops) and rops.refused.is_empty(), "icon: the lines are all taken")
+	ok(typed.pixels == replayed.pixels and typed.history.recipe_text("icon") == replayed.history.recipe_text("icon") and typed.history.events.size() == lines.size(), "icon: replaying the recipe is typing its lines (a line, an event)")
+	var bad := IconOps.new(typed, typed.history)
+	var before := typed.pixels
+	ok(not bad.say("pen nosuchcolour 1,1").ok and not bad.say("pen white 99,99").ok and typed.pixels == before, "icon: a bad colour or a cell off the canvas is refused and changes nothing (%s)" % [bad.refused])
+	var recipe := SCRATCH + "words_icon.recipe.json"
+	Drafts.write_text(recipe, JSON.stringify({"kind": "icon", "for": "skill:hex", "say": lines + ["pen nosuchcolour 1,1"]}))
+	var out := []
+	var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", res, "-s", "res://Util/recipe.gd", "--", "icon", "--recipe", ProjectSettings.globalize_path(recipe), "--to", to], out, true)
+	ok(code == 1 and not FileAccess.file_exists(SCRATCH + "Icons/Skills/hex.png"), "icon: nothing is saved when one line is refused (exit %d)" % code)
+	typed.free()
+	replayed.free()
 
 
 # The plugin loads in an editor with no script error (the project enables it).

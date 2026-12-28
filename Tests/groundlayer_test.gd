@@ -87,29 +87,36 @@ func test_load_budget() -> void:
 	var t0 := Time.get_ticks_usec()
 	var g := GroundLayer.over(b.map, b.heights)
 	var first := (Time.get_ticks_usec() - t0) / 1000.0
-	g.free()
-	GroundLayer.forget()
-	t0 = Time.get_ticks_usec()
-	g = GroundLayer.over(b.map, b.heights)
-	var atlas := (Time.get_ticks_usec() - t0) / 1000.0  # composing every signature, the composer's caches warm
+	var held := [g, 0, 0]  # [layer, compose_frames calls and dress builds of the last run: work counts, load-proof]
+	var atlas := timed(func() -> void:
+		var c0 := TileCompose.composes
+		var d0 := TileCompose.dress_builds
+		held[0] = GroundLayer.over(b.map, b.heights)
+		held[1] = TileCompose.composes - c0
+		held[2] = TileCompose.dress_builds - d0, func() -> void:
+		held[0].free()
+		GroundLayer.forget(), 8)  # composing every signature, the composer's caches warm: idle-equivalent ms, best of 8 (Test.timed)
+	g = held[0]
 	var n := GroundLayer.slots()
+	var composes: int = held[1]
+	var builds: int = held[2]
 	g.free()
 	GroundLayer.save_cache()
 	GroundLayer.forget()
 	for cache in [TileCompose._lattice, TileCompose._macro, TileCompose._masks, TileCompose._mask_images, TileCompose._full]:
 		cache.clear()
 	GroundLayer.disk = true
-	t0 = Time.get_ticks_usec()
-	g = GroundLayer.over(b.map, b.heights)
-	var cold := (Time.get_ticks_usec() - t0) / 1000.0  # a run's first battle, the atlas on disk
+	var cold := timed(func() -> void: held[0] = GroundLayer.over(b.map, b.heights), Callable(), 1)  # a run's first battle, the atlas on disk
+	g = held[0]
 	var hit := g.composed == 0
 	g.free()
 	t0 = Time.get_ticks_usec()
 	g = GroundLayer.over(b.map, b.heights)
 	var warm := (Time.get_ticks_usec() - t0) / 1000.0
-	print("    ground 40x30: %d display cells, %d signatures, no disk %.1f ms, composing %.1f ms, from disk %.1f ms, warm %.1f ms" % [g.get_used_cells().size(), n, first, atlas, cold, warm])
-	var factor := load_factor()  # other sims running stretch the clock, not the composer
-	ok(g.get_used_cells().size() >= 41 * 31 and hit and cold < BUDGET_MS * factor and atlas < BUDGET_MS * factor, "a 40x30 arena's Ground layer loads in %.1f ms in a fresh run (atlas on disk) and composes in %.1f ms (budget %d ms on the M3, x%.1f for the machine's load)" % [cold, atlas, BUDGET_MS, factor])
+	print("    ground 40x30: %d compose calls, %d dress builds; %d display cells, %d signatures, no disk %.1f ms, composing %.1f ms, from disk %.1f ms, warm %.1f ms" % [composes, builds, g.get_used_cells().size(), n, first, atlas, cold, warm])
+	# work counts: a signature composes once (not per cell), and the dressed looks stay cached across runs; a regression fails at any load
+	ok(composes > 0 and composes <= n and builds == 0, "composing %d signatures took %d compose_frames calls (at most one each) and %d dressed-look builds (0: cached)" % [n, composes, builds])
+	ok(g.get_used_cells().size() >= 41 * 31 and hit and cold < BUDGET_MS and atlas < BUDGET_MS, "a 40x30 arena's Ground layer loads in %.1f ms in a fresh run (atlas on disk) and composes in %.1f ms (idle-equivalent: scaled by the load beside each run; budget %d ms on the M3)" % [cold, atlas, BUDGET_MS])
 	a.node.free()
 
 

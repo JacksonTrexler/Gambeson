@@ -15,6 +15,8 @@ extends SceneTree
 # TileOps.lines_for() of them: "name Bog", "green wet glowy", "on_turn_end poison".
 # Worlds (WorldOps, docs/plans/tileparts.md 2.2): kind `map` is scenario (an ArenaSetup, the Map tab), `piece` is setpiece; `-- map <name> <words...>`
 # (god map Moat paint stone 3,4-8,4 stamp shrine 10,2) says WorldOps.lines_for(): "name Moat", then the verbs, a line each.
+# kind `icon` (IconOps, docs/plans/wt12-iconops.md): the pixel editor's strokes on the icon of a thing, `--for kind:id` (or a recipe's "for"), saved as Save does:
+# `god build icon --for skill:hex --say "pen e0705a 1,1 5,1" --say "fill 74b4e8 20,20"`; `god icon words [verb]`. A refused line saves nothing (exit 1).
 
 const ALIASES := {"map": "map", "piece": "setpiece"}  # god map / god piece, god build map|piece (WorldOps); kind `scenario` is the Journeyforge Scenario tab
 var builders := {"skill": SkillBuilder, "effect": EffectBuilder, "item": ItemBuilder, "terrain": TerrainBuilder, "unit": UnitBuilder, "setpiece": SetPieceBuilder, "journey": JourneyBuilder, "starter": StarterBuilder, "scenario": ScenarioTab, "map": ScenarioBuilder}
@@ -30,6 +32,8 @@ func _build(args: PackedStringArray) -> int:
 	if kind == "bundle":
 		return Bundle.cli(args.slice(1))
 	# --- end wt4-share
+	if kind == "icon":
+		return _icon(args)
 	var said: Array = []  # god tile's (god map's, god piece's) name and words, before its first --flag
 	var world := false  # said are a map's or a piece's (WorldOps), not a tile's
 	if kind in ALIASES:
@@ -114,7 +118,10 @@ func _build(args: PackedStringArray) -> int:
 
 # The verbs a builder's Ops has (one a line: the verb, its words, what it does), or what each word of `verb` may be now, on a blank.
 func _words(b: Builder, verb: String) -> int:
-	var o := b.ops_for(b.blank(), null)
+	return _list(b.ops_for(b.blank(), null), verb)
+
+
+func _list(o: Ops, verb: String) -> int:
 	if o == null:
 		printerr("no verbs for this kind yet")
 		return 2
@@ -129,6 +136,52 @@ func _words(b: Builder, verb: String) -> int:
 	var args: Array = table[StringName(verb)].args
 	for i in args.size():
 		print("%s: %s" % [args[i], " ".join(o.words_for(StringName(verb), i))])
+	return 0
+
+
+# kind `icon`: the Icon tab's canvas on the owner's icon (the draft is not resumed), the words said, then Save (IconBuilder.save: the game's icon path, or --to's).
+func _icon(args: PackedStringArray) -> int:
+	var opt := _options(args)
+	if opt.has("words"):
+		return _list(IconOps.new(PixelCanvas.new()), str(opt.words) if opt.words is String else "")
+	var says: Array = opt.get("say", [])
+	var text := JSON.stringify({kind = "icon", say = says})
+	var of := str(opt.get("for", ""))
+	if opt.has("recipe"):
+		if not FileAccess.file_exists(str(opt.recipe)):
+			printerr("god build icon --recipe <file>: no such recipe")
+			return 2
+		text = FileAccess.get_file_as_string(str(opt.recipe))
+		var d: Variant = JSON.parse_string(text)
+		if d is Dictionary:
+			of = of if of != "" else str(d.get("for", ""))
+			if not says.is_empty():
+				d["say"] = d.get("say", []) + says
+				text = JSON.stringify(d)
+	elif says.is_empty():
+		printerr("god build icon --for kind:id --say \"pen e0705a 1,1\" | --recipe <file>: nothing to say")
+		return 2
+	if not of.contains(":"):
+		printerr("god build icon --for kind:id (skill:hex): whose icon")
+		return 2
+	if opt.has("to"):
+		IconBuilder.res_root = str(opt.to).trim_suffix("/") + "/"
+	var b := IconBuilder.new()
+	b.open(StringName(of.get_slice(":", 0)), of.substr(of.find(":") + 1), [], "", true)
+	var ops := b.ops()
+	if not ForgeLog.apply_recipe(b.canvas, text, ops):
+		printerr("icon: not a recipe")
+		return 2
+	if not ops.refused.is_empty():
+		for r: Dictionary in ops.refused:
+			printerr("%s: %s%s" % [r.line, r.why, " (%s)" % ", ".join(r.near) if not r.near.is_empty() else ""])
+		return 1
+	var path := b.save()
+	if path == "":
+		printerr("not added: no icon path for %s" % of)
+		return 1
+	print("added %s" % path)
+	b.free()
 	return 0
 
 

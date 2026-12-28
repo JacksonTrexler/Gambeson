@@ -270,3 +270,90 @@ func test_part_sliders_are_verbs() -> void:
 	ok(ForgeLog.same_state(said.item, bl.item) and said.history.recipe_text("terrain") == bl.history.recipe_text("terrain"), "the stepper says the same line: the same tile and recipe")
 	said.free()
 	sb[0].free()
+
+
+# wt10-pixwrite: `px <part> <tone|clear> x,y ...` writes a drawn part's canvas, a stroke one event: the composed tile changes, undo restores it, a
+# recipe replays it, and a stroke on the Tile tab's canvas (aimed at the part by Draws) says the very same line.
+func test_px_writes_a_drawn_parts_canvas_and_the_canvas_strokes_say_the_same_line() -> void:
+	var cells := "3,3 4,3 5,3"
+	var ops := TileOps.new(TileDraft.of(Terrain.new()), ForgeLog.new())
+	ops.say("ground loam")
+	var before := TileCompose.full(ops.terrain().art).get_data()
+	ok(ops.say("px foam 3 " + cells).ok and ops.say("px foam 0 3,4").ok, "px says")
+	var foam: TilePart = ops.terrain().art.parts[-1]
+	var d := foam.canvas_bytes()
+	ok(foam.id == &"foam" and d[(3 * 32 + 3) * 4 + 3] == 255 and d[(4 * 32 + 3) * 4 + 3] == 255 and d[(3 * 32 + 6) * 4 + 3] == 0, "the part holds the cells, opaque (and was added)")
+	var after := TileCompose.full(ops.terrain().art).get_data()
+	ok(after != before and ops.log.events.size() == 3 and ops.log.events[-1].verb == &"px", "the composed tile changes; a line is an event (part, then each stroke)")
+	var read := func(t: int) -> int:  # (a tone said, read back as TileCompose.canvas reads it)
+		var o := TileOps.new(TileDraft.of(Terrain.new()), ForgeLog.new())
+		o.say("px foam %d 7,7" % t)
+		var b := (o.terrain().art.parts[-1] as TilePart).canvas_bytes()
+		return (b[(7 * 32 + 7) * 4] * 299 + b[(7 * 32 + 7) * 4 + 1] * 587 + b[(7 * 32 + 7) * 4 + 2] * 114) * 4 / 256000
+	ok([0, 1, 2, 3].all(func(t: int) -> bool: return read.call(t) == t), "each tone is stored as the grey that reads back as it")
+	var tone3 := TileCompose.full(ops.terrain().art).get_data()
+	ops.say("px foam clear 3,4")
+	ok(TileCompose.full(ops.terrain().art).get_data() != tone3, "clear erases a cell")
+	ops.log.undo(ops.target)
+	ok(TileCompose.full(ops.terrain().art).get_data() == tone3 and ops.terrain().art.parts[-1].canvas_bytes() == d, "undo restores the stroke's pixels")
+	ok(not ops.say("px foam 9 1,1").ok and not ops.say("px foam 1 99,1").ok and not ops.say("px loam 1 1,1").ok and ops.say("px foam 1").ok == false, "a tone past the ramp, a cell off the tile, a part that isn't drawn, a tone with no cell are refused")
+	var n := ops.log.events.size()
+	ops.say("px foam 3 3,3")
+	ok(ops.log.events.size() == n, "a stroke that changes nothing records nothing")
+	var back := TerrainBuilder.new()
+	ok(back.rebuild(ops.log.recipe_text("terrain")) and TileCompose.full(back.item.art).get_data() == tone3, "a recipe replays the strokes to the same pixels")
+	# the tab: the same line from a stroke
+	var sb: Array = await _tab()
+	var bl: TerrainBuilder = sb[1]
+	bl.say_words("part foam")
+	await tree.process_frame
+	ok(bl.form.find_child("Draws", true, false) != null, "Draws shows once the tile has a drawn part")
+	bl.set_target("foam")
+	var tones := bl.canvas.palette
+	ok(bl.canvas.palette.size() == 5 and bl.target == "foam", "the palette is clear and the ramp's four tones")
+	bl.canvas.set_color(tones[4])
+	bl.canvas.paint_stroke(&"pencil", [Vector2i(3, 3), Vector2i(5, 3)])
+	await tree.process_frame
+	var typed := TileOps.new(TileDraft.of(Terrain.new()), ForgeLog.new())
+	typed.say("part foam")
+	typed.say("px foam 3 3,3 4,3 5,3")
+	ok(bl.history.events[-1].verb == &"px" and ForgeLog.line_of(bl.history.events[-1]) == "px foam 3 3,3 4,3 5,3", "the stroke is the typed line (%s)" % [ForgeLog.line_of(bl.history.events[-1])])
+	ok(bl.item.art.parts[-1].canvas_bytes() == typed.terrain().art.parts[-1].canvas_bytes(), "and writes the same pixels")
+	bl.undo()
+	await tree.process_frame
+	ok(bl.item.art.parts[-1].pixels == null and bl.canvas.image.get_pixel(3, 3).a == 0.0, "undo takes the stroke off the part and the canvas")
+	back.free()
+	sb[0].free()
+
+# wt11-pypixels: `python3 Util/tile.py px` writes the same canvas as the Godot verb: the same lines give identical pixel bytes and an identical composed
+# tile, every tone, a clear, and a wipe back to no canvas (saved with no pixels).
+func test_px_python_writes_what_the_godot_verb_writes() -> void:
+	var lines := ["px foam 3 3,3 4,3 5,3 10,10", "px foam 1 4,3 20,31 0,0", "px foam 2 31,31 7,7", "px foam 0 8,8", "px foam clear 5,3 0,0"]
+	var ops := TileOps.new(TileDraft.of(Terrain.new()), ForgeLog.new())
+	ops.say("ground loam")
+	var dir := ProjectSettings.globalize_path("user://") + "pypx/"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var src := ProjectSettings.globalize_path("res://Assets/tiles/parts/foam.tres")
+	var tool := ProjectSettings.globalize_path("res://Util/tile.py")
+	var made := dir + "foam_0.tres"
+	var cur := src
+	var failed := 0
+	for i in lines.size():
+		var w: Array = Array(lines[i].split(" ")).slice(1)
+		ops.say(lines[i])
+		made = dir + "foam_%d.tres" % i
+		failed += OS.execute("python3", [tool, "px"] + w + ["--src", cur, "--out", made], [], true)
+		cur = made
+	ok(failed == 0 and FileAccess.file_exists(cur), "the Python px runs on every line")
+	var theirs := ResourceLoader.load(cur, "", ResourceLoader.CACHE_MODE_IGNORE) as TilePart
+	var mine: TilePart = ops.terrain().art.parts[-1]
+	ok(theirs != null and theirs.canvas_bytes() == mine.canvas_bytes() and not mine.canvas_bytes().is_empty(), "the same lines leave the same canvas bytes (Godot's and Python's)")
+	var look: TileLook = ForgeLog.deep(ops.terrain().art)
+	look.parts[-1] = theirs
+	ok(TileCompose.full(look).get_data() == TileCompose.full(ops.terrain().art).get_data(), "and the same composed tile")
+	ok(failed == 0 and OS.execute("python3", [tool, "px", "foam", "9", "1,1", "--src", cur, "--out", dir + "bad.tres"], [], true) != 0, "a tone past the ramp is refused")
+	var wipe := dir + "wipe.tres"
+	OS.execute("python3", [tool, "px", "foam", "clear", "--src", cur, "--out", wipe], [], true)
+	var blank := ResourceLoader.load(wipe, "", ResourceLoader.CACHE_MODE_IGNORE) as TilePart
+	ops.say("px foam clear")
+	ok(blank != null and blank.canvas_bytes().is_empty() and (ops.terrain().art.parts[-1] as TilePart).canvas_bytes().is_empty(), "clear alone wipes it to no canvas in both")

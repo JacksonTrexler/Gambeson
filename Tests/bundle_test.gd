@@ -155,3 +155,69 @@ func test_unsafe_bundles_refused() -> void:
 	Expanded.debug = was
 	Game.stash.assign(stash)
 	_wipe()
+
+
+# The folder form (wt13-bundle): file and folder import to the same files, file -> folder -> file data is identical, and a manifest
+# path that escapes the folder (.., absolute, wrong spelling) is refused with nothing written.
+func test_folder_form_matches_file_form() -> void:
+	var before := _world()
+	var data: Dictionary = JSON.parse_string(JSON.stringify(Bundle.gather(&"scenario", "user:bundle_hold").bundle))  # as the file form reads it
+	var file := Bundle.export_bundle(&"scenario", "bundle_hold", SCRATCH)
+	var dir := Bundle.export_bundle(&"scenario", "bundle_hold", SCRATCH, true)
+	ok(file.ok and dir.ok and DirAccess.dir_exists_absolute(dir.path) and FileAccess.file_exists(dir.path + "/manifest.json"), "both forms exported")
+	ok(DirAccess.get_files_at(dir.path + "/files/terrain").size() == 1 and DirAccess.get_files_at(dir.path + "/art/terrain").size() == 1, "one file per piece, the picture a PNG")
+	var back := Bundle.read_folder(dir.path)
+	ok(back.ok and back.data == data, "file -> folder -> file: the same data (%s)" % back.get("why", ""))
+	for form: Dictionary in [file, dir]:
+		_wipe()
+		var r := Bundle.import_bundle(form.path)
+		ok(r.ok, "%s imports (%s)" % [form.path.get_file(), r.get("why", "")])
+		for p: String in before:
+			if not p.contains("bundle_other"):
+				ok(_plain(FileAccess.get_file_as_string(p)) == before[p], "%s: %s the same" % [form.path.get_file(), p.get_file()])
+	for bad: String in ["../manifest.json", "/etc/passwd", "files/terrain/../../x.tres", "files/terrain/bundle_moss.TRES"]:
+		_wipe()
+		var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir.path + "/manifest.json"))
+		man.files[0].file = bad
+		var evil := SCRATCH + "/evil.gworld.d"
+		DirAccess.make_dir_recursive_absolute(evil)
+		var f := FileAccess.open(evil + "/manifest.json", FileAccess.WRITE)
+		f.store_string(JSON.stringify(man))
+		f.close()
+		var r := Bundle.import_bundle(evil)
+		ok(not r.ok and str(r.why).contains("isn't allowed") and _written().is_empty(), "path %s refused, nothing written (%s)" % [bad, r.get("why", "imported")])
+	_wipe()
+
+
+# The Share menu's folder entries (wt14-uifix) are the same Bundle calls as `god bundle ... --folder`: a stub tab for the scenario,
+# Export folder writes the folder form beside the file form and its manifest matches the CLI's; import_from takes that folder back.
+class _Tab extends Builder:
+	func kind() -> String:
+		return "way"
+
+	func item_name() -> String:
+		return "Bundle Hold"
+
+
+func test_share_menu_folder_form_is_the_cli_path() -> void:
+	_world()
+	var shell := ForgeShell.new()
+	var tab := _Tab.new()
+	shell.current = tab
+	var cli := Bundle.export_bundle(&"scenario", "bundle_hold", SCRATCH, true)
+	var ui := shell.export_current(true)
+	ok(ui.ends_with("." + Bundle.DIR_EXT) and DirAccess.dir_exists_absolute(ui), "Export folder makes the folder form (%s)" % ui)
+	ok(FileAccess.get_file_as_string(ui + "/manifest.json") == FileAccess.get_file_as_string(cli.path + "/manifest.json"), "its manifest is the CLI's")
+	var file := shell.export_current()
+	ok(file.ends_with("." + Bundle.EXT) and FileAccess.file_exists(file), "Export is still the file")
+	_wipe()
+	shell.current = null  # (present() wants a built tab)
+	ok(shell.import_from(ui).ok and not _written().is_empty(), "Import folder reads it back")
+	for p: String in [ui, file]:
+		if DirAccess.dir_exists_absolute(p):
+			Drafts._remove(p)
+		else:
+			DirAccess.remove_absolute(p)
+	tab.free()
+	shell.free()
+	_wipe()

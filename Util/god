@@ -16,8 +16,9 @@
 #   god build scenario --say "map duel" [--say "side nemes 4 6" --say "goal Hold the shrine" --say "objective 12,8"]  a scenario in words (ScenarioOps), then Add to game; god scenario words [verb]
 #   god build journey --say "name Two Roads" [--say "step museum" --say "step duel" --say "party 3" --say "level 2" --say "carry pond"]  a journey in words (JourneyOps), then Add to game; god journey words [verb]
 #   god build <kind> --recipe <file>  replay a recipe headless and add the thing to the game (skill, effect, item, terrain, unit, setpiece, journey; --agent, --role R, --tree T --after S, --to <dir>)
+#   god build icon --for skill:hex --say "pen e0705a 1,1 5,1" [--say "fill 74b4e8 20,20"]  the icon editor's strokes in words (IconOps), then Save; god icon words [verb]
 #   god build <kind>          a builder: skill, unit, scenario, ui or icon (Scenes/Builders/; ./gskill ./gunit ./gscenario ./gui; icon: the pixel editor on a skill picked), or crucible (the hub of the forges; ./gforge)
-#   god bundle export <journey|scenario|map|tile|setpiece> <id> [--to <dir>]  a world bundle (.gworld) of it and the player's things it needs; god bundle import <file>
+#   god bundle export <journey|scenario|map|tile|setpiece> <id> [--to <dir>] [--folder]  a world bundle (.gworld, or a diffable .gworld.d folder) of it and the player's things it needs; god bundle import <file|folder>
 #   god sound                 the Sound Lab: audition, shape, review and export sounds (Scenes/SoundLab/; ./gsound)
 #
 # Everything after the command goes straight to Godot (see `godot --help`); args after ++ go to the game.
@@ -51,7 +52,7 @@ stale() {
         -newer "$stamp" -print -quit)" ]
 }
 reimport() { "$godot" --headless --path "$root" --import "$@" && touch "$stamp"; }
-if [[ $cmd == run || $cmd == debug || $cmd == build || $cmd == sound || $cmd == soul || $cmd == tile || $cmd == map || $cmd == piece || $cmd == scenario || $cmd == bundle || $cmd == journey ]] && stale; then echo "god: re-importing (files changed since the last import)" >&2; reimport >/dev/null 2>&1; fi
+if [[ $cmd == run || $cmd == debug || $cmd == build || $cmd == sound || $cmd == soul || $cmd == tile || $cmd == map || $cmd == piece || $cmd == scenario || $cmd == bundle || $cmd == journey || $cmd == icon ]] && stale; then echo "god: re-importing (files changed since the last import)" >&2; reimport >/dev/null 2>&1; fi
 
 usage() { sed -n '2,22s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
 case $cmd in
@@ -70,6 +71,8 @@ case $cmd in
             exec "$godot" --headless --path "$root" -s res://Util/recipe.gd -- "$cmd" "$@" ;;
     scenario) [ "${1:-}" = words ] || { echo "god scenario words [verb]  (to build one: god build scenario --say \"map duel\")" >&2; exit 1; }; shift
             exec "$godot" --headless --path "$root" -s res://Util/recipe.gd -- scenario --words ${1:+"$1"} ;;
+    icon)   [ "${1:-}" = words ] || { echo "god icon words [verb]  (to draw one: god build icon --for skill:hex --say \"pen e0705a 1,1 5,1\")" >&2; exit 1; }; shift
+            exec "$godot" --headless --path "$root" -s res://Util/recipe.gd -- icon --words ${1:+"$1"} ;;
     bundle) exec "$godot" --headless --path "$root" -s res://Util/recipe.gd -- bundle "$@" ;;   # wt4-share: Bundle.cli
     journey) [ "${1:-}" = words ] || { echo "god journey words [verb]  (to build one: god build journey --say \"step museum\" --say \"step duel\")" >&2; exit 1; }; shift
             exec "$godot" --headless --path "$root" -s res://Util/recipe.gd -- journey --words ${1:+"$1"} ;;

@@ -219,7 +219,51 @@ func test_%(id)s() -> void:
 '''
 
 
+# --say: the Soulforge verb layer is the one entry (god build unit --say), so these flags become its lines first, then the words as typed.
+SAY_FLAGS = (("role", "class"), ("faction", "side"), ("title", "epithet"), ("level", "level"), ("hp", "hp"), ("behaviour", "temper"),
+             ("appearance", "appearance"), ("vibe", "vibe"), ("aura", "aura"), ("look", "look"))
+SAY_LISTS = (("also", "also"), ("grudges", "grudge"), ("adjectives", "adjective"), ("properties", "property"), ("tags", "tag"))
+
+
+def say_lines(a):
+    """The verb lines a `new` stands for: its flags, then its --say words. A flag with no verb is refused, not dropped."""
+    lines = ["name " + a.name]
+    for flag, verb in SAY_FLAGS:
+        v = getattr(a, flag)
+        if v is not None:
+            lines.append("%s %s" % (verb, v))
+    for flag, verb in SAY_LISTS:
+        for v in (getattr(a, flag) or "").split(","):
+            if v.strip():
+                lines.append("%s %s" % (verb, v.strip()))
+    lines += ["learn " + s.replace(":", " ") for s in a.skill]
+    lines += ["stat %s %s" % (SHORT.get(k.strip(), k.strip()), v.strip()) for k, v in (kv.split("=", 1) for kv in (a.stats or "").split(",") if "=" in kv)]
+    lines += ["clout %s %s" % tuple(kv.split("=", 1)) for kv in (a.clout or "").split(",") if "=" in kv]
+    return lines + a.say
+
+
+def say(a):
+    import os, subprocess
+    left = [f for f in ("race", "bio", "prefers", "spec", "trait", "energy", "intention", "weapon", "armor", "pack", "set", "color", "doll", "into", "tends", "strategy")
+            if getattr(a, f) not in (None, [], False)]
+    left and die("--say takes the flags that have a verb (god soul words); no verb for: --" + ", --".join(left))
+    cmd = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "god"), "build", "unit"]
+    for l in say_lines(a):
+        cmd += ["--say", l]
+    if not a.human:
+        cmd.append("--agent")  # an AI's name gets ?? (the verb layer does it)
+    if a.to:
+        cmd += ["--to", a.to]
+    if a.dry_run:
+        print(" ".join(repr(c) if " " in c else c for c in cmd))
+        return 0
+    return subprocess.call(cmd)
+
+
 def new(a):
+    if a.say:
+        a.name = a.name or a.id.replace("_", " ").title()
+        return say(a)
     re.fullmatch(r"[a-z][a-z0-9_]*", a.id) or die("the id is a file name: lower_snake (blinthe, bog_hag)")
     exists("Scenes/%s.tscn" % a.id) and die("Scenes/%s.tscn exists" % a.id)
     a.name = a.name or a.id.replace("_", " ").title()
@@ -463,6 +507,8 @@ def main():
     n.add_argument("--into", help="a battle scene to place it in (museum, meadows)")
     n.add_argument("--at", help="x,y: its cell there")
     n.add_argument("--side", help="its side there (default --faction)")
+    n.add_argument("--say", action="append", default=[], help='Soulforge verb lines ("species dwarf"; god soul words): forwards to god build unit, with the flags that have a verb composed before them')
+    n.add_argument("--to", help="with --say: write under this folder (god build --to), not the game")
     n.add_argument("--test", action="store_true", help="stub Tests/<id>_test.gd (default none: a unit is data)")
     n.add_argument("--dry-run", action="store_true")
     t = sub.add_parser("trait", help="a unit's innate trait: Scenes/<unit>.tscn")

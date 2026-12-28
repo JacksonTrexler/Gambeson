@@ -109,3 +109,24 @@ func test_unit_pack_tool() -> void:
 	out.clear()
 	code = OS.execute("python3", [py] + base + ["--pack", "no_such_item"], out, true)
 	ok(code != 0 and "no Items/no_such_item.tres" in "".join(out), "an item that isn't a file is refused")
+
+
+# unit.py new --say forwards to god build unit (one entry for the verb layer): its flags with a verb become lines before the words; same unit file either way.
+func test_unit_say_forwards() -> void:
+	var py := ProjectSettings.globalize_path("res://Util/unit.py")
+	var god := ProjectSettings.globalize_path("res://Util/god")
+	var a := OS.get_temp_dir().path_join("zz_say_a")
+	var b := OS.get_temp_dir().path_join("zz_say_b")
+	var out := []
+	if OS.execute("python3", [py, "new", "zz_say", "--human", "--role", "fighter", "--level", "3", "--say", "species dwarf", "--to", a], out, true) != 0:
+		ok(false, "unit.py new --say failed: %s" % "".join(out))
+		return
+	OS.execute("bash", [god, "build", "unit", "--say", "name Zz Say", "--say", "class fighter", "--say", "level 3", "--say", "species dwarf", "--to", b], out, true)
+	var ids := RegEx.create_from_string("(_[0-9a-z]{5}\"|unique_id=\\d+|gid = \"[0-9a-f]+\")")  # random ids aside
+	var ta := ids.sub(FileAccess.get_file_as_string(a.path_join("Scenes/zz_say.tscn")), "#", true)
+	ok(ta.length() > 100 and ta == ids.sub(FileAccess.get_file_as_string(b.path_join("Scenes/zz_say.tscn")), "#", true), "unit.py --say and god build unit --say write the same unit")
+	out.clear()
+	var code := OS.execute("python3", [py, "new", "zz_say2", "--say", "species dwarf", "--weapon", "x"], out, true)
+	ok(code != 0 and "no verb for: --weapon" in "".join(out), "a flag with no verb is refused beside --say")
+	for d in [a, b]:
+		OS.execute("rm", ["-rf", d])

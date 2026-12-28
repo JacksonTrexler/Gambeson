@@ -29,15 +29,32 @@ func ok(cond: bool, what: String) -> void:
 const LOAD_BASE_US := 1500
 
 
-func load_factor() -> float:
+func load_factor(rounds := 5) -> float:
 	var best := 1 << 60
-	for _r in 5:
+	for _r in rounds:
 		var t0 := Time.get_ticks_usec()
 		var d := {}
 		for i in 20000:
 			d[i % 97] = d.get(i % 97, 0) + i
 		best = mini(best, Time.get_ticks_usec() - t0)
 	return maxf(1.0, float(best) / LOAD_BASE_US)
+
+
+# Idle-equivalent milliseconds of `work`: each run is timed with a calibration loop right before and after it, and its time is divided by the
+# larger of those two load factors (contention that comes and goes between a measurement and a distant calibration is what load_factor() alone
+# misses), then the best of `runs` wins. Compare the result to the M3 idle budget directly. `prep` runs untimed before each run. A real
+# slowdown shows in every run and survives the division; a busy machine does not.
+func timed(work: Callable, prep := Callable(), runs := 3) -> float:
+	var best := INF
+	for _r in runs:
+		if prep.is_valid():
+			prep.call()
+		var before := load_factor(2)
+		var t0 := Time.get_ticks_usec()
+		work.call()
+		var ms := (Time.get_ticks_usec() - t0) / 1000.0
+		best = minf(best, ms / maxf(before, load_factor(2)))
+	return best
 
 
 func v(i: int) -> Unit:

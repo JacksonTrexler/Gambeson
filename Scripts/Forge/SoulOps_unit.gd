@@ -30,6 +30,7 @@ static func verbs() -> Dictionary:
 		&"also": {args = ["temper"], key = 1, title = "Also", doc = "a temper beside it"},
 		&"adjective": {args = ["adjective"], key = 1, title = "Adjective", doc = "what it is called before its noun"},
 		&"property": {args = ["property"], key = 1, title = "Property", doc = "what it is made of"},
+		&"tag": {args = ["tag"], key = 1, title = "Tag", doc = "a word it is known by (not one a table gives: beard)"},
 		&"clout": {args = ["faction", "amount"], key = 1, title = "Clout", doc = "standing with a side"},
 		&"grudge": {args = ["name"], key = 1, title = "Grudge", doc = "whom it goes after"},
 		&"fancy": {args = ["name"], key = 1, title = "Fancy", doc = "whom it feels for"},
@@ -77,6 +78,8 @@ static func words_for(o: SoulOps, verb: StringName, arg: int, said: Array) -> Pa
 			return _menu(o._ids(&"Property"), held)
 		&"clout":
 			return o._ids(&"Faction") if arg == 0 else PackedStringArray(range(-2, 3).map(func(i: int) -> String: return str(i)))
+		&"tag":
+			return _menu(PackedStringArray(), u.tags)
 		&"grudge":
 			return _menu(PackedStringArray(), b.grudges if b else [])
 		&"fancy":
@@ -146,6 +149,13 @@ static func lines(o: SoulOps, verb: StringName, value: Variant) -> Array:
 			for s in had:
 				if not now.has(s):
 					out.append([&"forget", [_id(s)]])
+		&"tag":
+			for x in value:
+				if _find(u.tags, x) < 0:
+					out.append([verb, [_word(x)]])
+			for x in u.tags:
+				if _find(value, x) < 0:
+					out.append([verb, ["-" + _word(x)]])
 		&"clout":
 			var had: Dictionary = u.bio.clout if u.bio else {}
 			for f in value:
@@ -225,6 +235,21 @@ static func plan(o: SoulOps, verb: StringName, words: Array) -> Dictionary:
 			return _bio(u, [["bio/behaviour", t]], [shown(o, verb, w0)])
 		&"also", &"adjective", &"property", &"grudge", &"fancy":
 			return _list(o, verb, w0)
+		&"tag":
+			var gone := w0.begins_with("-")
+			var word := StringName(w0.trim_prefix("-").replace(" ", "_").to_lower())
+			if word == &"":
+				return o.refuse(&"bad_word", verb, 0, w0)
+			if LookSeam.owns_tag(word):  # (the look's table gives it: `beard short`, not a typed word)
+				return o.refuse(&"locked")
+			var held: Array[StringName] = u.tags.duplicate()
+			if gone != (word in held):
+				return o.refuse(&"bad_word", verb, 0, w0) if gone else {writes = [], shown = [String(word)]}
+			if gone:
+				held.erase(word)
+			else:
+				held.append(word)
+			return {writes = [["tags", held]], shown = [("-" if gone else "") + String(word)], title = "Tag " + String(word)}
 		&"clout":
 			var f: Faction = o._res(&"Faction", w0) as Faction
 			if f == null:

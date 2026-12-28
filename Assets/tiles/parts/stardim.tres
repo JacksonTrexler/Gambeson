@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_tilepart")
 id = &"stardim"
-name = "Dim stars ??"
+name = "Dim stars"
 kind = &"decal"
 slots = Dictionary[StringName, StringName]({&"star": &"star.faint"})
 generator = &"pin"

@@ -57,6 +57,7 @@ var _zoom_label: Label
 var _stroking := false
 var _before := ""
 var _origin := Vector2i.ZERO  # where a line began
+var _cells: Array[Vector2i] = []  # the cells this stroke visited (what its line says)
 var _ink := Color.WHITE
 var _pulled := {}  # trigger axis -> held
 var _repeat := Pad.Repeat.new()
@@ -207,6 +208,7 @@ func press(cell: Vector2i, erase := false) -> void:
 	cell = _inside(cell)
 	cursor = cell
 	_ink = CLEAR if erase else color
+	_cells = [cell]
 	match tool:
 		&"eyedrop":
 			var c := image.get_pixelv(cell)
@@ -236,6 +238,8 @@ func drag(cell: Vector2i) -> void:
 		for p in line_cells(_origin, cell):
 			_dot(p)
 		_origin = cell
+		if _cells.back() != cell:
+			_cells.append(cell)
 		_refresh()
 	elif view:
 		view.queue_redraw()  # a line's preview follows
@@ -250,6 +254,8 @@ func release(cell: Vector2i) -> void:
 	if tool == &"line" or tool == &"pencil":  # (a pencil's last stretch: the release may be past the last drag)
 		for p in line_cells(_origin, cell):
 			_dot(p)
+	if _cells.back() != cell or _cells.size() == 1 and tool == &"line":
+		_cells.append(cell)
 	_commit(tool)
 
 
@@ -267,15 +273,21 @@ func _begin() -> void:
 	_stroking = true
 
 
+# The stroke ends as one line said through IconOps (the same line a recipe or an agent types: `pen e0705a 1,1 5,1`): the live paint is taken back
+# and the verb makes the stroke, so the event, its title and its undo are the verb's.
 func _commit(what: StringName) -> void:
 	_stroking = false
 	var after := pixels
 	if after == _before:
 		_refresh()
 		return
-	var shown := str(NAMES[what])
-	history.record("pixels", _before, after, TITLE, [shown, "Clear" if _ink.a == 0.0 else "#" + _ink.to_html(false)])
-	history.seal()  # the next stroke is an event of its own, not a merge into this one
+	var painted := image
+	pixels = _before
+	var r := IconOps.new(self, history).run(IconOps.VERB_OF[what], IconOps.words_of_stroke(_ink, mirror, _cells))
+	if not r.ok or r.events.is_empty():
+		image = painted  # (a stroke the verb refused keeps what was drawn)
+		_refresh()
+		return
 	_refresh()
 	stroked.emit()
 	var now := Time.get_ticks_msec() / 1000.0
@@ -286,36 +298,59 @@ func _commit(what: StringName) -> void:
 
 # A cell of the image, the mirror of it too when mirror is on.
 func _dot(cell: Vector2i) -> void:
-	_put(cell)
-	if mirror:
-		_put(Vector2i(image.get_width() - 1 - cell.x, cell.y))
+	dot_on(image, cell, _ink, mirror)
 
 
-func _put(cell: Vector2i) -> void:
-	if Rect2i(Vector2i.ZERO, image.get_size()).has_point(cell):
-		image.set_pixelv(cell, _ink)
+static func dot_on(img: Image, cell: Vector2i, ink: Color, mirrored: bool) -> void:
+	_put(img, cell, ink)
+	if mirrored:
+		_put(img, Vector2i(img.get_width() - 1 - cell.x, cell.y), ink)
+
+
+static func _put(img: Image, cell: Vector2i, ink: Color) -> void:
+	if Rect2i(Vector2i.ZERO, img.get_size()).has_point(cell):
+		img.set_pixelv(cell, ink)
 
 
 func _inside(cell: Vector2i) -> Vector2i:
 	return cell.clamp(Vector2i.ZERO, image.get_size() - Vector2i.ONE)
 
 
+# A whole stroke of `with` on img through `cells` (a pencil's visited cells, a line's ends, a fill's seed): what IconOps' verbs make.
+static func stroke_on(img: Image, with: StringName, cells: Array, ink: Color, mirrored: bool) -> void:
+	match with:
+		&"fill":
+			flood_on(img, cells[0], ink, mirrored)
+		&"line":
+			for p in line_cells(cells[0], cells[cells.size() - 1]):
+				dot_on(img, p, ink, mirrored)
+		_:
+			dot_on(img, cells[0], ink, mirrored)
+			for i in range(1, cells.size()):
+				for p in line_cells(cells[i - 1], cells[i]):
+					dot_on(img, p, ink, mirrored)
+
+
 # Every cell touching the same colour as `cell` (four ways), set to the ink; the mirrored cell's too.
 func _flood(cell: Vector2i) -> void:
+	flood_on(image, cell, _ink, mirror)
+
+
+static func flood_on(img: Image, cell: Vector2i, ink: Color, mirrored: bool) -> void:
 	var starts: Array[Vector2i] = [cell]
-	if mirror:
-		starts.append(Vector2i(image.get_width() - 1 - cell.x, cell.y))
+	if mirrored:
+		starts.append(Vector2i(img.get_width() - 1 - cell.x, cell.y))
 	for s in starts:
-		var was := image.get_pixelv(s)
-		if _same(was, _ink):
+		var was := img.get_pixelv(s)
+		if _same(was, ink):
 			continue
 		var todo: Array[Vector2i] = [s]
-		var rect := Rect2i(Vector2i.ZERO, image.get_size())
+		var rect := Rect2i(Vector2i.ZERO, img.get_size())
 		while not todo.is_empty():
 			var p: Vector2i = todo.pop_back()
-			if not rect.has_point(p) or not _same(image.get_pixelv(p), was):
+			if not rect.has_point(p) or not _same(img.get_pixelv(p), was):
 				continue
-			image.set_pixelv(p, _ink)
+			img.set_pixelv(p, ink)
 			todo.append_array([p + Vector2i.RIGHT, p + Vector2i.LEFT, p + Vector2i.DOWN, p + Vector2i.UP])
 
 

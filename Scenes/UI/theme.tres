@@ -1,4 +1,9 @@
-[gd_resource type="Theme" format=3]
+[gd_resource type="Theme" load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://Icons/UI/checkbox_off.png" id="cb_unchecked"]
+[ext_resource type="Texture2D" path="res://Icons/UI/checkbox_on.png" id="cb_checked"]
+[ext_resource type="Texture2D" path="res://Icons/UI/checkbox_off_disabled.png" id="cb_unchecked_disabled"]
+[ext_resource type="Texture2D" path="res://Icons/UI/checkbox_on_disabled.png" id="cb_checked_disabled"]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
 content_margin_left = 5.0
@@ -295,6 +300,19 @@ Button/styles/normal = SubResource("ButtonNormal")
 Button/styles/pressed = SubResource("ButtonPressed")
 Card/base_type = &"PanelContainer"
 Card/styles/panel = SubResource("Card")
+CheckBox/icons/unchecked = ExtResource("cb_unchecked")
+CheckBox/colors/checkbox_checked_color = Color(1, 1, 1, 1)
+CheckBox/colors/checkbox_unchecked_color = Color(1, 1, 1, 1)
+CheckBox/colors/font_color = Color(0.9, 0.91, 0.94, 1)
+CheckBox/colors/font_disabled_color = Color(0.42, 0.44, 0.5, 1)
+CheckBox/colors/font_focus_color = Color(0.9, 0.91, 0.94, 1)
+CheckBox/colors/font_hover_color = Color(1, 1, 1, 1)
+CheckBox/colors/font_hover_pressed_color = Color(0.98, 0.88, 0.5, 1)
+CheckBox/colors/font_pressed_color = Color(0.98, 0.88, 0.5, 1)
+CheckBox/font_sizes/font_size = 7
+CheckBox/icons/checked = ExtResource("cb_checked")
+CheckBox/icons/unchecked_disabled = ExtResource("cb_unchecked_disabled")
+CheckBox/icons/checked_disabled = ExtResource("cb_checked_disabled")
 Chip/base_type = &"Label"
 Chip/font_sizes/font_size = 6
 Chip/styles/normal = SubResource("Chip")

@@ -11,6 +11,7 @@ Worldforge makes ground: a kind of tile, the set pieces that lay it, and whole m
 - A mark's sliders sit under its card: **Density** (0 is one; n is up to n), **Scale** 1 to 3, **Offset** x and y, **Shift** (tones up or down, ground too) and **Alpha** (how much of the ground shows through). Each is `part <part> <setting> <value>` in Words, one event: `part foam alpha 70`.
 - Each chip, the name and the Words box make one event each, so undo takes back one change at a time, whichever way it was made.
 - **Look** is the tile's 32x32 art. **Pen**, **Fill**, **Line** and **Pick** work as in the icon editor; **B**, **G**, **L** and **I** are their keys. A stroke is one event, "Pixel".
+- **Draws** (when the tile has a drawn part) aims the canvas at that part's pixels instead of the look: the palette is its ramp's tones, a stroke says `px <part> <tone> x,y x,y` (`px <part> clear` wipes it), one undo step.
 - The preview is a 3x3 swatch with the tile among a neighbour (**Beside** picks which) and beside itself, so an edge that doesn't join shows. Below it, drawn as a battle draws them: a 6x6 **field** of the tile (a corner of the neighbour at two ends), an **island** of it in the neighbour and the neighbour in it, and the tile at 1x with a unit-sized figure on it, to see if a unit reads there.
 - **Start from** also lists a few named recipes (words to say): picking one says its words, so the recipe is the tile's history, undone a word at a time.
 - **Try it** lays a small patch of it in an arena and plays there.
@@ -33,7 +34,7 @@ Worldforge makes ground: a kind of tile, the set pieces that lay it, and whole m
 - **Brush**, **Line**, **Rect**, **Outline** and **Fill** shape a Ground or Height stroke, and **1** to **5** is the brush's width. A stroke shows as a ghost over the ground until it is released, then is one event: one undo takes it back.
 - The painter is the map's ground as a battle draws it (tiles blended through their edges, a faint grid to edit by). Heights show as a soft wash (darker is lower), water as blue, each side's anchor as a square in its colour, and on the Height tool the painted heights as digits. Painted heights are exact: they ignore the dry ground a side usually stands on, and the flood runs over them.
 - A stroke is one event titled by the map, with the brush: "Moat": "Stone". An anchor is "Anchor": a faction. Pieces your tags call for still lay over painted ground.
-- **Words** takes the same in words: `paint stone 3,4-8,4`, `line stone 2,10 9,14 brush 2`, `rect stone 1,1 6,4 outline`, `paint stone 10,10 brush 5`, `height 3 14,10 brush 4`, `stamp shrine 10,2`, `anchor nemes 20,6`, `size 40 30` (`god map words` lists them).
+- **Words** takes the same in words: `paint stone 3,4-8,4`, `line stone 2,10 9,14 brush 2`, `rect stone 1,1 6,4 outline`, `paint stone 10,10 brush 5`, `height 3 14,10 brush 4`, `stamp shrine 10,2`, `anchor nemes 20,6`, `size 40 30` (`god map words` lists them). `god build map --recipe docs/recipes/map-example.json` replays a saved list of such lines (a recipe's `say`); one refused line adds nothing.
 - A side whose start stands in water gets a warning mark on **Sides** (side in water): a painted height below the flood puts it there, and the map still plays.
 - **Try it** plays the map. **Save** keeps it as your own arena (the Arena screen lists it); **Add to game** writes `Arenas/<id>.tres` in a run from the source.
 
@@ -47,7 +48,7 @@ Worldforge makes ground: a kind of tile, the set pieces that lay it, and whole m
 ## Sharing
 - **Share** (the top bar) holds **Export** and **Import...**. Export writes what the tab is making, with everything it needs of yours (your tiles, the set pieces its tags call, effects), as one `.gworld` file in your user folder's `bundles` (the status line says where). Import... reads a `.gworld` and adds its tiles, pieces and maps to your own. The same file imported again replaces its earlier copy; a different one with a taken name gets a number after it.
 - An import is checked before anything is written: a file with scripts, odd paths or too much in it is refused, with the reason. Only your own content travels; the game's own is named, not copied.
-- `god bundle export <kind> <id>` and `god bundle import <file>` do the same from the command line.
+- `god bundle export <kind> <id>` and `god bundle import <file>` do the same from the command line. Add `--folder` to export a `.gworld.d` folder instead (a `manifest.json`, one `.tres` per piece, pictures as PNGs: readable and diffable); `import` takes either form and gives the same content.
 
 ## Saving
 - **Save** keeps a draft. **Add to game** writes the game's own files in a run from the source (a tile as `Terrain/<id>.tres` and `Tiles/<id>.png`, a piece as `SetPieces/<id>.tres`, a map as `Arenas/<id>.tres`), and in a released game publishes to your user folder (`content/terrain`, `content/setpieces`), where the arena setup lists a piece's tags.

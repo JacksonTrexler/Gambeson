@@ -102,6 +102,11 @@ static func beard_allowed(u: Unit) -> bool:
 	return beard(u) != &"locked"
 
 
+# Whether a tag is one the look's table gives (`beard short`, by the species' rule or the Soulkey), so the Unit tab's typed tags can't add or drop it.
+static func owns_tag(t: StringName) -> bool:
+	return t == &"beard"
+
+
 # Whether it wears one: the `beard` tag (Properties/bearded.tres puts it on too).
 static func bearded(u: Unit) -> bool:
 	return u.has_tag(&"beard")
