@@ -62,6 +62,7 @@ var unit_pick: OptionButton
 var body_pick: OptionButton
 var species_pick: OptionButton  # a folk figure's species and build (Scripts/FolkBuildUi.gd)
 var ears_pick: OptionButton  # its ears' type and length (FolkBuildUi.ears_picker)
+var face_kit: Array = []  # the face's pickers (FolkFaceUi.picker: [box, panel, sync])
 var ear_len: SpinBox
 var build_boxes := {}
 var style_pick: OptionButton
@@ -208,6 +209,8 @@ func _build() -> void:
 	left.add_child(er[0])
 	ears_pick = er[1]
 	ear_len = er[2]
+	face_kit = FolkFaceUi.picker(func() -> UvDoll: return doll, _changed)  # the face kit (docs/folk/face.md)
+	left.add_child(face_kit[0])
 	var build_row := GridContainer.new()  # a label and its box, a row each: narrow
 	build_row.columns = 2
 	build_row.name = "BuildRow"
@@ -375,11 +378,15 @@ func _fill_pickers() -> void:
 		build_boxes["arm_w"].get_parent().visible = folk
 		if ears_pick:
 			ears_pick.get_parent().visible = folk
+		if not face_kit.is_empty():
+			(face_kit[0] as Control).visible = folk
 		if folk:
 			FolkBuildUi.sync_species(species_pick, doll)
 			FolkBuildUi.sync_boxes(build_boxes, doll)
 			if ears_pick:
 				FolkBuildUi.sync_ears(ears_pick, ear_len, doll)
+			if not face_kit.is_empty():
+				(face_kit[2] as Callable).call()
 	if folk:
 		var cur := UvFolk.style_of(doll.spec())
 		for st in UvFolk.styles():
@@ -425,6 +432,7 @@ func use_preset(path: String) -> void:
 	doll.hair_spec = {}
 	doll.beard_spec = {}
 	doll.ears = {}
+	doll.face = {}
 	status.text = "Started from %s" % String(fig.get("title", path.get_file()))
 	_fill_pickers()
 	_changed()

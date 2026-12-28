@@ -18,7 +18,12 @@ const DRESS := {
 	&"hair": {args = ["style", "ramp"], min = 1, title = "Hair", doc = "hair made for its face"},
 	&"garb": {args = ["garment", "sample", "key", "value"], min = 2, key = 1, title = "Garb", doc = "a hat or robe, its choices"},
 	&"hold": {args = ["hand", "item"], key = 1, title = "Hold", doc = "an item in either hand"},
+	&"face": {args = ["part", "choice"], key = 1, title = "Face", doc = "the face's shape, anchors, eyes, brows, nose, mouth, accessories, jewelry"},
 }
+# face's parts (FolkFaceKit, docs/folk/face.md): a pick from a list, a number in its range, accessories as names joined by "+", a metal
+const FACE_PICKS := {"shape": "shapes", "eyes": "eyes", "brows": "brows"}
+const FACE_NUMBERS := ["eye_distance", "eye_height", "nose_y", "mouth_y", "ear_y"]
+const FACE_PARTS := ["shape", "eyes", "brows", "nose", "mouth", "eye_distance", "eye_height", "nose_y", "mouth_y", "ear_y", "accessories", "earrings", "necklace"]
 const HANDS := {"main": "weapon", "off": "offhand"}  # hold's hand words -> the figure's hand slots (FolkItems.MAIN, OFF)
 const GARB_KINDS := {"hat": ["hat", "circlet"], "robe": ["robe"]}  # a garb slot's garment kinds (the Tavern's hat grid holds circlets too)
 
@@ -92,6 +97,8 @@ func words_for(verb: StringName, arg: int, said: Array = []) -> PackedStringArra
 			return PackedStringArray(["none"]) + PackedStringArray(Tavern.BEARD_LENGTHS)
 		&"wear", &"hair", &"garb", &"hold":
 			return _dress_words(verb, arg, said)
+		&"face":
+			return _face_words(arg, said)
 	return SoulOpsUnit.words_for(self, verb, arg, said)
 
 
@@ -198,6 +205,8 @@ func plan(verb: StringName, words: Array) -> Dictionary:
 			return _garb(w0, str(words[1]).to_lower(), str(words[2]).to_lower() if words.size() > 2 else "", str(words[3]) if words.size() > 3 else "")
 		&"hold":
 			return _hold(w0, str(words[1]).to_lower())
+		&"face":
+			return _face(w0, str(words[1]).to_lower() if words.size() > 1 else "")
 	return SoulOpsUnit.plan(self, verb, words)
 
 
@@ -665,3 +674,75 @@ static func _spec_garb(d: UvDoll) -> Dictionary:
 		return {}
 	var g: Variant = UvFigure.json(UvFigure.res(d.figure)).get("garb", {})
 	return g if g is Dictionary else {}
+
+
+# --- Face (the face kit): its parts and their choices, each a change of the doll's face (UvDoll.face: what differs from the defaults)
+
+func _face_words(arg: int, said: Array) -> PackedStringArray:
+	if arg == 0:
+		return PackedStringArray(FACE_PARTS)
+	var k := str(said[0]).to_lower() if said.size() > 0 else ""
+	if FACE_PICKS.has(k):
+		return FolkFaceKit.names(FACE_PICKS[k])
+	match k:
+		"nose":
+			return UvFolkFace.noses()
+		"mouth":
+			return UvFolkFace.mouth_kinds()
+		"accessories":
+			return PackedStringArray(["none"]) + FolkFaceKit.names("accessories")
+		"earrings", "necklace":
+			return PackedStringArray(["none"]) + FolkFaceKit.names("metals")
+	if k in FACE_NUMBERS:
+		var rg: Array = (FolkFaceKit.conf().get("ranges", {}) as Dictionary).get(k, [-1, 1])
+		var out := PackedStringArray()
+		for i in range(int(rg[0]), int(rg[1]) + 1):
+			out.append(str(i))
+		return out
+	return PackedStringArray()
+
+
+func _face(part: String, v: String) -> Dictionary:
+	var d := folk()
+	if d == null:
+		return refuse(&"no_room")
+	if part not in FACE_PARTS:
+		return refuse(&"bad_word", &"face", 0, part)
+	var f := d.face.duplicate(true)
+	var shown_v := v.capitalize()
+	if part in FACE_NUMBERS:
+		var rg: Array = (FolkFaceKit.conf().get("ranges", {}) as Dictionary).get(part, [-1, 1])
+		if not v.is_valid_int() or int(v) < int(rg[0]) or int(v) > int(rg[1]):
+			return refuse(&"bad_word", &"face", 1, v, [part])
+		f[part] = int(v)
+		shown_v = v
+	elif part == "accessories":
+		var names := FolkFaceKit.names("accessories")
+		var on: Array = []
+		if v != "none":
+			for n: String in v.split("+", false):
+				if n not in names:
+					return refuse(&"bad_word", &"face", 1, v, [part])
+				if n not in on:
+					on.append(n)
+		if on.is_empty():
+			f.erase("accessories")
+		else:
+			f["accessories"] = on
+	elif part == "earrings" or part == "necklace":
+		var J: Dictionary = (f.get("jewelry", {}) as Dictionary).duplicate(true) if f.get("jewelry") is Dictionary else {}
+		if v == "none":
+			J.erase(part)
+		elif v in FolkFaceKit.names("metals"):
+			J[part] = {"metal": v}
+		else:
+			return refuse(&"bad_word", &"face", 1, v, [part])
+		if J.is_empty():
+			f.erase("jewelry")
+		else:
+			f["jewelry"] = J
+	else:
+		if v not in _face_words(1, [part]):
+			return refuse(&"bad_word", &"face", 1, v, [part])
+		f[part] = v
+	return {writes = [["doll/face", f]], shown = [shown_v]}

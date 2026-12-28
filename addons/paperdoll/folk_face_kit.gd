@@ -374,7 +374,7 @@ static func anchors(S: Dictionary, rows: Dictionary, ey: int, af: int, cols: Dic
 	var bottom := -(1 << 20)
 	for y: int in rows:
 		bottom = maxi(bottom, y)
-	my = clampi(my, ny + 1, bottom - 1)
+	my = clampi(my, ny + 1, bottom)
 	var mr: Array = rows.get(my, er)
 	var mz := float(mr[1]) - float(A.get("mouth_inset", 0.6))
 	var mouth := Vector2i(trunc_(project(0.0, mz, t).x), my)
@@ -764,7 +764,7 @@ static func accessories(V: Dictionary, ears: Dictionary) -> Array:
 						"brow":
 							var e: Dictionary = K["eye_near"]
 							if e["shown"]:
-								var P := Vector2i(m + int(e["cols"][0]) - 1, K["brow"])
+								var P := Vector2i(m + int(e["cols"][0]), K["brow"])  # the brow's outer end
 								if UvFolkFace.skin_at(F, P) != null and not covered.has(P):
 									over[P] = Color(String(M[3]))
 	return [under, over]

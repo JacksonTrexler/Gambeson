@@ -724,11 +724,12 @@ static func hair_view(parts: Array, cx: int, K: Array, af: int, face: Dictionary
 	return [_tidy(grown[0]), _tidy(grown[1]), _tidy(grown[2]), from]
 
 
-# The hair lit by the world's light: its tones (the hair's colours by brightness) a step up where a pixel now sits away from the shaded
-# side it was drawn on, a step down where it now sits on it (the shaded side: a pixel with no hair to its left, below the eyes, as the
-# hair was drawn: FolkHair.shade_base). from: pixels grown from others (hair_view); mir: the head is mirrored after, so the shaded side is
-# the right one here.
-static func relight(parts: Array, from: Dictionary, mir: bool, ey: int) -> Array:
+# The hair lit by the world's light. FolkHair.shade_base lights a hair from the head drawing's side: a highlight a row under the crown's top
+# just left of the middle (columns cx - 2 .. cx + 1), the strands' left edges below the eyes a step down. A pixel keeps its own tone (the
+# strands, streaks and curls) less the light its source place had and plus the light its new place has: a pixel grown from another
+# (hair_view) or, with mir (the head is mirrored after), every pixel, whose screen place is the mirror of its place here. Tones: the
+# hair's colours by brightness.
+static func relight(parts: Array, from: Dictionary, mir: bool, ey: int, cx: int) -> Array:
 	if from.is_empty() and not mir:
 		return parts
 	var all := {}
@@ -746,19 +747,27 @@ static func relight(parts: Array, from: Dictionary, mir: bool, ey: int) -> Array
 	var idx := {}
 	for i in pal.size():
 		idx[(pal[i] as Color).to_rgba32()] = i
-	var shaded_side := func(k: Vector2i, side: int) -> bool:
-		return k.y > ey and not all.has(k + Vector2i(side, 0))
+	var tops := {}
+	for k: Vector2i in all:
+		tops[k.x] = mini(int(tops.get(k.x, 1 << 20)), k.y)
+	# the drawing's light at a place: +1 the crown's highlight, -1 a shaded left edge; flipped: as the mirror shows it on screen
+	var light := func(k: Vector2i, flipped: bool) -> int:
+		var x := 2 * cx - k.x if flipped else k.x
+		var side := 1 if flipped else -1
+		if k.y > ey and not all.has(k + Vector2i(side, 0)):
+			return -1
+		if k.y - int(tops.get(k.x, -99)) == 1 and x >= cx - 2 and x <= cx + 1:
+			return 1
+		return 0
 	var out: Array = []
 	for i in 3:
 		var P: Dictionary = parts[i]
 		var Q := {}
 		for k: Vector2i in P:
-			var s: Vector2i = from.get(k, k)
-			var was := -1 if shaded_side.call(s, -1) else 0  # drawn: shaded on its left
-			var now := -1 if shaded_side.call(k, 1 if mir else -1) else 0
-			if not from.has(k) and not mir:
-				now = was
-			var t := clampi(int(idx[(P[k] as Color).to_rgba32()]) - was + now, 0, pal.size() - 1)
+			var t := int(idx[(P[k] as Color).to_rgba32()])
+			if from.has(k) or mir:
+				var s: Vector2i = from.get(k, k)
+				t = clampi(t - int(light.call(s, false)) + int(light.call(k, mir)), 0, pal.size() - 1)
 			Q[k] = pal[t]
 		out.append(Q)
 	return out
@@ -806,7 +815,7 @@ static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dicti
 				face_h[k + dh] = true
 			var parts: Array = ctx["hair_parts"]
 			var vv := hair_view(parts, cx, K, af, face_h, eh)
-			hv[hk] = relight([vv[0], vv[1], vv[2]], vv[3], mir, eh)
+			hv[hk] = relight([vv[0], vv[1], vv[2]], vv[3], mir, eh, cx)
 		var still: Array = hv[hk]
 		var hb := dangle(still[1], hj, eh, pct)
 		var hf := dangle(still[2], hj, eh, pct)
