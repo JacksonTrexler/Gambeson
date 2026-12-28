@@ -10,6 +10,9 @@ builders_test.test_picker_filters_by_name_id_and_tag	Picker	/root/CanvasLayer466
 builders_test.test_picker_pick_writes_the_field	Picker	/root/CanvasLayer6734
 builders_test.test_picker_pick_writes_the_field	Picker	/root/CanvasLayer6883
 builders_test.test_picker_pick_writes_the_field	Picker	/root/CanvasLayer7030
+folk_arm_test.test_reactions_on_the_release	Unit	/root/Caster
+folk_arm_test.test_reactions_on_the_release	Unit	/root/Target
+folk_arm_test.test_unit_states	Unit	/root/Weakling
 folk_combat_test.test_combo_from_unit	Unit	/root/Folk
 folk_face_test.test_hit_flash_and_wince_scale	Unit	/root/Bellows
 folk_face_test.test_reactions	Unit	/root/Bellows

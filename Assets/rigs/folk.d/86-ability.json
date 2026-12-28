@@ -1,0 +1,94 @@
+{
+ "_about": "Arms by purpose and by ability (docs/folk/magic.md \"Arms\"; Jackson, 2026-12-28: \"caster animation arms (particularly off-hand) are a little floppy, units should move their arms to facilitate movement when possible. / if the arm has a like tag 'injured' or 'paralyzed', or the unit is incredibly weak (use reference table) that *should* impact how much the unit can move their arms of their own volition: it'd be at the mercy of gravity and inertia\"). FolkArms (addons/paperdoll/folk_arms.gd) reads it; the live tree's poses only (UvFolk.pose_of).",
+ "arms": {
+  "_note": "Purposeful keys for an able arm. Angles are world degrees [upper, fore] (0 hangs straight down, + forward, the way UvFolk.bones reads them). phases: a cast's stages by what the arms do (in, hold, out, back; settle and the lift keep the cast's own keys, which meet the idle). A cast's casting arm is the one its energies sit at (hand_l, hand_r, tip: the hand holding the main item; between: both, no support); the other is its support arm, by what it holds: empty (set: the hand brought forward clear of the body, drawn in on the peak, a straight counter-sweep held back on a forward release or thrown back and up behind on an overhead one (a raised hand in front would sit behind the head), lowered to the side), staff (add: braced, lifted, driven down on the release: FolkHold stands it on the ground) or item (add: a tome or orb presented, pushed out on the release). A support arm is rewritten only where the cast leaves it slack (a straight arm between slack[0] and slack[1] degrees, its forearm within slack_bend of the upper arm), so authored gestures (a hand at the chest) stay; each such key moves blend of the way. accent: the casting arm's peak drawn further back (peak x the release's direction, at most peak_max), the release arm straightened (straighten of the bend taken out) and carried on in the follow, the body rearing back on the peak and driving into the release (lean). idle: a caster's free hand held still, its idle swing kept at breath of itself about the idle's first key (where every animation meets the idle). stride: walking and running arms driven, not swung: the elbow bent with the swing (fore = upper + bend + lead x the forward swing), the swing x swing; the run's fixed arms pump with the legs (pump: degrees at full stride, per arm opposite its own side's leg). drag: of the motion response's swing on an able arm (FolkBuild.responded), keep is kept (a small settle).",
+  "phases": {
+   "lift": "lift", "call": "lift", "gather": "in", "focus": "in", "trace": "in",
+   "charge": "hold", "peak": "peak", "raise": "peak", "flash": "peak", "rise": "hold", "raised": "peak",
+   "release": "out", "thrust": "out", "follow": "follow", "ease": "back", "settle": "settle"
+  },
+  "slack": [-70, 34],
+  "slack_bend": 32,
+  "blend": 1.0,
+  "support": {
+   "empty": {
+    "lift": {"set": [8, 30]},
+    "in": {"set": [48, 72]},
+    "hold": {"set": [44, 80]},
+    "peak": {"set": [36, 92]},
+    "out": {"set": [-50, -60], "over": [-112, -128]},
+    "follow": {"set": [-52, -64], "over": [-104, -120]},
+    "back": {"set": [12, 44]}
+   },
+   "staff": {
+    "in": {"add": [4, 6]},
+    "hold": {"add": [2, 4]},
+    "peak": {"add": [-2, 10]},
+    "out": {"add": [12, 18]},
+    "follow": {"add": [9, 13]},
+    "back": {"add": [3, 4]}
+   },
+   "item": {
+    "in": {"add": [4, 8]},
+    "hold": {"add": [5, 10]},
+    "peak": {"add": [6, 12]},
+    "out": {"add": [10, 14]},
+    "follow": {"add": [8, 10]},
+    "back": {"add": [3, 4]}
+   }
+  },
+  "overhead": 120,
+  "accent": {
+   "peak": 0.14,
+   "peak_max": 14,
+   "straighten": 0.45,
+   "follow": 0.08,
+   "follow_max": 8,
+   "lean": {"peak": -2, "out": 2, "follow": 1}
+  },
+  "idle": {
+   "anims": ["idle", "waiting"],
+   "breath": 0.3
+  },
+  "stride": {
+   "anims": ["walk", "walk_in", "walk_out", "run", "run_in", "run_out"],
+   "bend": 10,
+   "lead": 0.45,
+   "swing": 1.15,
+   "pump": {"anims": ["run", "run_in", "run_out"], "deg": [24, 30], "span": 80}
+  },
+  "drag": {"keep": 0.25}
+ },
+ "ability": {
+  "_note": "How much of its own will an arm has: control 0..1 per arm segment (upper: the shoulder's tags; fore: the elbow's, which inherit the shoulder's as part tags do), the product of its part tags' entries (tags) and the unit's states (states: modifiers on the figure, put there by DollLook.dressed from the unit's health share, drained (health and energy both low) and effects: unit). At 1 an arm plays its purposeful keys; at 0 it hangs (limp): straight down (hang) under gravity, swinging after the body (inertia x the motion's push, lean_lag x the trunk's last turn, passive x its own swing one key late in the loops), a forearm trailing its upper arm (trail); between, the two blended the short way round. snap: a control this near 1 or 0 is taken as it. A limp hand drops a palm-up hold (palm_below).",
+  "tags": {"injured": 0.4, "numb": 0.3, "broken": 0.1, "paralyzed": 0.0, "limp": 0.0},
+  "states": {
+   "weak": 0.55, "very_weak": 0.2, "exhausted": 0.5, "drained": 0.4, "drained_dry": 0.12,
+   "dozing": 0.3, "asleep": 0.0, "stunned": 0.15, "dazed": 0.4
+  },
+  "unit": {
+   "health": [[0.15, "very_weak"], [0.3, "weak"]],
+   "drained": {"health": 0.3, "energy": 0.2, "state": "drained", "dry": {"health": 0.12, "state": "drained_dry"}},
+   "rules": [
+    {"when": ["stat:helpless"], "state": "stunned"},
+    {"when": ["effect:stunned"], "state": "stunned"},
+    {"when": ["effect:dazed"], "state": "dazed"},
+    {"when": ["effect:dazed_str"], "state": "weak"},
+    {"when": ["effect:winded"], "state": "exhausted"},
+    {"when": ["effect:strained"], "state": "exhausted"},
+    {"when": ["effect:sprint_debt"], "state": "exhausted"},
+    {"when": ["effect:asphyxia"], "state": "weak"},
+    {"when": ["bears:drowsy"], "state": "dozing"},
+    {"when": ["bears:sleep"], "state": "asleep"}
+   ]
+  },
+  "snap": 0.05,
+  "hang": [0, 3],
+  "inertia": [9, 15],
+  "lean_lag": [1.2, 2.0],
+  "passive": 0.4,
+  "passive_anims": ["idle", "waiting", "walk", "walk_in", "walk_out", "run", "run_in", "run_out"],
+  "trail": 0.5,
+  "palm_below": 0.5
+ }
+}
