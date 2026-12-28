@@ -276,3 +276,20 @@ func test_journey_words_make_the_same_journey_as_the_tab() -> void:
 	ok(not ops.say("party 99").ok and not ops.say("unstep 9").ok and not ops.say("sprint").ok, "out of range and unknown verbs are refused")
 	ok(said.steps.size() == 2 and said.party_size == 3, "a refusal changes nothing")
 	_done(forge)
+
+
+# Every shipped Scenario has an icon that loads (placeholder art at Icons/Scenarios/<id>.png, Util/icon.py scenario), and the start screen's list shows it.
+func test_every_scenario_has_an_icon_and_the_list_shows_it() -> void:
+	var all := Scenario.all()
+	ok(all.size() >= 6, "the shipped scenarios (%d)" % all.size())
+	for s: Scenario in all:
+		ok(s.icon != null and s.icon.get_width() > 0, "%s has an icon that loads" % s.name)
+	var e: Control = load("res://Scenes/entry.tscn").instantiate()
+	e.next_scene = ""
+	tree.root.add_child(e)
+	var shown := 0
+	for b: Button in (e.get_node("%Scenario") as Choice).get_node("%Options").get_children():
+		if b.icon != null:
+			shown += 1
+	ok(shown >= all.size(), "the list's rows show them (%d of %d)" % [shown, all.size()])
+	e.free()

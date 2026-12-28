@@ -1,10 +1,12 @@
 [gd_resource type="Resource" script_class="Scenario" format=3]
 
 [ext_resource type="Script" path="res://Scripts/Scenario.gd" id="1_scenario"]
+[ext_resource type="Texture2D" path="res://Icons/Scenarios/gamuts_tower.png" id="icon_gamuts_tower"]
 
 [resource]
 script = ExtResource("1_scenario")
 name = "Gamut's Tower"
+icon = ExtResource("icon_gamuts_tower")
 scene = "res://Scenes/gamuts_tower.tscn"
 objective = "Win beyond a portal"
 rank = 2

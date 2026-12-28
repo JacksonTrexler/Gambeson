@@ -53,3 +53,28 @@ func test_soulforge_shows_the_real_card() -> void:
 	var now: UnitCard = _card_of(unit)
 	ok(now != null and UnitCard.info_for(unit.item).rows.any(func(r: Array) -> bool: return r[0] == "HP" and r[1] == 33 and r[2] == 33), "and follows an edit, fielded at full (HP 33/33)")
 	s.free()
+
+
+# The Persona and Look previews hold the same card scene as the Unit tab (no head drawing of their own), and it follows a field change.
+func test_persona_and_look_previews_mount_the_card() -> void:
+	var s: ForgeShell = load(SOULFORGE).instantiate()
+	s.back_scene = ""
+	s.play_scene = ""
+	tree.root.add_child(s)
+	await tree.process_frame
+	s.select(1)
+	await tree.process_frame
+	var persona: UnitBuilder = s.current
+	persona._give()
+	persona.name_box.text_changed.emit("Orla Vane")
+	await tree.process_frame
+	var card := _card_of(persona)
+	ok(card != null and "Orla Vane" in card.title.text, "Persona: the card, named for the unit (%s)" % [card.title.text if card else "none"])
+	s.select(2)
+	await tree.process_frame
+	var look: UnitBuilder = s.current
+	look.name_box.text_changed.emit("Orla Vane II")
+	await tree.process_frame
+	card = _card_of(look)
+	ok(card != null and "Orla Vane II" in card.title.text, "Look: the card, and it follows the name (%s)" % [card.title.text if card else "none"])
+	s.free()
