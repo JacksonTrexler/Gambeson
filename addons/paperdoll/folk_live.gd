@@ -11,8 +11,8 @@ extends Resource
 @export var cut_wait_frames := 8  # frames a cold pose waits before it goes first (the others' cold work waits until it is drawn)
 @export var inbetweens_wait := true  # past the budget, a cold in-between shows its key frame (when that is drawn already) rather than the last drawing
 @export var cuts_max := 1536  # cuts a look keeps (each a texture per part); past it the least recently shown half goes
-@export var cuts_all_max := 12000  # cuts all looks keep together; past it every look drops its older half
-@export var skins_max := 6000  # dressed bones a look keeps (FolkTreePose.cut: a bone at the same ends draws the same pixels)
+@export var cuts_all_max := 4000  # cuts all looks keep together; past it every look drops its older half (each cut holds a texture per part: at 12000 a busy fight of 20 looks hit the renderer's RID limit, "Element limit reached")
+@export var skins_max := 2000  # dressed bones a look keeps (FolkTreePose.cut: a bone at the same ends draws the same pixels)
 @export var inbs_max := 4096  # in-between poses a look keeps (FolkTree._inbetween)
 
 const PATH := "res://Tuning/folk_live.tres"
