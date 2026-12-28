@@ -51,6 +51,7 @@ func _initialize() -> void:
 	cam.name = "Camera"
 	cam.set_script(load("res://Scripts/BattleCamera.gd"))
 	cam.position = Vector2(240, 135)  # the demo's frame: the world's top-left 480 x 270 (the project's viewport at zoom 1)
+	cam.set("framed", true)  # held there through preparation
 	_own(root, cam)
 	var battle := Node2D.new()
 	battle.name = "Battle"

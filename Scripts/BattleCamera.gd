@@ -24,6 +24,7 @@ static var pan_slider := CameraTuning.current().pan_default  # Settings: pan sen
 static var zoom_slider := CameraTuning.current().zoom_default  # Settings: zoom sensitivity, 0..100 (75 is how it was; CameraTuning.zoom_mult())
 static var mouse_pan := CameraTuning.current().mouse_pan_default  # Settings: a mouse press-and-drag pans the view (fingers always do)
 
+@export var framed := false  # the view opens where the scene put it (an authored opening shot: the Starnest) and holds there through preparation, till the player pans or the battle begins
 var hud: Node  # HUD: who's the player's, who's selected
 var battle: Battle
 var focus: Unit  # Home's pick: the unit it keeps to, until Home goes back to the player's unit
@@ -169,7 +170,7 @@ func hud_panels() -> Array[Rect2]:
 	if not hud:
 		return out
 	var c := hud.get_node_or_null("Root/Left") as Control  # the one bar (w77: no right one)
-	if c and c.visible:
+	if c and c.is_visible_in_tree():  # (the UI hidden: no panel stands over the map)
 		out.append(c.get_global_rect())
 	return out
 
@@ -266,7 +267,7 @@ func target() -> Unit:
 	if focus and is_instance_valid(focus) and focus.is_alive():
 		return focus
 	focus = null
-	if panned:
+	if panned or holds_frame():
 		return null
 	var a: Unit = actor if actor and is_instance_valid(actor) and actor.is_alive() else null
 	if a and a != player() and (a == _chasing or a.global_position.distance_to(global_position) > FAR):
@@ -274,6 +275,11 @@ func target() -> Unit:
 		return a
 	_chasing = null
 	return player()
+
+
+# Whether it holds the scene's framing (framed) now: in preparation, not panned by hand since.
+func holds_frame() -> bool:
+	return framed and battle != null and battle.phase == Battle.Phase.PREP
 
 
 func player() -> Unit:

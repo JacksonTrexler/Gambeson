@@ -3,7 +3,7 @@ extends Test
 # Scenarios (w97-scenarios, forges L6): the start screen lists Scenarios/ (Content kind scenario) in rank order, each one opens, and Play lays any map
 # under the HUD and keeps the wrapper names stats and places file by.
 
-const TODAY := ["Museum", "Astral Envoy", "Gamut's Tower", "Olentian Incursion", "Bedlam", "Arena"]
+const TODAY := ["Museum", "Astral Envoy", "Gamut's Tower", "Olentian Incursion", "Bedlam", "Arena", "Starnest"]
 
 
 func _names(e: Control) -> Array[String]:
@@ -14,7 +14,7 @@ func _names(e: Control) -> Array[String]:
 	return out
 
 
-# Entry lists the six it listed before, in that order, the Museum picked; a player's scenario joins after them and an arena scenario opens the arena.
+# Entry lists the seven it listed before, in that order, the Museum picked; a player's scenario joins after them and an arena scenario opens the arena.
 func test_list() -> void:
 	var e: Control = load("res://Scenes/entry.tscn").instantiate()
 	tree.root.add_child(e)

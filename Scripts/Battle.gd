@@ -645,6 +645,20 @@ func prep_use(o: Unit, k: Variant) -> StringName:
 	return &""
 
 
+const FULL_INTEL := 9  # recon levels full_intel() studies everything by: past any concealment and trick a battle lays
+
+# Full intel for side f: every unit and tile studied as far as preparation's intel ever goes (studied: FULL_INTEL), and sight unlimited
+# (no fog of war, every appearance made out). What the preparation screen looks like with nothing left to find out (the Starnest's
+# opening shot, docs/plans/starnest-scenario.md); a scripted reveal may call it too.
+func full_intel(f: Faction) -> void:
+	sight = false
+	var mine: Dictionary = studied.get_or_add(f, {})
+	for u: Unit in units.values():
+		mine[u] = FULL_INTEL
+	for c: Vector2i in map.get_used_cells():
+		mine[c] = FULL_INTEL
+
+
 # In preparation, o (the player) spends a use on k, an ally, a foe or a tile (prep_use()): the first fit
 # of Prep.USES. Intel: its side reads k a recon level better for the battle (_read()). Suspicion: o looks
 # harder at k - a tile, inspecting it (inspect()); a unit that fools it, doubting it (doubt()) - at advantage
