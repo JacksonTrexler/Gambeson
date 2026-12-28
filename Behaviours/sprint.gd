@@ -25,7 +25,7 @@ func apply(c: Cast) -> void:
 	var u := c.caster
 	var n := gain(c)
 	u.ap.append(AP.new(float(n), &"move"))
-	Unit.changed()
+	Unit.altered()
 	var debt := owed(n)
 	if debt > 0:
 		c.target = u

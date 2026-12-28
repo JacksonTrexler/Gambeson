@@ -261,14 +261,17 @@ var _inv: TreeChoice  # invert_choice(), likewise
 @export var armor: Item:  # sets its Defense (none: dex mod + con mod; see armor_defense())
 	set(v):
 		armor = v
+		altered()
 		_dress()
 @export var weapon: Item:  # can let its strength attacks use another stat (wielded())
 	set(v):
 		weapon = v
+		altered()
 		_dress()
 @export var trinket: Item:  # Heart Up
 	set(v):
 		trinket = v
+		altered()
 		_dress()
 		if banner:
 			banner.queue_redraw()  # its trim shows as a banner
@@ -447,7 +450,7 @@ var overcharge := 0:
 		overcharge = v
 		if v == 0:
 			timed.erase(OVERCHARGE)
-		changed()
+		altered()
 		overcharge_changed.emit(was, v)
 
 var stores: Dictionary[Reserve, int] = {}  # current amount of each reserve (below 0: debt, see _level_to())
@@ -702,6 +705,7 @@ func _ready() -> void:
 		c.visibility_layer = UI_LAYER  # the hide_ui key turns this layer off in the viewport (HUD._set_ui()): bars and glow are UI
 	# Skill entries hold per-unit state (rank, toggles), but scenes and roles share them: copy.
 	_role_slots.assign((role.innate if role else []).map(func(s: Slot): return s.duplicate()))
+	altered()  # (one made in a cast, a summon: what was found of it before it was set up goes)
 	innate.assign(innate.map(func(s: Slot): return s.duplicate()))
 	learned.assign(learned.map(func(s: Slot): return s.duplicate()))
 	picked = picked.duplicate()  # a scene's pre-selection, its own
@@ -735,6 +739,7 @@ func _ready() -> void:
 	sprite.material.shader = DESATURATE
 	set_saturation(1.0)
 	_flip()
+	altered()
 	_layout_bars()
 	_show_faction()
 	refit()
@@ -921,7 +926,7 @@ func shape(f: StringName, el: StringName, r: int, turns: int) -> void:
 # Back to itself.
 func unshape() -> void:
 	timed.erase(HASTE)
-	changed()
+	altered()
 	form = &""
 	form_turns = 0
 	form_rank = 0
@@ -1637,7 +1642,7 @@ func show_bar(key: StringName) -> void:
 	for i in hotbar.size():
 		if hotbar[i] and not _bar_fixed(hotbar[i]):
 			hotbar[i] = null
-			changed()
+			altered()
 	bar_key = key
 	if bars.has(key):
 		var saved: Array = bars[key]
@@ -1645,14 +1650,14 @@ func show_bar(key: StringName) -> void:
 			var sk: Skill = saved[i]
 			if sk and not _bar_fixed(sk) and sk not in hotbar and base_rank(sk) > 0 and _room(sk, i):
 				hotbar[i] = sk
-				changed()
+				altered()
 	else:
 		for x in slots:
 			if x.rank > 0 and slot_cost(x.skill) > 0 and not _bar_fixed(x.skill) and x.skill not in hotbar and key in Tags.expand(x.skill.tags):
 				var i := free_slot(x.skill)
 				if i >= 0:
 					hotbar[i] = x.skill
-					changed()
+					altered()
 	_arrange()
 
 
@@ -1668,7 +1673,7 @@ func set_equipped(bar: Array) -> void:
 	for i in hotbar.size():
 		if hotbar[i] and not hotbar[i].pillar():
 			hotbar[i] = null
-			changed()
+			altered()
 	for i in mini(bar.size(), hotbar.size()):
 		if bar[i] is Skill and bar[i] not in hotbar:
 			bar_place(bar[i], i)
@@ -1705,7 +1710,7 @@ func sync_bar() -> void:
 		var i := hotbar.find(sk)
 		if i >= 0:
 			hotbar[i] = null
-			changed()
+			altered()
 	if auto_equip:
 		for sk in fresh:
 			equip_skill(sk)
@@ -1741,20 +1746,20 @@ func _auto_put(s: Skill) -> bool:
 		var i := _auto_slot(s)
 		if i >= 0:
 			hotbar[i] = s
-			changed()
+			altered()
 		return i >= 0
 	if s in bars[&""]:
 		return true
 	var shown := hotbar
 	hotbar = bars[&""].duplicate()
-	changed()
+	altered()
 	var j := _auto_slot(s)
 	if j >= 0:
 		hotbar[j] = s
-		changed()
+		altered()
 	bars[&""] = hotbar
 	hotbar = shown
-	changed()
+	altered()
 	return j >= 0
 
 
@@ -1810,7 +1815,7 @@ func bar_place(s: Skill, i: int) -> bool:
 	var old := hotbar.find(s)
 	if old >= 0:
 		hotbar[old] = null
-		changed()
+		altered()
 	var hit: Array[int] = []  # the skills it takes the place of: whoever has a slot it needs, spanning or not
 	for j in range(i, i + c):
 		var a := anchor(j)
@@ -1819,12 +1824,12 @@ func bar_place(s: Skill, i: int) -> bool:
 	var swap: Skill = hotbar[hit[0]] if hit.size() == 1 else null
 	for a in hit:
 		hotbar[a] = null
-		changed()
+		altered()
 	hotbar[i] = s
-	changed()
+	altered()
 	if old >= 0 and swap and _run_ok(swap, old, false) and range(old, old + swap.slots_taken()).all(func(j: int): return slot_free(j)):
 		hotbar[old] = swap  # one skill for another: it takes the slots s left, if it fits there
-		changed()
+		altered()
 	_settle(was)
 	return true
 
@@ -1853,7 +1858,7 @@ func bar_clear(i: int) -> void:
 	if a >= 0 and not hotbar[a].pillar():
 		var was := hotbar.duplicate()
 		hotbar[a] = null
-		changed()
+		altered()
 		_settle(was)
 
 
@@ -1872,18 +1877,18 @@ func _settle(was: Array) -> void:
 func level_up() -> void:
 	level += 1
 	skill_points += 1
-	changed()
+	altered()
 	var was := max_hp
 	take_flex()
 	take_path()
 	_spec_on_level()
-	changed()
+	altered()
 	refit()
-	changed()
+	altered()
 	if is_alive():
 		hp += maxi(max_hp - was, 0)  # what the level brings, it gets at once
 	_arrange()
-	changed()
+	altered()
 	leveled_up.emit(self)
 
 
@@ -2546,7 +2551,7 @@ var _filling := false  # in _fill_bar()'s read stretch, which changes its bar: w
 func _fill() -> void:
 	var fresh := hotbar.is_empty()
 	hotbar.resize(bar_size())
-	changed()
+	altered()
 	if slots.any(func(x: Slot): return x.skill.passive and x.on and slot_cost(x.skill) > 0):
 		sync_bar()  # a unit with a passive on fills in auto-equip order first (w17: the order the w14 read side effect gave)
 	_keys = _slot_keys()
@@ -2560,7 +2565,7 @@ func _fill() -> void:
 	for x in slots:
 		if x.skill.pillar() and slot_cost(x.skill) > 0 and pinned >= 0:  # pillar skills take the last sure slots
 			hotbar[pinned] = x.skill
-			changed()
+			altered()
 			pinned -= 1
 	for pass_ in 2:  # the slots its passives grant join as they go on
 		for x in slots.filter(func(y: Slot): return not y.skill.pillar() and (not y.skill.passive or y.skill.toggle) and slot_cost(y.skill) > 0):
@@ -2568,20 +2573,20 @@ func _fill() -> void:
 				var i := free_slot(x.skill)
 				if i >= 0:
 					hotbar[i] = x.skill
-					changed()
+					altered()
 		for x in slots.filter(func(y: Slot): return not y.skill.pillar() and y.skill.passive and not y.skill.toggle and slot_cost(y.skill) > 0):
 			if x.skill not in hotbar:
 				var i := _auto_slot(x.skill)
 				if i >= 0:
 					hotbar[i] = x.skill
-					changed()
+					altered()
 					_arrange()
 	for x in slots:  # a unit setting up elects to slot what its items lend optional if it has room left (one with a full bar doesn't)
 		if link(x.skill) == &"optional" and x.skill not in hotbar:
 			var i := free_slot(x.skill)
 			if i >= 0:
 				hotbar[i] = x.skill
-				changed()
+				altered()
 				_arrange()
 
 
@@ -2621,7 +2626,7 @@ func _arrange() -> void:
 				from = queues.get("clover", [])
 			out.append(from.pop_front() if not from.is_empty() else null)
 		hotbar = _gather(out, now)
-		changed()
+		altered()
 		_keys = now
 	if grew and auto_equip:
 		auto_fill()
@@ -2891,6 +2896,7 @@ func heel() -> void:
 	afflict(FOLLOWING, 1, r)
 	_heel_ap = AP.new(float(r), &"move")
 	ap.append(_heel_ap)
+	altered()
 
 
 # After a walk (Battle.travel()): it, or the pet it keeps, apart from its partner now - Following Closely ends (unheel()).
@@ -2905,11 +2911,11 @@ func unheel() -> void:
 	if FOLLOWING not in timed:
 		return
 	timed.erase(FOLLOWING)
-	changed()
+	altered()
 	if _heel_ap:
 		_heel_ap.amount = 0.0
 		_heel_ap = null
-	changed()
+	altered()
 
 
 # Its standing with side f (Bio.clout): to f's units its persona goes this much further, or its
@@ -3025,7 +3031,7 @@ func hit(raw: float, tags: Array[StringName], by: Unit = null, rounds := 0) -> i
 		animate(&"hit")
 	if by and by != self and taken > 0:
 		by.wrongs[faction] = by.wrongs.get(faction, 0) + 1
-		changed()
+		altered()
 	return taken
 
 
@@ -3507,7 +3513,7 @@ func refit() -> void:
 	var bonus := roundi(stat(&"max_hp")) - roundi(stat(&"asphyxia") * grown) - int(burnt.get(&"hp", 0))
 	max_hp = maxi(grown + bonus, 1)
 	_hp_bonus = max_hp - authored
-	changed()
+	altered()
 	if hp > max_hp + over_max:
 		hp = max_hp + over_max
 	_arrange()  # items can grant slots (the Burning Bag)
@@ -3536,14 +3542,14 @@ func _sync_granted() -> void:
 		var i := hotbar.find(s)
 		if i >= 0:
 			hotbar[i] = null
-			changed()
+			altered()
 	var free := now.filter(func(s: Skill): return slot_cost(s) == 0)
 	var freed := false  # one on the bar that an item now lends free gives its slot up (it still works: not lost)
 	for s in free:
 		var i := hotbar.find(s)
 		if i >= 0:
 			hotbar[i] = null
-			changed()
+			altered()
 			_seen.erase(s)
 			freed = true
 	if freed or not lost.is_empty():
@@ -3811,6 +3817,7 @@ func add_overcharge(n: int, turns: int, spare := 0) -> void:
 		return
 	var a := Applied.new(turns + spare, 1)
 	a.total = turns
+	altered()
 	timed[OVERCHARGE] = a
 	overcharge += n
 
@@ -3990,13 +3997,14 @@ func spend_primed(s: Skill) -> void:
 		if _primes(e, s):
 			timed[e].scale = 0.0
 			_unprimed(e)
+			altered()
 
 
 func _unprimed(e: Effect) -> void:
 	var a: Applied = timed[e]
 	if a.rank <= 0 and a.scale <= 0.0:
 		timed.erase(e)
-		changed()
+		altered()
 
 
 # An interruption ends every primed status; whether any was.
@@ -4005,7 +4013,7 @@ func unprime() -> bool:
 	for e in timed.keys():
 		if e.stat == &"primed":
 			timed.erase(e)
-			changed()
+			altered()
 			was = true
 	return was
 
@@ -4914,7 +4922,7 @@ func refresh() -> void:
 		if form_turns <= 0:
 			unshape()
 	ap = _pools(false)
-	changed()
+	altered()
 	dock_ap(ap_penalty())  # what its stats take off its AP (Interdict) is a penalty like any other: Con AP first
 	_ap_start.assign(ap.map(func(p: AP): return p.amount))
 	_walk_ap.assign(ap.map(func(_p: AP): return 0.0))
@@ -5035,7 +5043,7 @@ func walked(n: int, cost: float) -> void:
 		for e in timed.keys():
 			if timed[e].until_move:
 				timed.erase(e)
-				changed()
+				altered()
 
 
 # Energy back as its side's turn ends, by activity() - but never Power (powered()). Resting: (con mod + wis mod) / 2 a turn,
@@ -5181,7 +5189,7 @@ func absorb_ap(n: float) -> float:
 			var t := minf(p.amount, n - took)
 			p.amount -= t
 			took += t
-	changed()
+	altered()
 	return took
 
 
@@ -5277,7 +5285,7 @@ func refund(s: Skill, share: float) -> int:
 	var fund: Variant = paid_with
 	if not ap.is_empty():
 		ap[0].amount += paid_ap * share
-		changed()
+		altered()
 	var n := floori(cost_from(s, fund, paid_cut) * share + 0.0001)
 	if fund is Reserve:
 		set_store(fund, store(fund) + n)
@@ -5300,7 +5308,7 @@ func regain(n: float, pool := &"") -> float:
 		return 0.0
 	var got := clampf(_ap_start[i] - ap[i].amount, 0.0, n)
 	ap[i].amount += got
-	changed()
+	altered()
 	return got
 
 
@@ -5333,6 +5341,7 @@ func stride(n: float) -> void:
 	var price := move_price(AP.new(0.0, &"move"))
 	if price < INF:
 		ap.append(AP.new(n * price, &"move"))
+		altered()
 
 
 # --- Walking is paid in AP only (MoveTuning): move_left() is the one count of the tiles its pools buy, for the walk, the AI and the HUD.
@@ -5416,6 +5425,7 @@ func can_stretch(use: StringName, cost: float, n: float, gap: float, blow: float
 	for p in real:
 		copy.append(AP.new(p.amount, p.only))
 	ap = copy
+	altered()
 	var fits := pay(cost, use)
 	if fits:
 		stride(n)
@@ -5424,6 +5434,7 @@ func can_stretch(use: StringName, cost: float, n: float, gap: float, blow: float
 			pay_move(gap)
 			fits = ap_for(blow_use) >= blow - 0.0001
 	ap = real
+	altered()
 	return fits
 
 
@@ -5451,7 +5462,7 @@ func pay_move(mp: float) -> void:
 		var take := minf(p.amount, mp * price)
 		p.amount -= take
 		mp -= take / price
-	changed()
+	altered()
 
 
 # AP available for a use (&"move" or &"skill").
@@ -5471,7 +5482,7 @@ func pay(n: float, use: StringName) -> bool:
 		var take := minf(p.amount, n)
 		p.amount -= take
 		n -= take
-	changed()
+	altered()
 	return true
 
 
@@ -5507,7 +5518,7 @@ func afflict(e: Effect, turns: int, at_rank := 1, source: Variant = null) -> App
 		_log_harm({effect = e, turns = turns, rank = at_rank})
 	var r := maxi(at_rank, timed[e].rank) if e in timed else at_rank
 	timed[e] = Applied.new(turns, r)
-	changed()
+	altered()
 	if e.stat == "forgotten":
 		sync_forgotten()
 	if e.stat in ["level", "disarm"]:
@@ -5532,7 +5543,7 @@ func disable(s: Skill, turns: int, curse := false, by: Unit = null, src: Skill =
 			postponed[x] = [maxi(was[0], d.turns), was[1] or d.curse]
 			continue
 		disabled[x] = maxi(disabled.get(x, 0), d.turns)
-		changed()
+		altered()
 		if src:
 			disabled_by[x] = src
 		if d.curse:
@@ -5557,7 +5568,7 @@ func release() -> void:
 		return
 	for x in postponed:
 		disabled[x] = maxi(disabled.get(x, 0), postponed[x][0])
-		changed()
+		altered()
 		if postponed[x][1]:
 			cursed[x] = true
 	postponed.clear()
@@ -5644,7 +5655,7 @@ func tick() -> void:
 		disabled[s] -= 1
 		if disabled[s] <= 0:
 			disabled.erase(s)
-			changed()
+			altered()
 			disabled_by.erase(s)
 			cursed.erase(s)
 			changed = true
@@ -5668,9 +5679,10 @@ func tick() -> void:
 		if a.fades and a.rank > 1:
 			a.rank -= 1
 			a.turns = 1
+			altered()
 		else:
 			timed.erase(e)
-			changed()
+			altered()
 	if OVERCHARGE not in timed:
 		overcharge = 0
 	sync_forgotten()
@@ -5788,7 +5800,7 @@ func wake() -> void:
 	for e in timed.keys():
 		if e.stat == "sleep":
 			timed.erase(e)
-			changed()
+			altered()
 	if doll is UvDoll and sprite:
 		FolkFx.stop(sprite)  # its sleepy emote ends
 
@@ -5874,7 +5886,7 @@ func _verify_fx() -> void:
 		var fresh := _gather_effects(v, ps)
 		if fresh != h.all or (v == null and ps != h.vals[&"on_passives"]):
 			fx_stale += 1
-			print("STALE effects of %s (viewer %s): %d held, %d fresh" % [name, v.name if v else "-", h.all.size(), fresh.size()])
+			print("STALE effects of %s (viewer %s): %d held, %d fresh [%s]" % [name, v.name if v else "-", h.all.size(), fresh.size(), " < ".join(get_stack().slice(1, 9).map(func(f): return "%s:%d" % [f.function, f.line]))])
 	reading = was
 
 
@@ -5888,8 +5900,8 @@ func forget() -> void:
 			_fx_stamp = _stamp()
 
 
-# (Tests, verify) What a unit's held values are worked out from, as it stands; in a stretch that a change ends (a turn's, an action's:
-# changed()), a cache found again with the stamp moved is a change that didn't call changed(): counted in fx_stale.
+# (Tests, verify) What a unit's held values are worked out from, as it stands; in a cast's stretch (hold_action()), a cache found again
+# with the stamp moved is a change that called neither changed() nor altered(): counted in fx_stale.
 func _stamp() -> Array:
 	var ke := _key_epoch
 	var kk := _key_kept
@@ -5917,7 +5929,9 @@ func _verify_stamp() -> void:
 					for j in now[5].size():
 						if j >= _fx_stamp[5].size() or now[5][j] != _fx_stamp[5][j]:
 							diff.append("k%d" % j)
-		print("STALE held of %s: stamp fields %s changed without changed() at %s" % [name, diff, " < ".join(get_stack().slice(2, 8).map(func(f): return "%s:%d" % [f.function, f.line]))])
+		var st := get_stack()
+		var tests := st.filter(func(f): return String(f.source).ends_with("_test.gd")).map(func(f): return "%s" % f.function)
+		print("STALE held of %s: stamp fields %s changed without changed() at %s [%s]" % [name, diff, " < ".join(st.slice(2, 12).map(func(f): return "%s:%d" % [f.function, f.line])), ",".join(tests)])
 	_fx_stamp = now
 
 
@@ -5938,7 +5952,7 @@ func _held_fx(viewer: Unit) -> Dictionary:
 		_fx_steady = steadied
 		if verify_fx:
 			_fx_stamp = _stamp()
-	elif verify_fx and reading <= _turn_level and not _filling:
+	elif verify_fx and reading > 0 and reading == _action_level and not _filling:
 		_verify_stamp()
 	elif _filling:  # the bar changes as it fills: keep what was found for the last two states of it (F25), so a state it comes back to is not found again
 		var bar := hotbar.hash()
@@ -5950,6 +5964,8 @@ func _held_fx(viewer: Unit) -> Dictionary:
 			_fx_old_bar = _fx_bar
 			_fx_bar = bar
 			_fx_keep = null
+			if verify_fx:
+				_fx_stamp = _stamp()  # (the bar's window keeps what was found for each state of it)
 	var held: Variant = _fx.get(viewer)
 	if held == null:
 		var saw := false  # something here that viewer saw through (the list leaves it out)
@@ -6149,6 +6165,14 @@ static func planning() -> bool:
 # something anyway (a foresee that rolls the song's check: Battle.lured()) is caught here.
 static func changed() -> void:
 	if reading > 0 and reading <= _turn_level:
+		_epoch += 1
+
+
+# A change only a cast's own stretch (hold_action()) has to hear of: AP, a status off, the bar, Downed, uses... (wt16-castp95 hooked them
+# where a cast makes them, found by verify). Inside a cast it ends what was found, as changed() does; at a turn's level (the AI weighing,
+# a pretend payment in Unit.can_stretch()) and in a planning stretch it is nothing, as it was before casts were stretches.
+static func altered() -> void:
+	if reading > 0 and reading == _action_level:
 		_epoch += 1
 
 

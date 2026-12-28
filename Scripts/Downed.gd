@@ -58,7 +58,7 @@ static func takes(u: Unit, was: int, now: int) -> bool:
 	if s:
 		if now > 0:
 			u.dbno = null
-			Unit.changed()
+			Unit.altered()
 			u.dbno_changed.emit(u, &"saved")
 		elif now < -s.limit:
 			succumb(u, &"limit")
@@ -76,7 +76,7 @@ static func takes(u: Unit, was: int, now: int) -> bool:
 	s.left = maxi(s.rule.rounds * s.rank, 1)
 	s.limit = maxi(roundi(s.rule.limit * s.rank * u.max_hp), 0)
 	u.dbno = s
-	Unit.changed()
+	Unit.altered()
 	u.healed_by = null
 	u.dbno_changed.emit(u, &"down")
 	return true
@@ -89,7 +89,7 @@ static func succumb(u: Unit, why: StringName) -> void:
 	if u.dbno == null:
 		return
 	u.dbno = null
-	Unit.changed()
+	Unit.altered()
 	u.dbno_changed.emit(u, why)
 	u.died.emit(u)
 

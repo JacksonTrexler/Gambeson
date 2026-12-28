@@ -104,7 +104,7 @@ func note(u: Unit) -> bool:
 	u.unease_checks += 1
 	if not won and not battle.resolved.convert(u):  # Resolute: no unease, a stack of Resolve in its place
 		u.unease = minf(u.unease + eased(u, t.gain, battle.bonds), t.cap)
-		Unit.changed()
+		Unit.altered()
 		battle.anxious.emit(u, u.unease)
 		judge(u)
 	return won
@@ -115,7 +115,7 @@ func unsettle(u: Unit, amount: float) -> void:
 	if not u.is_alive() or amount <= 0.0 or battle.resolved.convert(u):
 		return
 	u.unease = minf(u.unease + eased(u, amount, battle.bonds), AnxietyTuning.current().cap)
-	Unit.changed()
+	Unit.altered()
 	battle.anxious.emit(u, u.unease)
 	judge(u)
 
@@ -167,7 +167,7 @@ func judge(u: Unit) -> void:
 		u.afflict(status, 99)
 	elif status in u.timed and u.unease <= calm_at(u):
 		u.timed.erase(status)
-		Unit.changed()
+		Unit.altered()
 
 
 # Each of a side's turns begins: its units' unease eases, then what frets them (the `fret` stat: Unnerved ??) unsettles them anew.
@@ -176,7 +176,7 @@ func _on_turn(_was: Faction, now: Faction) -> void:
 	for u in battle.members(now):
 		if u.unease > 0.0:
 			u.unease = maxf(u.unease - t.calm - (t.panic_calm if u.panicked() else 0.0), 0.0)
-			Unit.changed()
+			Unit.altered()
 		var fret := u.stat(&"fret")
 		if fret > 0.0:
 			unsettle(u, fret)
