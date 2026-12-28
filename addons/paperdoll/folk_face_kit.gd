@@ -560,7 +560,9 @@ static func _lidded(cells: Dictionary, w: int, lid: int, sq: int, which: String,
 		1:  # slight: the lid's edge half over the top
 			for i in w:
 				var k := Vector2i(i, 0)
-				cells[k] = "l" if cells[k] == "W" else ("t" if cells[k] == "T" or cells[k] == "B" else cells[k])
+				var c0 := String(cells.get(k, ""))
+				if c0 != "":
+					cells[k] = "l" if c0 == "W" else ("t" if c0 == "T" or c0 == "B" else c0)
 		2:  # half: the lid's dark edge where the top was
 			for i in w:
 				cells[Vector2i(i, 0)] = "L"
@@ -568,7 +570,9 @@ static func _lidded(cells: Dictionary, w: int, lid: int, sq: int, which: String,
 			for i in w:
 				cells[Vector2i(i, 0)] = "s"
 				var k := Vector2i(i, 1)
-				cells[k] = "l" if cells[k] == "W" else ("b" if cells[k] == "B" or cells[k] == "T" else cells[k])
+				var c1 := String(cells.get(k, ""))  # a one-row eye (a dot, at a far facing) has no second row
+				if c1 != "":
+					cells[k] = "l" if c1 == "W" else ("b" if c1 == "B" or c1 == "T" else c1)
 			cells[Vector2i(-1, 1)] = "l"
 		4:  # closed: the eye's spot skin, a soft lash line along its bottom (two long at least)
 			for i in w:
