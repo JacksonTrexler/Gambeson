@@ -178,6 +178,7 @@ static func _act(b: Battle, u: Unit, posture: StringName) -> Array[String]:
 	if posture == &"":
 		Generalship.plan(b, u)  # its army's general orders its leaders on the first of the army to act each side turn (a unit of no army: nothing)
 	_phase(&"general")
+	Unit.begin_read()  # the turn is one stretch (Unit.suspend()): what each unit's effects and readings come to is found once between the changes it makes, not per question
 	if posture == &"" and _calm(b, u):
 		_phase(&"drill")
 		_drill(b, u, log)
@@ -189,6 +190,7 @@ static func _act(b: Battle, u: Unit, posture: StringName) -> Array[String]:
 		_prowl(b, u, log)
 	else:
 		await _full(b, u, posture, log)
+	Unit.end_read()
 	_phase(&"")
 	u.set_meta(&"calm_hp", u.hp)  # what it ended its turn on: less next turn, it was hurt (_calm())
 	u.remove_meta(&"fixed_aim")
@@ -881,9 +883,9 @@ static func _make_way(b: Battle, u: Unit, s: Skill, t: Unit, log: Array[String])
 		if aside == o.cell:
 			continue
 		var was := o.cell
-		var won := b.check(o, &"wis_dex", null, Hybrid.dc(&"medium", &"wis_dex"), {"bonus": b.bonds.mod(o, u)}).won  # partners step aside for each other (Bonds)
+		var won: bool = _change(func() -> bool: return b.check(o, &"wis_dex", null, Hybrid.dc(&"medium", &"wis_dex"), {"bonus": b.bonds.mod(o, u)}).won)  # partners step aside for each other (Bonds)
 		log.append("%s %s for %s" % [o.name, "steps aside" if won else "fails to step aside", u.name])
-		if won and b.place(o, aside):
+		if won and _change(b.place.bind(o, aside)):
 			return was
 	return t.cell
 
@@ -1263,10 +1265,11 @@ static func _study(b: Battle, u: Unit, log: Array[String]) -> void:
 			var r := b.study(u, it)
 			if r.is_empty():
 				return
-			u.pack.erase(it)
 			var t: Dictionary = u.fancy(r.tweaks) if r.passed else {}
-			if not t.is_empty():
-				u.tweak(t)
+			_change(func():
+				u.pack.erase(it)
+				if not t.is_empty():
+					u.tweak(t))
 			log.append("%s reads %s%s" % [u.name, it.name, ", takes %s" % t.label if not t.is_empty() else (", learns nothing" if r.passed else " and fails")])
 			return
 
@@ -2299,7 +2302,7 @@ static func _pop(b: Battle, u: Unit, log: Array[String]) -> bool:
 	if float(u.hp) > StackTuning.current().pop_below * u.max_hp:
 		return false
 	var from := u.cell
-	if not b.pop(u):
+	if not _change(b.pop.bind(u)):
 		return false
 	log.append("%s pops from %s to %s" % [u.name, from, u.cell])
 	return true
@@ -2471,7 +2474,15 @@ static func _line_up(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 		sizes.append(t.stat(&"size"))
 	var state := b.rng.state  # planning mustn't use up the battle's rng
 	var worth := {}  # tile -> [the most a blow from it adds, that skill]
+	var cap := longest + LINE_UP_MARGIN  # the farthest a skill reaches from any tile (the bound `within` puts on the foes): a tile with no foe that near isn't stood on (w15-aiturn: every tile of the walk was, 36 ms)
 	for c in b.cells_near(u.cell, ceili(u.move_left())):
+		var near := false
+		for i in foes.size():
+			if Vector2(c).distance_to(Vector2(foes[i].cell)) <= cap + 0.02 * sizes[i] + 0.0001:
+				near = true
+				break
+		if not near:
+			continue
 		var best: Variant = b.standing(u, c, func() -> Variant:
 			var top: Variant = null
 			var away: Array[float] = []  # each foe's distance from here
@@ -2671,7 +2682,7 @@ static func _remember(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> void
 	for o: Unit in reads:
 		var r: Read = reads[o]
 		if o.is_alive() and (_foe(u, r) or (r.located() and r.faction == null)):
-			b.sighted(u.faction, o, r.cell, Unit.pace_range(float(r.stats.get(&"movement", 0.0))))
+			_change(b.sighted.bind(u.faction, o, r.cell, Unit.pace_range(float(r.stats.get(&"movement", 0.0)))))
 
 
 # No foe in sight: it heads for where its side last made one out, the nearest first. Reaching the spot
@@ -2774,6 +2785,15 @@ static func _command(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 
 # Whether u has spent its planning budget this turn (AiTuning.leader_ms for a leader, unit_ms for the rest; 0: no limit). The turn's start is
 # set by act(): optional lookahead (a retreat's claims) is dropped past it.
+# A change the turn makes itself, outside Battle's actions (those put its stretch by themselves: Journal.open()): made with the
+# turn's stretch put by (Unit.suspend()), so it runs as it would with none open, and what was found before it is found afresh after.
+static func _change(f: Callable) -> Variant:
+	var held := Unit.suspend()
+	var out: Variant = f.call()
+	Unit.resume(held)
+	return out
+
+
 # (Profiling) The turn moves on to phase `name` (&"": it ends): the time since the last mark goes to the phase it was in. Nothing while phasing is off.
 static func _phase(name: StringName) -> void:
 	if not phasing:
@@ -2829,7 +2849,7 @@ static func _undine(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 		if x.skill.toggle and u.equipped(x.skill) and x.skill.effects.any(func(e: Effect): return e.stat == "mist"):
 			vapor = x
 	if vapor and not vapor.on and u.hp * 2 < u.max_hp:
-		u.toggle(vapor.skill)
+		_change(u.toggle.bind(vapor.skill))
 		log.append("%s vaporizes" % u.name)
 	if u.stat(&"mist") > 0.0:
 		var target := _best_target(u, reads)
@@ -3482,7 +3502,7 @@ static func _low(u: Unit, pool: Variant) -> bool:
 # A switch of what it runs on that it began on an earlier turn (Unit.toggle()), it finishes as this one
 # opens: held a turn idle, it carries over what it can.
 static func _finish_switch(u: Unit, log: Array[String]) -> void:
-	if u.channel and u.channel.switch != null and u.toggle(u.channel.skill):
+	if u.channel and u.channel.switch != null and _change(u.toggle.bind(u.channel.skill)):
 		log.append("%s finishes switching" % u.name)
 
 
@@ -3497,7 +3517,7 @@ static func _switch(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 		return false
 	for x in u.slots:
 		var to: Variant = &"energy" if x.on else Unit.replacer(x.skill)
-		if Unit.replacer(x.skill) and x.skill not in u.disabled and u.equipped(x.skill) and worth.any(func(w: Skill): return _pays(u, to, w)) and u.toggle(x.skill):
+		if Unit.replacer(x.skill) and x.skill not in u.disabled and u.equipped(x.skill) and worth.any(func(w: Skill): return _pays(u, to, w)) and _change(u.toggle.bind(x.skill)):
 			log.append("%s switches to %s" % [u.name, to.name if to is Reserve else "Energy"])
 			return true
 	return false

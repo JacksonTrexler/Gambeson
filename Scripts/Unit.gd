@@ -5964,6 +5964,23 @@ static func end_read() -> void:
 	reading = maxi(reading - 1, 0)
 
 
+# A change made while a stretch is open around it (AI._act() holds one for a unit's whole turn, its planning between
+# changes): the stretch is put by for the change's length - reading 0, as outside any, so each part of it finds afresh as
+# ever - and taken up again after it (resume()), with everything found afresh (a new epoch). Battle's actions put it by
+# themselves (Journal.open()); the AI's own few changes outside them (AI._change()) and the frames a paced turn lets by
+# (Pace.breathe()) too. Returns what resume() takes. (w15-aiturn: one stretch a turn, not ~140, halved a busy turn.)
+static func suspend() -> int:
+	var was := reading
+	reading = 0
+	return was
+
+
+static func resume(was: int) -> void:
+	if was > 0:
+		reading = was
+		_epoch += 1
+
+
 func _gather_effects(viewer: Unit, passives: Variant = null) -> Array:
 	var out := []
 	var own := {}
