@@ -26,7 +26,7 @@ point: for arms and weapons too. if a halfling rogue wants to use a staff that n
 3. **The clock.** In battle a unit's `AnimatedSprite2D` plays a *timing track* (`FolkRuntime.clock`): the animations, frame counts, rates
    and loops `UvFolk.tables` gives, every frame one shared blank texture. Nothing is composed for it, so `Unit.animate` keeps every rule of
    when and what (lead-ins, flourishes, fallbacks, `animation_finished`). The tree (`follow`) poses the track's key frame and, between it
-   and the next, the in-between its `frame_progress` has reached at `inbetween_fps` (24): each joint walks the whole-pixel path between
+   and the next, the in-between its `frame_progress` has reached at the animation's draw rate (below, "Draw rate"): each joint walks the whole-pixel path between
    the keys (`FolkTreePose.inbetween`). A key frame shows exactly what the baked frame would. The track's "default" frame carries the
    tree's drawing (portraits); a key frame's blank gets the tree's drawing the first time it shows (what reads the sprite's texture: a
    ghost as it falls, a stack's echo).
@@ -42,7 +42,8 @@ point: for arms and weapons too. if a halfling rogue wants to use a staff that n
 
 `FolkRuntime.sheet(fig, anims, fps, pad)`: one row per animation, its frames (in-betweens included) from the tree's `render()`;
 `save_sheet` / `write_sheet` write the PNG and its layout (`<name>.json`: anims and frame counts, cell, pad, fps). Bioforge: **Export
-sheet** (idle, walk, run, attack, cast at 16 fps, to `user://exports/`). `FolkRuntime.frames_of(fig, anim, fps)` gives the frames.
+sheet** (idle, walk, run, attack, cast at 16 fps, to `user://exports/`). `FolkRuntime.frames_of(fig, anim, fps)` gives the frames. A sheet
+has one frame rate, so its frames are even in time (`FolkTree.play_frames`), not the live tree's key-priority draw rate.
 
 ## Hand items: any item in either hand
 
@@ -125,6 +126,35 @@ walk, attack and cast on the tree, in-betweens and all, as one connected drawing
 
 Combos, flourish inserts with a glint or gleam, holds by state, knee bend and the float style: docs/folk/combat.md.
 
+## Draw rate
+
+Jackson, 2026-12-27: "throttle it to 10 per second / adjust based on how fine grained the animation data is / configurable by animation
+via slider or write in within bioforge. / key poses should get frame priority". `FolkRate` (addons/paperdoll/folk_rate.gd) says how many
+drawings a second the live tree makes of an animation; the unit's timing track still says when each key comes.
+
+- **The rate.** The project setting `gambeson/folk/draw_rate` (10; `auto` also taken; 0 keys only) unless something nearer says
+  otherwise, looked up in this order: the figure's own `draw_rate` (a number or `auto` for all its animations, or `{anim: rate}`), the
+  rig's `draw_rate.styles[style][anim]`, the rig's `draw_rate.anims[anim]` (Assets/rigs/folk.d/80-rate.json; idle and debuffed are
+  `auto`), the rig's `draw_rate.default`. A name is tried as played, then its stems (`attack!` > `attack`, `staff.cast` > `staff`),
+  then the animation its keys come from. `FolkTree.inbetween_fps` set to 0 or more forces one rate on a tree (tests, the smooth probe).
+- **Auto** (`FolkRate.auto`): the whole-pixel steps the busiest joint takes along its walked path between neighbouring keys
+  (`FolkTreePose.walk`), summed over the animation and divided by its time, rounded and clamped to `draw_rate.auto` (6..24). Held
+  stretches count nothing; the same keys in half the time get twice the rate. The tavern figure: idle 10, dazed 6, walk, run, cast and
+  attack 24 (the top).
+- **Key priority** (`FolkRate.steps`, `FolkTreePose.table_schedule`, `FolkTree.host_steps`). Every key is drawn, as itself, at its own
+  time; the drawings between two keys split that key's time evenly; a running count keeps the whole animation at the rate (8 keys at 8
+  a second drawn at 10: 1, 2, 1, 1, 1, 2, 1, 1). A key is never skipped, so keys faster than the rate are drawn keys only, at their own
+  rate (a walk's 16 a second at the default 10 draws its 8 keys and nothing between). A one-shot holds its last key one drawing. The
+  animation lasts exactly as long as its keys at any rate; in battle the timing track's frame and progress pick the drawing.
+- **Live effects** (FolkFx emotes) walk between their steps at the project's rate (auto: the bounds' middle).
+- **Bioforge**, Animate tab, under Play (`Scripts/BioforgeRate.gd`): Draw rate Default / Auto / Fixed, a slider (0..30) and a typed
+  value (0..60), the resolved rate in words. Play shows the live tree playing the animation at that rate (no longer a 0.15 s timer over
+  the edited poses). **Save rate** writes `draw_rate.anims[anim]` into 80-rate.json (Default takes the entry away).
+- **Checks.** Tests/folk_rate_test.gd (default 10, the arithmetic, every key drawn at its time at 0..24, duration unchanged, auto
+  bounds and order, overrides, a unit following at its rate, Bioforge); Tests/folk_smooth_test.gd `test_clean_at_every_rate` (no
+  reversal or other flag at 6, 8, 10, 12, 16, 20, 24 and each animation's own). Samples: `Util/folk_rate_capture.gd` then
+  `Util/folk_rate_gif.py` (each drawing its own time; a dot marks a key).
+
 ## Faces, emotes, injuries
 
 Eyes as parameters, emotes on the tree (intimidate, doze, sleep, the reels by hit direction), dirt and blood, and the circlet wrapped
@@ -141,4 +171,5 @@ energetic idle and swaying curls, the randomized party, a dark scene and its GIF
   fallback (`UvFolk.frame`) draws upright items upright but not attachments or part tags.
 - Items don't scale with the body (pixel art): long ones slide; a short body's dagger is the same dagger.
 - The off hand turns an item that isn't upright by a fixed step; it doesn't swing it (no off-hand attacks yet).
+- Exported sheets are even in time; per-frame durations (key priority in a sheet) aren't written yet.
 - Bioforge's Animate tab edits poses and exports sheets; building a look (slots, colours) is the Tavern's.

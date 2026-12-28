@@ -54,7 +54,7 @@ var _frames: Array[ImageTexture] = []
 var live: FolkTree  # a folk look plays here on its live part tree (FolkRuntime.live()), its own clock: in-betweens, nothing baked
 var _live_sig := ""
 var _fx_steps: Array = []  # a live effect's steps still to play over the tree (wince)
-const LIVE_FPS := 16.0  # the live preview's frame rate: the key poses' time, filled with whole-pixel in-betweens
+const LIVE_FPS := -1.0  # the live preview's draw rate: each animation's own (FolkRate: the project's 10, the rig's per animation, auto), keys always drawn
 var _at := 0
 
 var preview: TextureRect

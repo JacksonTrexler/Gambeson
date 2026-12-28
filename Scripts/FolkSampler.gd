@@ -10,7 +10,7 @@ const SCENE := "res://Scenes/folk_sampler.tscn"
 const PARTS := "res://Assets/uv/parts/folk/"
 const P := "res://Assets/uv/pieces/folk/"
 const SCALE := 2
-const FPS := 16.0  # the live trees' frame rate: the key poses' time, filled with in-betweens
+const FPS := -1.0  # the live trees' draw rate: each animation's own (FolkRate), keys always drawn, in-betweens between
 const TORSOS := {
 	"robe": [["robe-long", "shirt-tunic"], ["robe-short", "shirt-tunic", "belt"]],
 	"plate": [["cuirass", "pauldrons", "cuisses", "greaves", "gauntlets"], ["cuirass", "tassets", "leg-plate", "vambraces"]],
