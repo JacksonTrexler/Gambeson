@@ -70,8 +70,11 @@ static func chain(name: String, K := {}) -> Array:
 		n = n.substr(0, n.rfind("."))
 		out.append(n)
 	var keys: Array = K.get("keys", [])
+	var k0 := 0
+	while k0 < keys.size() - 1 and (keys[k0][1] as Dictionary).get("lead", false):
+		k0 += 1  # an attack's lead from the idle (FolkCombat.phased) isn't where its keys come from
 	if not keys.is_empty():
-		var a := String((keys[0][1] as Dictionary).get("a", ""))
+		var a := String((keys[k0][1] as Dictionary).get("a", ""))
 		if a != "" and not out.has(a):
 			out.append(a)
 	return out

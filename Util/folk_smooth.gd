@@ -95,7 +95,7 @@ static func trace(fig: Dictionary, anim: String, held := &"", fps := FPS) -> Dic
 		t.sync_host()
 		frames.append(_record(t.current, n, 0))  # the loop's first key again: the seam
 	s.free()
-	return {"anim": anim, "loop": loop, "steps": steps, "sched": S, "keys": n, "frames": frames, "paths": paths}
+	return {"anim": anim, "loop": loop, "steps": steps, "sched": S, "keys": n, "frames": frames, "paths": paths, "subs": subs}
 
 
 # A live effect (an emote: doze, sleep, intimidate ...) played by FolkFx over a unit standing on its first idle key, as trace() records an
@@ -282,14 +282,16 @@ static func check(tr: Dictionary) -> Dictionary:
 		var seam: bool = tr["loop"] and b == F.size() - 1
 		var ka: int = F[a]["key"]
 		var tag := "%s k%d>%d" % [tr["anim"], ka, F[b]["key"] % int(tr["keys"])]
-		_move(F.slice(a, b + 1), (tr["paths"] as Dictionary).get(ka, {}), tag, out, seam)
+		var subs: Array = tr.get("subs", [])
+		_move(F.slice(a, b + 1), (tr["paths"] as Dictionary).get(ka, {}), tag, out, seam, subs[ka] if ka < subs.size() else {})
 	var counts := {}
 	for k: String in KINDS:
 		counts[k] = (out[k] as Array).size()
 	return {"flags": out, "counts": counts}
 
 
-static func _move(M: Array, paths: Dictionary, tag: String, out: Dictionary, seam: bool) -> void:
+# sub: the move's first key's sub-frame: its ease (FolkTreePose.ease_t: an attack's slow phases) says where on the path each drawing falls.
+static func _move(M: Array, paths: Dictionary, tag: String, out: Dictionary, seam: bool, sub := {}) -> void:
 	var first: Dictionary = M[0]
 	var last: Dictionary = M[-1]
 	var JA: Dictionary = first["joints"]
@@ -328,8 +330,8 @@ static func _move(M: Array, paths: Dictionary, tag: String, out: Dictionary, sea
 					sign = signi(d)
 				var step_lim := lim if drawings > 1 else maxi(lim, absi(D[ax]))  # two keys side by side: their own distance
 				if not path.is_empty() and drawings > 1:  # the natural path's own move over this drawing's time (a swing is fast mid-arc)
-					var n0 := float(path[roundi(float(i - 1) / float(drawings) * SAMPLES)][ax])
-					var n1 := float(path[roundi(float(i) / float(drawings) * SAMPLES)][ax])
+					var n0 := float(path[roundi(FolkTreePose.ease_t(sub, float(i - 1) / float(drawings)) * SAMPLES)][ax])
+					var n1 := float(path[roundi(FolkTreePose.ease_t(sub, float(i) / float(drawings)) * SAMPLES)][ax])
 					step_lim = maxi(step_lim, ceili(absf(n1 - n0) - 1e-6) + 1)
 				if absi(d) > step_lim:
 					(out["leap"] as Array).append("%s: %s %s steps %d px (its path %.1f px over %d drawings)" % [tag, j, "xy"[ax], d, nat[1], drawings])
@@ -337,8 +339,8 @@ static func _move(M: Array, paths: Dictionary, tag: String, out: Dictionary, sea
 					(out["drift"] as Array).append("%s: %s %s moves %d at step %d though both keys hold it" % [tag, j, "xy"[ax], d, M[i]["step"]])
 				if pj != "" and M[i]["joints"].has(pj) and d != 0 and not path.is_empty():
 					var pd: int = ((M[i]["joints"][pj] as Vector2i) - (M[i - 1]["joints"][pj] as Vector2i))[ax]
-					var t0 := float(i - 1) / float(drawings)
-					var t1 := float(i) / float(drawings)
+					var t0 := FolkTreePose.ease_t(sub, float(i - 1) / float(drawings))
+					var t1 := FolkTreePose.ease_t(sub, float(i) / float(drawings))
 					var nd := float(path[roundi(t1 * SAMPLES)][ax]) - float(path[roundi(t0 * SAMPLES)][ax])
 					if pd != 0 and signi(pd) != signi(d) and nd * pd > 0.0:
 						(out["against"] as Array).append("%s: %s %s steps %d against %s's %d" % [tag, j, "xy"[ax], d, pj, pd])

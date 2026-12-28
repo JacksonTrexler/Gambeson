@@ -32,6 +32,8 @@ static func play(on: AnimatedSprite2D, as_doll: Paperdoll, name: String, at_stre
 	fx.playing = name
 	fx.strength = clampf(at_strength, MIN_STRENGTH, MAX_STRENGTH)
 	fx.steps = scaled(e.get("steps", []), fx.strength)
+	if FolkCombat.reel_effect(name):  # a reel tips the head against its lean instead of pushing it back and up (docs/folk/combat.md)
+		fx.steps = fx.steps.map(func(st: Dictionary) -> Dictionary: return FolkCombat.reeled(st))
 	fx.looping = bool(e.get("loop", false))
 	fx.loop_from = scaled_index(e.get("steps", []), int(e.get("loop_from", 0)), fx.strength)
 	fx.fps = float(e.get("fps", 12))

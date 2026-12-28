@@ -2,7 +2,7 @@ extends Test
 
 # The live tree's draw rate (docs/folk/runtime.md, "Draw rate"; Jackson, 2026-12-27: "throttle it to 10 per second / adjust based on how
 # fine grained the animation data is / configurable by animation via slider or write in within bioforge. / key poses should get frame
-# priority"). FolkRate: the project's 10 a second, the rig's per animation (and per style), the figure's own, auto from the keys; key
+# priority"). FolkRate: the project's 8 a second, the rig's per animation (and per style), the figure's own, auto from the keys; key
 # priority: every key drawn at its own time, in-betweens between, the animation as long as its keys.
 
 const RT := "res://Assets/uv/folk/runtime/%s.json"
@@ -16,16 +16,17 @@ static func _sum(a: Array) -> float:
 	return t
 
 
-func test_default_ten() -> void:
-	ok(is_equal_approx(float(ProjectSettings.get_setting(FolkRate.SETTING, -1)), 10.0) and is_equal_approx(float(FolkRate.project()), 10.0),
-			"the project setting %s: 10 drawings a second" % FolkRate.SETTING)
+# Jackson, 2026-12-28: "in general, lower fps somewhat without dropping frames per animation": 8 (was 10), keys still all drawn.
+func test_default_eight() -> void:
+	ok(is_equal_approx(float(ProjectSettings.get_setting(FolkRate.SETTING, -1)), 8.0) and is_equal_approx(float(FolkRate.project()), 8.0)
+			and is_equal_approx(FolkRate.DEFAULT, 8.0), "the project setting %s: 8 drawings a second" % FolkRate.SETTING)
 	var fig := UvFigure.json(RT % "u-orc-tiara-ai")
-	ok(is_equal_approx(FolkRate.rate_of(fig, "walk"), 10.0) and is_equal_approx(FolkRate.rate_of(fig, "attack"), 10.0), "an animation the rig doesn't list: 10")
+	ok(is_equal_approx(FolkRate.rate_of(fig, "walk"), 8.0) and is_equal_approx(FolkRate.rate_of(fig, "attack"), 8.0), "an animation the rig doesn't list: 8")
 	var t := FolkTree.new()
 	t.build(fig)
-	ok(t.inbetween_fps < 0.0 and is_equal_approx(t.draw_rate("cast"), 10.0), "a live tree draws each animation at its own rate, 10 by default")
+	ok(t.inbetween_fps < 0.0 and is_equal_approx(t.draw_rate("cast"), 8.0), "a live tree draws each animation at its own rate, 8 by default")
 	t.play("cast")
-	ok(is_equal_approx(t.fps, 10.0), "play() with no rate: the animation's own (%s)" % t.fps)
+	ok(is_equal_approx(t.fps, 8.0), "play() with no rate: the animation's own (%s)" % t.fps)
 	t.free()
 	ok(FolkRate._norm("auto") == "auto" and is_equal_approx(float(FolkRate._norm("12")), 12.0) and FolkRate._norm("fast") == null and is_equal_approx(float(FolkRate._norm(500)), FolkRate.MOST),
 			"a rate as written: a number, auto, or nothing")
@@ -41,6 +42,7 @@ func test_steps() -> void:
 	ok(FolkRate.even(5, 8.0, true, 0.0) == [1, 1, 1, 1, 1], "rate 0: keys only")
 	var d := FolkRate.steps([0.1, 0.3, 0.1, 0.5], true, 10.0)
 	ok(d == [1, 3, 1, 5], "keys of different lengths: drawings by each key's time (%s)" % [d])
+	ok(FolkRate.steps([0.1, 0.1, 0.1, 0.1], false, 8.0, [2, 1, 3, 1]) == [2, 1, 3, 1], "a key's own fewest drawings (sub draw: an attack's slow phase) whatever the rate")
 
 
 # Every key is drawn at its own time, at every rate, and the animation lasts as long as its keys.
@@ -54,7 +56,11 @@ func test_keys_always_drawn_duration_unchanged() -> void:
 	for an: String in ["idle", "walk", "attack", "cast", "dazed"]:
 		var K := FolkTreePose.table_keys(fig, an)
 		var N: int = (K["keys"] as Array).size()
-		var want := float(N) / float(K["fps"])
+		var KD := FolkTreePose.key_durs(K)  # each key's own length (an attack's phases time them: docs/folk/combat.md)
+		var starts: Array = [0.0]
+		for kd: float in KD:
+			starts.append(float(starts[-1]) + kd)
+		var want := float(starts[-1])
 		for r: float in RATES:
 			var S := FolkTreePose.table_schedule(fig, K, r)
 			var seen := {}
@@ -63,11 +69,11 @@ func test_keys_always_drawn_duration_unchanged() -> void:
 				if int(d["step"]) == 0:
 					seen[int(d["key"])] = true
 					all = all and d["pose"] == K["keys"][int(d["key"])][0]
-					all = all and absf(at - float(d["key"]) / float(K["fps"])) < 1e-6  # the key at its own time
+					all = all and absf(at - float(starts[int(d["key"])])) < 1e-6  # the key at its own time
 				at += float(d["dur"])
 			all = all and seen.size() == N
 			timed = timed and absf(at - want) < 1e-6
-			if r == 10.0:
+			if r == 8.0:
 				said.append("%s %d keys %d drawings" % [an, N, S.size()])
 	ok(all, "every key drawn, as itself, at its own time, at rates 0 to 24 (%s)" % ", ".join(PackedStringArray(said)))
 	ok(timed, "the animation's length of time is its keys' whatever the rate")
@@ -94,7 +100,7 @@ func test_keys_always_drawn_duration_unchanged() -> void:
 # Auto: from how far the joints move between keys, within the bounds, more for a denser animation.
 func test_auto() -> void:
 	var b := FolkRate.bounds()
-	ok(is_equal_approx(b.x, 6.0) and is_equal_approx(b.y, 24.0), "the auto bounds from the rig: 6 to 24")
+	ok(is_equal_approx(b.x, 5.0) and is_equal_approx(b.y, 20.0), "the auto bounds from the rig: 5 to 20 (6 to 24 before 2026-12-28)")
 	var fig := UvFigure.json(RT % "u-orc-tiara-ai")
 	var inside := true
 	var R := {}
@@ -103,7 +109,7 @@ func test_auto() -> void:
 		var r := FolkRate.auto(fig, K)
 		R[an] = r
 		inside = inside and r >= b.x and r <= b.y and r == roundf(r)
-	ok(inside, "auto within 6..24, whole (%s)" % [R])
+	ok(inside, "auto within 5..20, whole (%s)" % [R])
 	ok(float(R["attack"]) > float(R["idle"]), "a swing redraws more often than a breath (attack %d, idle %d)" % [R["attack"], R["idle"]])
 	var K := FolkTreePose.table_keys(fig, "cast")
 	var fast := K.duplicate()
@@ -122,7 +128,7 @@ func test_override() -> void:
 	f["draw_rate"] = {"walk": 16, "attack": "auto"}
 	ok(is_equal_approx(FolkRate.rate_of(f, "walk"), 16.0), "the figure's own rate for its walk: 16")
 	ok(is_equal_approx(FolkRate.rate_of(f, "attack!"), FolkRate.auto(f, FolkTreePose.table_keys(f, "attack!"))), "attack! is attack: auto")
-	ok(is_equal_approx(FolkRate.rate_of(f, "cast"), 10.0), "the rest: the default")
+	ok(is_equal_approx(FolkRate.rate_of(f, "cast"), 8.0), "the rest: the default")
 	f["draw_rate"] = 7
 	ok(is_equal_approx(FolkRate.rate_of(f, "cast"), 7.0), "a number for the whole figure")
 	var T: Dictionary = UvFolk.R()["draw_rate"]
@@ -139,7 +145,7 @@ func test_override() -> void:
 	ok(is_equal_approx(t.fps, 14.0), "the live tree plays it at that rate")
 	t.free()
 	Bioforge.forget_rig()
-	ok(is_equal_approx(FolkRate.rate_of(fig, "cast"), 10.0), "the rig read again: back to the default")
+	ok(is_equal_approx(FolkRate.rate_of(fig, "cast"), 8.0), "the rig read again: back to the default")
 
 
 # A unit's tree, following its timing track: at the default rate a walk (keys 16 a second) draws its keys only; an idle (keys slower than
@@ -157,7 +163,7 @@ func test_unit_follows_at_its_rate() -> void:
 	t.follow(s, tables, 8)
 	s.play(&"walk")
 	var S := t.host_steps("walk")
-	ok(S.all(func(x: int) -> bool: return x == 1), "a walk at 10: keys only (%s)" % [S])
+	ok(S.all(func(x: int) -> bool: return x == 1), "a walk at 8: keys only (%s)" % [S])
 	s.play(&"idle")
 	S = t.host_steps("idle")
 	var kr := clk.get_animation_speed(&"idle")

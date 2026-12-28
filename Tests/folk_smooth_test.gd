@@ -95,8 +95,8 @@ func test_the_causes() -> void:
 	ok(is_equal_approx(FolkTreePose._turn(-157.0, 155.4, 0.5), -157.0 - 23.8), "the short way round: -157 to 155.4 passes -180, not 0")
 	var cleric := UvFigure.json(RT % "u-orc-cleric-symbol-ai")
 	var K := FolkTreePose.table_keys(cleric, "attack")
-	var a: Array = K["keys"][1]
-	var b: Array = K["keys"][2]
+	var a: Array = K["keys"][2]  # (key 0: the attack's lead from the idle, docs/folk/combat.md "Attack phases")
+	var b: Array = K["keys"][3]
 	var mid := FolkTreePose.inbetween(cleric, a[0], b[0], 0.5, a[1], b[1])
 	ok(absf(float(mid["ar"][1]) - 179.2) < 0.01 or absf(float(mid["ar"][1]) + 180.8) < 0.01, "the cleric's swing: its forearm halfway is at 179 degrees (%s)" % [mid["ar"]])
 	var vil := UvFigure.json(RT % "u-villager-tired-ai")

@@ -417,9 +417,50 @@ static func before_grip(fig: Dictionary, p: Dictionary, sub: Dictionary, anim: S
 	return stance(fig, p, anim, "main")
 
 
-# After everything else: the off hand's hold by state, then the float, then the energetic idle's bounce.
+# After everything else: the off hand's hold by state, then the float, then the energetic idle's bounce; a reel's head tipped (reeled).
 static func after(fig: Dictionary, p: Dictionary, anim: String, k: int) -> Dictionary:
-	return energized(fig, floated(fig, stance(fig, p, anim, "off"), anim, k), anim, k)
+	var out := energized(fig, floated(fig, stance(fig, p, anim, "off"), anim, k), anim, k)
+	if ((C().get("reel", {}) as Dictionary).get("anims", []) as Array).has(anim):
+		out = reeled(out)
+	return out
+
+
+# Whether effect name is a reel (combat.reel.effects): FolkFx tips the head of its steps (reeled).
+static func reel_effect(name: String) -> bool:
+	return ((C().get("reel", {}) as Dictionary).get("effects", []) as Array).has(name)
+
+
+# A reel's pose (or an effect's step) with the head tipped against the lean instead of pushed back and up (combat.reel): roll from the
+# lean (per_lean to the nearest step, + back when it leans back), the head's own move on the neck (head + look + the old tilt nudge) held
+# to the reel's head bounds (a pixel back or forward, none up), the tilt nudge dropped.
+static func reeled(p: Dictionary) -> Dictionary:
+	var RL: Dictionary = C().get("reel", {})
+	if RL.is_empty():
+		return p
+	var out := p.duplicate()
+	var ln := float(p.get("lean", 0.0)) if p.get("lean") != null else 0.0  # the roll from the lean as written; the body then sways back less
+	if p.get("lean") != null:
+		out["lean"] = ln * float(RL.get("lean", 1.0))
+	if p.get("roll") == null:
+		var want := absf(ln) * float(RL.get("per_lean", 1.6))
+		var best := 0
+		for st: Variant in RL.get("steps", [0]):
+			if absf(float(st) - want) < absf(float(best) - want) - 1e-6:
+				best = int(st)
+		if best != 0:
+			out["roll"] = best * (1 if ln < 0.0 else -1)
+	var lk := String(p.get("look", "")) if p.get("look") else ""
+	var lo := UvFigure.look(lk) if lk != "" else Vector2i.ZERO
+	var d := lo
+	if p.get("tilt") != null:
+		d += UvFolk._tilt_offset(int(p["tilt"]))
+	var h: Array = p.get("head", [0, 0]) if p.get("head") is Array else [0, 0]
+	d += Vector2i(roundi(float(h[0])), roundi(float(h[1])))
+	var B: Array = RL.get("head", [[-1, 1], [0, 1]])
+	var c := Vector2i(clampi(d.x, int(B[0][0]), int(B[0][1])), clampi(d.y, int(B[1][0]), int(B[1][1])))
+	out["head"] = [c.x - lo.x, c.y - lo.y]
+	out.erase("tilt")
+	return out
 
 
 # A flourish's named pose (flourish.poses) over a pose: its keys replace (null takes one away; "hand": the arm holding the focus).

@@ -358,9 +358,96 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		placed.append_array(_energy(fig, ctx, fr, O, pose, sub, placed))
 	FolkFaces.body_layers(fig, ctx, pose, placed)  # blood running on bare skin (folk_faces.gd)
 	var lights: Array = FolkLight.cut_hook(fig, placed) if fig.get("part_tags") or fig.get("material_tags") else []  # lighting tags: glowing layers, auras, lights (folk_light.gd)
+	if int(pose.get("roll", 0)) != 0:  # the head tipped (a reel: FolkCombat.reeled), every layer on it turned as one
+		rolled(placed, int(pose["roll"]))
 	for i in placed.size():
 		placed[i]["z"] = i
 	return {"layers": placed, "joints": joints, "pose": pose, "lights": lights}
+
+
+# The head tipped by deg degrees (pose "roll": + back, the face up and the crown back; - forward, the chin down), every layer on the head
+# turned together about the chin's root (the face's bottom row, its middle) by three whole-pixel shears (rows, columns, rows: Paeth's
+# rotation), so no pixel is lost or doubled, the layers stay in register and the head stays on its neck: at this size a few rows and
+# columns step a pixel, as a pixel artist redraws a tipped head (Jackson, 2026-12-28: "head needs to tilt, not just move backwards and
+# upwards").
+static func rolled(placed: Array, deg: int) -> void:
+	var face := {}
+	for L: Dictionary in placed:
+		if String(L["node"]) == "head" and String(L["name"]) == "face":
+			face = L["px"]
+	if face.is_empty():
+		for L: Dictionary in placed:
+			if String(L["node"]) == "head" and not String(L["name"]).begins_with("hair"):
+				face.merge(L["px"])
+	if face.is_empty():
+		return
+	var lo := Vector2i(1 << 20, 1 << 20)
+	var hi := -lo
+	for k: Vector2i in face:
+		lo = lo.min(k)
+		hi = hi.max(k)
+	var piv := Vector2i((lo.x + hi.x) / 2, hi.y)
+	var th := deg_to_rad(float(deg))
+	var al := tan(th / 2.0)
+	var be := -sin(th)
+	var was := {}  # the head's whole silhouette, before and after
+	var now := {}
+	var moved := []
+	for L: Dictionary in placed:
+		if String(L["node"]) != "head":
+			continue
+		var out := {}
+		var ks: Array = (L["px"] as Dictionary).keys()
+		ks.sort()
+		var rigid := false
+		for r: String in ROLL_RIGID:
+			rigid = rigid or String(L["name"]).begins_with(r)
+		if rigid and not ks.is_empty():  # a feature keeps its drawing and rides its anchor (its middle) round the turn
+			var a := Vector2i(0, 0)
+			for k: Vector2i in ks:
+				a += k
+			a = Vector2i(floori(float(a.x) / ks.size()), floori(float(a.y) / ks.size()))
+			var dv := roll_px(a, piv, al, be) - a
+			for k: Vector2i in ks:
+				out[k + dv] = L["px"][k]
+			moved.append([L, out, true])
+			continue
+		for k: Vector2i in ks:
+			var q := roll_px(k, piv, al, be)
+			out[q] = L["px"][k]
+			was[k] = true
+			now[q] = k
+		moved.append([L, out, false])
+	# a pixel the shears left sticking out (fewer sides touching the head than it had, one at most: a spike on the outline) is dropped
+	var drop := {}
+	for q: Vector2i in now:
+		var n_now := 0
+		var n_was := 0
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			n_now += 1 if now.has(q + d) else 0
+			n_was += 1 if was.has(now[q] + d) else 0
+		if n_now <= 1 and n_now < n_was:
+			drop[q] = true
+	for m: Array in moved:
+		var out: Dictionary = m[1]
+		if not m[2]:
+			for q: Vector2i in drop:
+				out.erase(q)
+		(m[0] as Dictionary)["px"] = out
+
+
+const ROLL_RIGID := ["eyes", "face_shade", "brows", "nose", "mouth", "bags", "dirt", "blood", "earring"]  # moved whole on a roll, not sheared
+
+
+# One pixel through the three shears about piv (x += round(al y); y += round(be x); x += round(al y)), screen y down: deg > 0 turns
+# counterclockwise as seen (the front, screen right, rises).
+static func roll_px(k: Vector2i, piv: Vector2i, al: float, be: float) -> Vector2i:
+	var x := k.x - piv.x
+	var y := k.y - piv.y
+	x += floori(al * y + 0.5)
+	y += floori(be * x + 0.5)
+	x += floori(al * y + 0.5)
+	return piv + Vector2i(x, y)
 
 
 # Attachments (docs/folk/runtime.md): a texture piece's sidecar "attach": [{part, joint, at}] puts the part (its own "joint" pixel)
