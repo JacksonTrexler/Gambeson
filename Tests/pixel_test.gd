@@ -46,6 +46,33 @@ func test_paint_fill_undo() -> void:
 	c.free()
 
 
+# A stroke made on the canvas is the line IconOps takes (the same image and the same event, so the same recipe line); a mirrored fill and a line too.
+func test_a_stroke_is_its_typed_line() -> void:
+	var made := canvas()
+	var typed := canvas()
+	var ops := IconOps.new(typed, typed.history)
+	made.set_color(Color("#e0705a"))
+	made.paint_stroke(&"pencil", [Vector2i(1, 1), Vector2i(5, 1), Vector2i(5, 5)])
+	ops.say("pen e0705a 1,1 5,1 5,5")
+	made.set_mirror(true)
+	made.set_color(Color("#74b4e8"))
+	made.paint_stroke(&"fill", [Vector2i(20, 20)])
+	ops.say("fill mirror 74b4e8 20,20")
+	made.set_mirror(false)
+	made.set_color(Color.WHITE)
+	made.paint_stroke(&"line", [Vector2i(0, 31), Vector2i(31, 0)])
+	ops.say("line white 0,31 31,0")
+	made.paint_stroke(&"pencil", [Vector2i(3, 1)], true)
+	ops.say("pen clear 3,1")
+	ok(made.pixels == typed.pixels and made.history.recipe_text("icon") == typed.history.recipe_text("icon") and made.history.events.size() == 4, "a stroke on the canvas is the typed line: one image, one recipe, one event each")
+	var e := made.history.events[0]
+	ok(e.t == "Pixel" and e.v == ["Pencil", "#e0705a"] and str(e.verb) == "pen" and e.w == ["e0705a", "1,1", "5,1", "5,5"], "the event reads as the verb said it")
+	made.undo()
+	ok(made.pixels != typed.pixels and made.image.get_pixel(3, 1).a > 0.0, "a stroke is one undo step")
+	made.free()
+	typed.free()
+
+
 func test_saved_at_the_owners_path() -> void:
 	var was_source := IconBuilder.source
 	var was_root := IconBuilder.res_root

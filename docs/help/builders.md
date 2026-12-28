@@ -33,7 +33,7 @@ A recipe is a thing's History kept as words: each event is a short title and its
 "Temple": "Stone", "Large"
 ```
 
-`Util/god build <kind> --recipe <file>` replays one with no screen and adds the thing as Add to game does: skill, effect, item, terrain, unit, setpiece, journey, scenario or map (a recipe's `say` list is lines of words: `god build map --recipe docs/recipes/map-example.json`; one refused line adds nothing). The icon editor has no verbs yet, so no recipe. Add `--agent` and the name carries ` ??` until a person reviews it. Examples are in `docs/recipes/`.
+`Util/god build <kind> --recipe <file>` replays one with no screen and adds the thing as Add to game does: skill, effect, item, terrain, unit, setpiece, journey, scenario, map or icon (a recipe's `say` list is lines of words: `god build map --recipe docs/recipes/map-example.json`; one refused line adds nothing). The icon editor's strokes are verbs too (`pen`, `line`, `fill`; a colour, `mirror` first for the Mirror toggle, cells `x,y`): a stroke you draw and a line you type are the same event, and `god build icon --for skill:hex --say "pen e0705a 1,1 5,1"` (or `--recipe docs/recipes/icon-example.json`) draws on that icon and saves it; `god icon words` lists them. Add `--agent` and the name carries ` ??` until a person reviews it. Examples are in `docs/recipes/`.
 
 ## Pad and keyboard
 Tab, the arrow keys and the d-pad move between fields and cards. **Esc** or **B** is Back.
