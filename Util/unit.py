@@ -416,9 +416,10 @@ def _slot_room(p, text):
     return out
 
 
-def check(_a=None):
+def check(a=None):
     problems = []
-    for p in files("Scenes", ".tscn"):
+    scenes = getattr(a, "scenes", None) or "Scenes"  # --scenes <dir>: check the unit scenes in another folder (a `god build unit --to` scratch), what they wire still found in the project
+    for p in files(scenes, ".tscn"):
         text = read(p)
         if 'instance=ExtResource' not in text or "res://Scenes/unit.tscn" not in text:
             continue
@@ -428,7 +429,8 @@ def check(_a=None):
         for m in re.finditer(r'path="res://([^"]+)"', text):  # every skill, role, faction it wires is a file (what a unit scene's test would restate)
             if not exists(m.group(1)):
                 problems.append("%s: %s is missing" % (p, m.group(1)))
-        if "Bio_" in text:
+        has_bio = BIO in text or "Bio_" in text  # (a forge's scene names its bio Resource_xxxx, a hand-made one Bio_<id>: the script is what both have)
+        if has_bio:
             node = text[text.index("[node "):]
             for what, rx in (("a faction", r"^faction = ExtResource"), ("a look", r"^look = ExtResource"), ("a bio", r"^bio = SubResource")):
                 if not re.search(rx, node, re.M):
@@ -447,7 +449,7 @@ def check(_a=None):
         for m in re.finditer(r'^spec = &"(\w*)"', text, re.M):
             m.group(1) in SPECS + ("",) or problems.append('%s: spec "%s" isn\'t one of %s' % (p, m.group(1), ", ".join(SPECS)))
         b = re.search(r'^behaviour = &"(\w+)"', text, re.M)
-        if b and "Bio_" in text and b.group(1) not in BEHAVIOURS:
+        if b and has_bio and b.group(1) not in BEHAVIOURS:
             problems.append('%s: behaviour "%s" isn\'t one the AI knows (%s)' % (p, b.group(1), ", ".join(BEHAVIOURS)))
         problems.extend(_slot_room(p, text))
     for p in files("Factions", ".tres"):
@@ -528,7 +530,8 @@ def main():
     f.add_argument("--temper", help='the moods its units draw from, word=temper comma separated: "sullen=vindictive" (Faction.temperaments)')
     f.add_argument("--wears", help="items each of its units wears where it has none, comma separated (Faction.wears)")
     f.add_argument("--dry-run", action="store_true")
-    sub.add_parser("check", help="sprites there, behaviours known")
+    c = sub.add_parser("check", help="sprites there, behaviours known")
+    c.add_argument("--scenes", help="a folder of unit scenes to check in place of Scenes/ (Util/unit_build_check.sh)")
     a = ap.parse_args()
     sys.exit({"new": new, "faction": new_faction, "trait": set_trait, "check": check}[a.cmd](a))
 

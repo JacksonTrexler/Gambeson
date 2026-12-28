@@ -36,7 +36,7 @@ Worldforge makes ground: a kind of tile, the set pieces that lay it, and whole m
 - A stroke is one event titled by the map, with the brush: "Moat": "Stone". An anchor is "Anchor": a faction. Pieces your tags call for still lay over painted ground.
 - **Words** takes the same in words: `paint stone 3,4-8,4`, `line stone 2,10 9,14 brush 2`, `rect stone 1,1 6,4 outline`, `paint stone 10,10 brush 5`, `height 3 14,10 brush 4`, `stamp shrine 10,2`, `anchor nemes 20,6`, `size 40 30` (`god map words` lists them). `god build map --recipe docs/recipes/map-example.json` replays a saved list of such lines (a recipe's `say`); one refused line adds nothing.
 - A side whose start stands in water gets a warning mark on **Sides** (side in water): a painted height below the flood puts it there, and the map still plays.
-- **Try it** plays the map. **Save** keeps it as your own arena (the Arena screen lists it); **Add to game** writes `Arenas/<id>.tres` in a run from the source.
+- **Try it** plays the map. **Save** keeps it as your own arena in `content/arenas` (the Arena screen and the Catalogue list it; arenas an older version saved in `arenas` still show); **Add to game** writes `Arenas/<id>.tres` in a run from the source.
 
 ## Words from the command line
 - `god tile Bog green wet glowy --on-turn-end poison` makes the same tile the Tile tab makes from the same picks, with the same recipe: one event per word. Poison is found by what it does, so it is Venom.

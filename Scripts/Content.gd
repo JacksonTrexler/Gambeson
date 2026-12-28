@@ -42,6 +42,15 @@ static func dirs(kind: StringName) -> Array[String]:
 	return out
 
 
+# Removes an id's file from a kind's older folder (arenas: user://arenas) once it has been saved in the Content store: one copy, listed once.
+static func drop_legacy(kind: StringName, id: String) -> void:
+	var k: Dictionary = KINDS[kind]
+	if k.has("legacy"):
+		var p := "%s/%s.%s" % [k.legacy, id, k.ext]
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+
+
 # The player's folder of a kind: where an in-game forge publishes.
 static func user_dir(kind: StringName) -> String:
 	return ROOT + "/" + KINDS[kind].user

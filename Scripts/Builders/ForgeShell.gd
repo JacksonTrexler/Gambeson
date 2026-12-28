@@ -125,7 +125,10 @@ func _bars(builder_up: bool) -> void:
 # The tool tab comes up on the icon of what the last Builder tab is making (its Builder.icon_owner()).
 func _open_tool(page: Control) -> void:
 	var owner: Dictionary = current.icon_owner() if current else {}
-	if page.has_method(&"open") and not owner.is_empty():
+	if owner.is_empty():
+		if page.has_method(&"clear"):
+			page.call(&"clear")
+	elif page.has_method(&"open"):
 		page.call(&"open", owner.kind, owner.id, owner.tags, owner.mark)
 
 

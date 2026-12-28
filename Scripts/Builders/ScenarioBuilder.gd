@@ -10,7 +10,7 @@ extends Builder
 # (brush, line, rect, outline, fill; brush sizes 1-5; a ghost over the ground until it is released), a set piece stamped, a side's anchor (dragged to where it stands), the size (crops the ground) is one event, a stroke titled by the
 # map, the brush its value ("Duel": "Stone"). The preview is the whole map, from Arena.plan()
 # (the heights, water and each side's anchor a battle of that seed gets, the painted ground tinted in). Save keeps it as the player's own preset
-# (user://arenas), Add to game writes Arenas/<id>.tres; both show on the Arena screen. Try it plays it. How-to: docs/help/worldforge.md.
+# (user://content/arenas), Add to game writes Arenas/<id>.tres; both show on the Arena screen. Try it plays it. How-to: docs/help/worldforge.md.
 
 const TAB_NAME := "Map"  # (ForgeShell.tab_name)
 const TOOLS: Array[Array] = [[&"ground", "Ground"], [&"height", "Height"], [&"anchor", "Anchor"], [&"stamp", "Stamp"]]
@@ -453,8 +453,15 @@ static func tone(t: Terrain) -> Color:
 	return _tones[t.name]
 
 
+# Save: the player's own arena, in the Content store (user://content/arenas) like every other kind. An older copy of the same id in user://arenas
+# (where this tab wrote before) is removed once the new one is written, so a map is listed once.
 func save_draft() -> String:
-	return Builder.write(item, "user://arenas", (item as ArenaSetup).id())
+	var id := (item as ArenaSetup).id()
+	var p := Builder.write(item, Content.user_dir(&"arena"), id)
+	if p != "":
+		Content.drop_legacy(&"arena", id)
+		Content.refresh()
+	return p
 
 
 func add_to_project() -> String:

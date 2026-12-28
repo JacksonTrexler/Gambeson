@@ -228,6 +228,66 @@ func test_a_painted_map_plays_with_its_ground() -> void:
 	_clean()
 
 
+# w95-catalogue-content (docs/plans/wt16-arenas.md): the Map tab's Save writes the Content store (user://content/arenas), where the Catalogue lists it; an arena
+# an older build left in user://arenas still loads, and is replaced (not duplicated) when the same map is saved again.
+func test_a_saved_map_goes_to_the_content_store_and_an_old_one_is_replaced() -> void:
+	var legacy := "user://arenas/zz_wt16_probe.tres"
+	DirAccess.make_dir_recursive_absolute("user://arenas")
+	var old := (load("res://Arenas/duel.tres") as ArenaSetup).copy()
+	old.name = "ZZ WT16 Probe"
+	ResourceSaver.save(old, legacy)
+	Content.refresh()
+	ok(Content.all(&"arena").has(legacy) and Content.find(&"arena", "user:zz_wt16_probe") != null, "an older arena in user://arenas is still listed and loads")
+	var s := await _forge()
+	s.select(2)
+	var bl: ScenarioBuilder = s.current
+	bl.name_box.text_changed.emit("ZZ WT16 Probe")
+	var path := bl.save_draft()
+	var listed := Content.all(&"arena").filter(func(p: String) -> bool: return p.ends_with("/zz_wt16_probe.tres"))
+	var cat := Catalogue.of(&"ArenaSetup").filter(func(e: Catalogue.Entry) -> bool: return e.path == path)
+	ok(path == Content.user_dir(&"arena") + "/zz_wt16_probe.tres" and listed == [path] and cat.size() == 1, "Save writes user://content/arenas, lists once, and the Catalogue has it (%s %s)" % [path, listed])
+	ok(not FileAccess.file_exists(legacy), "...the older copy of the same map is gone")
+	DirAccess.remove_absolute(path)
+	Content.refresh()
+	s.free()
+
+
+# w94-place-calls (docs/plans/wt16-arenas.md): every paint card (a tile's and the icon's pixels, a piece's and a map's ground) clicks forge_place once per stroke
+# through Builder.placed(), the one throttle; the canvas had its own copy of it.
+func test_every_paint_card_clicks_place_through_one_entry() -> void:
+	var s := await _forge()
+	var stone: Terrain = load("res://Terrain/stone.tres")
+	var strokes := {
+		&"tile": func() -> void: (s.page(0) as TerrainBuilder).canvas.paint_stroke(&"pencil", [Vector2i(1, 1), Vector2i(3, 1)]),
+		&"icon": func() -> void:
+			var c := PixelCanvas.new()
+			tree.root.add_child(c)
+			c.setup(null)
+			c.paint_stroke(&"pencil", [Vector2i(1, 1)])
+			c.free(),
+		&"piece": func() -> void:
+			var b := s.page(1) as SetPieceBuilder
+			b.brush = stone
+			b._press(Vector2i(1, 1))
+			b._release(),
+		&"map": func() -> void:
+			var b := s.page(2) as ScenarioBuilder
+			b.brush = stone
+			b._press(Vector2i(5, 5))
+			b._release(),
+	}
+	for card: StringName in strokes:
+		Builder._placed_at = -INF
+		Feedback.fired.clear()
+		strokes[card].call()
+		var n := Feedback.fired.filter(func(f: Dictionary) -> bool: return f.cue == &"forge_place").size()
+		ok(n == 1, "%s: a stroke clicks forge_place once (%d)" % [card, n])
+		strokes[card].call()
+		ok(Feedback.fired.filter(func(f: Dictionary) -> bool: return f.cue == &"forge_place").size() == 1, "%s: a second stroke inside place_gap is the same click" % card)
+	s.free()
+	_clean()
+
+
 func _seeded(seed: int) -> RandomNumberGenerator:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed

@@ -190,6 +190,13 @@ func test_the_icon_tab_draws_the_skills_icon() -> void:
 	ok(icons.embedded and not forge.donor.top.visible, "...its own header, the forge's top bar away")
 	forge.back()
 	ok(forge.tabs.current_tab == 0 and forge.donor.top.visible, "Back returns to the Skill tab and its bar")
+	# a tab with nothing named has no icon: the Icon tab holds no owner (not the last one's art to draw on) and cannot save
+	forge.select(1)
+	forge.select(2)
+	ok(icons.kind == &"" and icons.id == "" and icons.save_button.disabled and icons.save() == "", "an Icon tab on a tab with no name has no owner and no Save (%s)" % [icons.kind])
+	forge.select(0)
+	forge.select(2)
+	ok(icons.kind == &"skill" and not icons.save_button.disabled, "...and comes back to the skill's icon on its tab")
 
 
 # Catalogue's folders are Content's: a player skill, a player status and the cues are listed, and a behaviour's hooks are its tags.
