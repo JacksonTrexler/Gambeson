@@ -1,0 +1,10 @@
+{
+	"kind": "icon",
+	"for": "skill:hex",
+	"say": [
+		"pen e0705a 1,1 5,1 5,5",
+		"fill mirror 74b4e8 12,12",
+		"line white 0,15 15,0",
+		"pen clear 3,1"
+	]
+}
