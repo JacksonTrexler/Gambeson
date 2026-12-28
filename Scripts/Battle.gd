@@ -655,7 +655,7 @@ func full_intel(f: Faction) -> void:
 	var mine: Dictionary = studied.get_or_add(f, {})
 	for u: Unit in units.values():
 		mine[u] = FULL_INTEL
-	for c: Vector2i in map.get_used_cells():
+	for c: Vector2i in snares:  # every trap laid (no whole-map loop: meadows_test)
 		mine[c] = FULL_INTEL
 
 

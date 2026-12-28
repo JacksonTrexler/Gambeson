@@ -10,6 +10,8 @@ const SCENE := "res://Scenes/starnest.tscn"
 
 func _battle() -> Battle:
 	var m: Node = (load(SCENE) as PackedScene).instantiate()
+	for u: Node in m.get_node("Battle/Units").get_children():
+		u.set("live_folk", true)  # on the live tree whatever the project setting (an earlier test may have switched it off)
 	tree.root.add_child(m)
 	return m.get_node("Battle")
 
