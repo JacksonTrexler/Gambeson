@@ -26,3 +26,7 @@ Branch `wt9-starsky` off 213cceaa.
 ## Undone
 
 - Not instanced in `Scenes/astral_nexus.tscn` (crops compose startile/stardust/starpane patches over the void through tileforge); Godot parity covers the same pixels.
+
+## Final checks
+
+- After merging origin/main (4eaa1782): suite 19045 checks, 1 failed: `dress_test.test_flooded_load_budget` (78-82 ms vs 75; the machine's load average was 6+ from other sessions; origin/main in a clean worktree fails it the same, 80.8 ms, and passed it in my first full run, so not this branch). tile_qa --gate 0 new, --godot 0 px, tile/skill/mechanic check ok.
