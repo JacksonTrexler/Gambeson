@@ -22,6 +22,7 @@ const FILL_US := 4000  # a frame's time for dressing rows (icons, chips)
 const ICON_PX := 14  # design px an icon is drawn at
 const CARD_W := Vector2(170, 270)  # the card's width range (design px)
 const CARD_H := Vector2(120, 240)
+const TOUCH_H := 0.8  # on the mobile scheme the card may take this share of the screen's height (its rows are finger-sized: 240 design px holds two at portrait)
 
 static var recent_path := "user://forge_recent.json"
 static var _recent := {}  # scope -> [entry keys], latest first
@@ -152,7 +153,8 @@ func _ready() -> void:
 	ui.add_child(back)
 	var card := PanelContainer.new()
 	var vp := get_viewport().get_visible_rect().size
-	card.custom_minimum_size = Vector2(clampf(vp.x - 16, CARD_W.x, CARD_W.y), clampf(vp.y - 16, CARD_H.x, CARD_H.y))
+	var tall := maxf(CARD_H.y, vp.y * TOUCH_H) if Chrome.touch(self) else CARD_H.y
+	card.custom_minimum_size = Vector2(clampf(vp.x - 16, CARD_W.x, CARD_W.y), clampf(vp.y - 16, CARD_H.x, tall))
 	ui.add_child(card)
 	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	var col := VBoxContainer.new()

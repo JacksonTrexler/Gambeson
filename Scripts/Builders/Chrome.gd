@@ -64,6 +64,11 @@ static func _metrics(from: Node) -> Dictionary:
 	}
 
 
+# Whether the mobile scheme is on (a popup's size asks: the Picker's card grows to hold finger-sized rows).
+static func touch(from: Node) -> bool:
+	return _metrics(from).touch
+
+
 # A control a shared body helper makes (Form's chips, buttons and labels, Fields' pick buttons, the Picker's rows) made fit for a finger as the chrome is, with
 # `body_tap_pt` for its tap: now if it is in the tree, else when it enters; the chrome refits it with the rest when the window or the scheme changes.
 static func body(c: Control) -> Control:

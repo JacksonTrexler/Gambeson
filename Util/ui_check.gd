@@ -23,8 +23,9 @@ const SIZES := {
 	landscape = {px = Vector2i(2532, 1170), ppp = 3.0, touch = true},
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
+const POPUPS := ["picker", "picker_tags", "skillforge_picker"]  # states whose popup is opened afresh at each size
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "party", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_pixels", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage", "soulforge_dress", "soulforge_roster", "allforge", "allforge_look", "allforge_icon", "allforge_icon_pick", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "prep_hidden", "turn", "turn_hidden", "adjust", "docked", "aim_tile", "aim_area", "log", "spellbook", "sheet", "sheet_tonic", "help", "sounds", "soulforge_starter"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "party", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "skillforge_picker", "worldforge", "worldforge_pixels", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage", "soulforge_dress", "soulforge_roster", "allforge", "allforge_look", "allforge_icon", "allforge_icon_pick", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "prep_hidden", "turn", "turn_hidden", "adjust", "docked", "aim_tile", "aim_area", "log", "spellbook", "sheet", "sheet_tonic", "help", "sounds", "soulforge_starter"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena.tscn"  # the map Play.go lays
@@ -113,6 +114,9 @@ func _run() -> void:
 		_shots[state] = []
 		for size: String in _sizes:
 			await _resize(size)
+			if state in POPUPS:  # a popup sizes itself when it opens: open it again at this size, as a device that size would
+				await _leave(state)
+				await _enter(state)
 			if _aim_at != HUD.NOWHERE:
 				await _point()  # (the view moved with the size)
 			if _focus:
@@ -223,7 +227,7 @@ func _enter(state: String) -> bool:
 			current_scene.current._redraw()
 			await _frames(4)
 			return true
-		"skillforge", "skillforge_status", "skillforge_icon":  # Skillforge, a skill named Ember Ring with fire, a strong intensity, a ring zone: its tab, then the Status tab on a status, the Icon tab on the skill's icon
+		"skillforge", "skillforge_status", "skillforge_icon", "skillforge_picker":  # Skillforge, a skill named Ember Ring with fire, a strong intensity, a ring zone: its tab, then the Status tab on a status, the Icon tab on the skill's icon, the tag Picker open over it (w-picker-ui-check: its finger-sized rows)
 			Drafts.root = "user://forge_uicheck"
 			Drafts.wipe()
 			change_scene_to_file("res://Scenes/Forges/skillforge.tscn")
@@ -249,6 +253,9 @@ func _enter(state: String) -> bool:
 				fx._changed(&"amount")
 			elif state == "skillforge_icon":
 				current_scene.jump(sb, &"icon", &"icon")
+			elif state == "skillforge_picker":
+				sb.form.fields[&"tags"].open_picker()
+				await _frames(30)  # the rows dress a few a frame
 			await _frames(6)
 			return true
 		"worldforge", "worldforge_pixels", "worldforge_piece":  # Worldforge: the Tile tab with a stroke and a name, or the Set piece tab with a Temple painted (drafts kept in a folder of their own)
@@ -613,7 +620,7 @@ func _grab_focus() -> void:
 
 func _leave(state: String) -> void:
 	match state:
-		"picker", "picker_tags":
+		"picker", "picker_tags", "skillforge_picker":
 			for p in get_nodes_in_group(&"picker"):
 				p.close()
 		"adjust":
