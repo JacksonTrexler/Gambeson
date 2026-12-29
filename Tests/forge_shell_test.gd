@@ -152,8 +152,13 @@ func test_the_chrome_fits_a_finger_on_the_mobile_scheme() -> void:
 	var controls := tree.root.get_node("Controls")
 	var fitter := tree.root.get_node("ScreenFit")
 	var back: Button = s.donor.bottom.get_child(0)
-	var body := s.current.find_children("*", "Button", true, false)[0] as Button
-	var own := [back.custom_minimum_size, back.get_theme_font_size(&"font_size"), body.custom_minimum_size, body.get_theme_font_size(&"font_size")]
+	var made: Array = s.current.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_in_group(Chrome.BODY))  # (a body helper's: Form's chips, Fields' pick buttons)
+	var body: Button = made.filter(func(b: Button) -> bool: return not Chrome._kept(b))[0]
+	var card := Chrome.body(Button.new()) as Button  # (one in the Preview card, which keeps its design sizes)
+	s.current.preview_card.add_child(card)
+	var plain := Button.new()  # (one a tab builds by hand, not through a helper)
+	s.current.add_child(plain)
+	var own := [back.custom_minimum_size, back.get_theme_font_size(&"font_size"), body.custom_minimum_size, body.get_theme_font_size(&"font_size"), card.custom_minimum_size, plain.custom_minimum_size]
 	var was: StringName = controls.scheme
 	fitter.ppp = 1.0  # (a window under the design size is drawn as designed: a design px is a point; 8 pt text is 8 px, a tap is capped by the share)
 	controls.scheme = InputScheme.MOBILE
@@ -161,13 +166,15 @@ func test_the_chrome_fits_a_finger_on_the_mobile_scheme() -> void:
 	var share := floori(HudTuning.current().chrome_share * 270.0 / 3.0)
 	ok(back.get_theme_font_size(&"font_size") >= 8 and back.custom_minimum_size.x >= share and back.custom_minimum_size.y >= share and s.tabs.custom_minimum_size.y >= share,
 			"mobile: the bars' text is 8 pt, their buttons and the tab strip as tall as the share allows")
-	ok(body.custom_minimum_size == own[2] and body.get_theme_font_size(&"font_size") == own[3], "...and the tab's body is left alone")
+	ok(body.get_theme_font_size(&"font_size") >= 8 and body.custom_minimum_size.y >= 44.0 and body.custom_minimum_size.x >= 44.0, "mobile: a button a body helper made has 8 pt text and a 44 pt tap")
+	ok(card.custom_minimum_size == own[4] and plain.custom_minimum_size == own[5], "...the Preview card's and a hand-built body button are left alone")
 	ok(s.donor.top.get_parent() == s.head or s.get_viewport_rect().size.x <= s.get_viewport_rect().size.y, "mobile: held wide the top bar shares the tab strip's row (one row of chrome, not two)")
 	controls.scheme = InputScheme.DESKTOP
 	controls.changed.emit(InputScheme.DESKTOP)
 	fitter.ppp = 0.0
 	controls.scheme = was
 	ok(back.custom_minimum_size == own[0] and back.get_theme_font_size(&"font_size") == own[1] and s.donor.top.get_parent() == s.column, "desktop: put back as built, the top bar in its own row")
+	ok(body.custom_minimum_size == own[2] and body.get_theme_font_size(&"font_size") == own[3], "desktop: the body helper's button is put back too")
 	s.free()
 
 

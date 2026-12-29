@@ -59,6 +59,7 @@ extends Resource
 @export_group("Builder chrome on a touchscreen")
 @export var chrome_text_pt := 8.0  # the smallest text (points on the device) in a forge's tab strip and top and bottom bars; the design px follow from the screen's scale (Chrome)
 @export var chrome_tap_pt := 44.0  # the smallest a button there is on a side (points: Apple's tap target)
+@export var body_tap_pt := 44.0  # the smallest a button a shared helper makes in a forge tab's body (chips, pick buttons, the picker's rows) is on a side (points); the bodies scroll, so no share cap (Chrome.body)
 @export_range(0.1, 0.6, 0.01) var chrome_share := 0.24  # the most of the screen's height the chrome's rows (the tab strip and top bar are one row held wide, then the bottom bar) may take: where 44 pt would crowd the body they stop at this
 
 @export_group("Walk plan")

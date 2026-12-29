@@ -120,7 +120,7 @@ static func _spin(lo: float, hi: float, step: float) -> SpinBox:
 	s.allow_greater = true
 	s.allow_lesser = true
 	s.custom_minimum_size.x = 44
-	return s
+	return Chrome.body(s) as SpinBox
 
 
 # The button that opens a Picker: its text is what is held (or "+ Add"), left-aligned and clipped to its room.
@@ -130,7 +130,7 @@ static func _trigger(text: String) -> Button:
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.clip_text = true
 	b.custom_minimum_size.x = 50
-	return b
+	return Chrome.body(b) as Button
 
 
 static func _small_button(text: String, tip: String, f: Callable) -> Button:
@@ -138,7 +138,7 @@ static func _small_button(text: String, tip: String, f: Callable) -> Button:
 	b.text = text
 	b.tooltip_text = tip
 	b.pressed.connect(f)
-	return b
+	return Chrome.body(b) as Button
 
 
 # --- The editors
@@ -220,7 +220,7 @@ class Options extends Field:
 		pick.item_selected.connect(func(i: int) -> void:
 			var v: Variant = pick.get_item_metadata(i)
 			write(StringName(v) if info.get("type") == TYPE_STRING_NAME else v))
-		line.add_child(pick)
+		line.add_child(Chrome.body(pick))
 
 	func refresh() -> void:
 		var now: Variant = read()
@@ -237,7 +237,7 @@ class Text extends Field:
 		edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		edit.custom_minimum_size.x = 70
 		edit.text_changed.connect(func(t: String) -> void: write(StringName(t) if info.get("type") == TYPE_STRING_NAME else t))
-		line.add_child(edit)
+		line.add_child(Chrome.body(edit))
 
 	func refresh() -> void:
 		if edit.text != str(read()):
