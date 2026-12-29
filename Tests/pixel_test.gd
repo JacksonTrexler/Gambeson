@@ -142,3 +142,31 @@ func test_placeholder_and_draft() -> void:
 	b.free()
 	again.free()
 	IconBuilder.source = was_source
+
+
+# The owner picker (embedded in a forge, nothing named): a kind's chips, then the id from that kind's content; the pick stays when the forge's tab switch clears an owner-less tab.
+func test_the_owner_picker_names_what_the_icon_is_for() -> void:
+	var b := IconBuilder.new()
+	b.embedded = true
+	b.back_scene = ""
+	tree.root.add_child(b)
+	b.clear()
+	ok(b.owner_box.visible and b.owner_box.get_child_count() == 1 and b.kind == &"", "an embedded tab with nothing named shows the picker, not an owner")
+	var chips: Array[String] = []
+	for kind in IconBuilder.OWNER_KINDS:
+		ok(IconBuilder.OWNER_CLASSES.has(kind) or kind == &"unit", "%s lists its content (a Catalogue class, or the units)" % kind)
+		b._kind_picked(kind)
+		for p in tree.root.get_children().filter(func(n: Node) -> bool: return n is Picker):
+			p.free()  # (picking a kind opens its list)
+		chips.append(String(b._pick_kind))
+	ok(chips == Array(IconBuilder.OWNER_KINDS).map(func(k: StringName) -> String: return String(k)), "each chip sets the kind the list is of")
+	b._pick_kind = &"effect"
+	var e: Catalogue.Entry = Catalogue.of(&"Effect")[0]
+	b._picked(e)
+	ok(b.kind == &"effect" and b.id == e.id and b.canvas.image != null and not b.save_button.disabled, "an effect picked is the owner: its icon is up to draw (%s)" % b.id)
+	b.clear()
+	ok(b.kind == &"effect", "the forge's tab switch does not take a hand-picked owner away")
+	b.open(&"skill", "kick")
+	b.clear()
+	ok(b.kind == &"" and b.save_button.disabled, "a forge-given owner goes when the tab it came from has none")
+	b.free()
