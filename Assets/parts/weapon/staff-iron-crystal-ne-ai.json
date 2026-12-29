@@ -1,0 +1,42 @@
+{
+ "title": "iron-shod crystal staff ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "leather": [
+   "#4e463a",
+   "#6c604e",
+   "#8c7e68",
+   "#ae9f86"
+  ],
+  "trim": [
+   "#28282e",
+   "#42424a",
+   "#60606a",
+   "#88888f"
+  ],
+  "accessory": [
+   "#142a5e",
+   "#22489c",
+   "#3c78dc",
+   "#b4d8ff"
+  ]
+ },
+ "class": "staff",
+ "slide": true,
+ "staff": {
+  "shaft": "shod",
+  "head": "crystal",
+  "foot": "spike",
+  "wood": "ash",
+  "metal": "iron",
+  "gem": "sapphire",
+  "core": "gem"
+ },
+ "socket": [
+  18,
+  4
+ ],
+ "pose": "ne"
+}

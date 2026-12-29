@@ -557,6 +557,8 @@ static func part_at(path: String) -> SpritePart:
 	if path.contains("#hand="):  # a part held in the other hand (part_path)
 		var base := part_at(path.get_slice("#", 0))
 		return FolkItems.in_hand(base, path.get_slice("#hand=", 1)) if base else null
+	if path.begins_with(FolkStaff.PREFIX):  # a built staff: its path rebuilds it
+		return FolkStaff.part(path)
 	if path.begins_with("garb://"):
 		return FolkGarb._mem.get(path)
 	if not ResourceLoader.exists(path):

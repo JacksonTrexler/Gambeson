@@ -10,7 +10,7 @@
   "axe": {"hand": "r", "rest": "nne", "attack": "heavy", "length": [9, 16], "style": "medium", "attacks": ["swing", "chop"]},
   "polearm": {"hand": "r", "rest": "nne", "attack": "polearm", "length": [20, 30], "style": "medium", "attacks": ["thrust", "lunge"]},
   "bow": {"hand": "l", "rest": "n", "attack": "bow", "length": [12, 16], "style": "light", "attacks": ["loose", "loose"]},
-  "staff": {"hand": "r", "rest": "nne", "attack": "staff", "length": [18, 26], "style": "medium", "attacks": ["thrust", "slam"]},
+  "staff": {"hand": "r", "rest": "nne", "drawn": ["ne", "n"], "attack": "staff", "length": [18, 28], "style": "medium", "attacks": ["thrust", "slam"]},
   "tome": {"hand": "l", "rest": "nne", "attack": "tome", "length": [4, 8], "style": "light", "attacks": ["brandish", "brandish"]},
   "shield": {"hand": "l", "rest": "nne", "attack": "unarmed", "length": [4, 12], "style": "medium", "attacks": ["bash", "bash"]},
   "unarmed": {"hand": "r", "rest": "nne", "attack": "unarmed", "length": [0, 0], "style": "light", "attacks": ["jab", "haymaker"]}

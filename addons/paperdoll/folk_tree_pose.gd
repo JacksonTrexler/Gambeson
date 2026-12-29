@@ -231,6 +231,7 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		layers.append(_layer("hair_back", "head", _moved(hparts[1], hparts[3]), null, {"src": FolkMaterials.HAIR, "ref": neck}))
 	# the weapon, under the body unless held over it
 	var wlayer := {}
+	var clayer := {}  # a built staff's spell core in its socket (folk_staff.gd), drawn with the staff
 	var item_d := {}  # hand -> how far its item was moved from the hand (slid, stood on the ground, lifted onto a palm): its tip's energy too
 	if fig.get("weapon"):  # the main hand's item (docs/folk/runtime.md: any item, either hand)
 		var cache: Dictionary = ctx["weapon"]
@@ -246,12 +247,20 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		var wpx := slid(fig["weapon"], _moved(FolkHold.on_palm(cache[g], pose.has("palm_lift_" + side)), at0), g, at0, fig)
 		if pose.has("staff_ground") and FolkHold.staff_hand(fig) == String(cache["hand"]):  # the staff's foot on the ground row (folk_hold.gd)
 			wpx = FolkHold.grounded(wpx, hat, pose["staff_ground"], fr, O)[0]
+		elif FolkStaff.is_staff(fig["weapon"]):  # a built staff held up: never through the ground (slid up its shaft through the hand)
+			wpx = FolkStaff.above_ground(wpx, hat, O)
 		if not cache.has(g + 100):
 			cache[g + 100] = FolkHold.head_of(cache[g])
 		item_d[String(cache["hand"])] = FolkHold.head_of(wpx) - (cache[g + 100] as Vector2i) - hat
 		wlayer = _layer("weapon", "wrist_" + side, wpx, null, {"src": FolkMaterials.WEAPON, "ref": Vector2i.ZERO, "item": "main"})
+		if FolkStaff.core_is_spell(fig["weapon"]):  # the current spell's element in the staff's socket (a ball of fire in the crescent)
+			var cpx := FolkStaff.core_layer(fig, pose, sub, fig["weapon"], g, hat, item_d[String(cache["hand"])], wpx)
+			if not cpx.is_empty():
+				clayer = _layer("staff_core", "wrist_" + side, cpx)
 		if not over:
 			layers.append(wlayer)
+			if not clayer.is_empty():
+				layers.append(clayer)
 	# the body's parts in the skin's order
 	var tv: int = (UvFolk.rects()["t"] as Rect2i).position.y
 	var skt: Variant = pose.get("skirt_tex")
@@ -347,6 +356,8 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		placed.append(_layer("chin_shadow", "head", shade["chin"]))
 	if not wlayer.is_empty() and over:
 		placed.append(wlayer)
+		if not clayer.is_empty():
+			placed.append(clayer)
 		for i in layers.size():  # the hands grip the weapon: their pixels on top (unshaded, as UvFolk.frame puts them back)
 			var L: Dictionary = layers[i]
 			if L.get("gloves", false):
