@@ -802,3 +802,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Verify hangs explained, lent_test cache fix, Icon tab owner picker (wt17-verifyfix)**. (?971)
 - [x] **ui_check reaches the skillforge states; prewarm frame found to be engine-side (wt18-uicheck)**. (?972)
 - [x] **`Battle.planned()`: AI planning leaves the rng as found (wt18-airng)**. (?973)
+- [x] **w-siren-balance: no number changed, the Nemes drop is sampling noise (wt19-siren)**. (?974)
+- [x] **Builder chrome: 8 pt text and 44 pt taps on the mobile scheme (wt19-chrome)**. (?975)
