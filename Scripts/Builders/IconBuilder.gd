@@ -36,6 +36,7 @@ var canvas: PixelCanvas
 var view: IconView
 var who: Button
 var note: Label
+var top: HBoxContainer  # Pick, Undo, Redo, the note, Save (a forge on a phone held wide lifts it into its tab row)
 var history_list: ItemList
 var undo_button: Button
 var redo_button: Button
@@ -59,7 +60,7 @@ func _init() -> void:
 	column.offset_right = -4
 	column.offset_bottom = -4
 	add_child(column)
-	var top := HBoxContainer.new()
+	top = HBoxContainer.new()
 	top.name = &"Top"
 	top.add_theme_constant_override(&"separation", 3)
 	back_button = Form.button("Back", back)

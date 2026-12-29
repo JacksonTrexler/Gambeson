@@ -41,8 +41,11 @@ func fit(_arg: Variant = null) -> void:
 	var t := HudTuning.current()
 	var font := ceili(t.chrome_text_pt / pt)
 	var view_h: float = fitter.design_size(win).y if fitter else win.y
-	var shown := bars.filter(func(r: Control) -> bool: return r.is_visible_in_tree()).size()  # (a hidden bar takes no height)
-	var tap := mini(ceili(t.chrome_tap_pt / pt), floori(t.chrome_share * view_h / maxi(shown, 1)))
+	var shown := {}  # the rows the bars make: a hidden bar takes no height, and bars side by side in an HBoxContainer (the tab strip and a top bar, held wide) are one row
+	for r: Control in bars:
+		if r.is_visible_in_tree():
+			shown[r.get_parent() if r.get_parent() is HBoxContainer else r] = true
+	var tap := mini(ceili(t.chrome_tap_pt / pt), floori(t.chrome_share * view_h / maxi(shown.size(), 1)))
 	for bar: Control in bars:
 		_walk(bar, touch, font, tap)
 
