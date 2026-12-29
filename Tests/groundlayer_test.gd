@@ -172,10 +172,10 @@ func test_warm_first() -> void:  # the prewarm takes the picked way to play's gr
 	ok("res://Terrain/stardust.tres" in nexus and "res://Terrain/generator.tres" in nexus and not "res://Terrain/flood.tres" in nexus, "a scene's scripts name the ground they lay: %s" % [nexus])
 	# a binary scene (.scn: an export's form) reads the same as its text
 	var bin := "user://warm_first_museum.scn"
-	ResourceSaver.save(load(Play.MUSEUM), bin)
+	ResourceSaver.save(ResourceLoader.load(Play.MUSEUM, "", ResourceLoader.CACHE_MODE_IGNORE), bin)  # (the file as it is: an earlier test may have changed the cached scene)
 	var from_bin := Scenario.terrains_in(bin)
 	DirAccess.remove_absolute(bin)
-	ok(named.size() > 0 and _same(from_bin, named), "a binary scene names the same ground as its text (%d of %d)" % [from_bin.size(), named.size()])
+	ok(named.size() > 0 and _same(from_bin, named), "a binary scene names the same ground as its text (%s vs %s)" % [from_bin, named])
 	# a generated arena: its painted ground, its modifiers' pieces and the flood, in that order; a Scenario adds its arena to its scene
 	var setup := ArenaSetup.new()
 	setup.flood_level = 2
