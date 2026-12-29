@@ -10,8 +10,8 @@ extends RefCounted
 # in (a pose's old turn t reads as facing 2 + t, so old animations keep their look). Per facing (Assets/rigs/folk.d/79-facing.json
 # facing.steps) the face has a layout: the near eye's and the far eye's sockets (the far eye narrowing behind the nose's bridge, then
 # round the head), the nose and the mouth. Everything on the face moves with that layout and nothing else: eyes, lids, brows, the
-# nose and mouth, bags, dirt and blood, a wrapped circlet's front. The gaze moves an eye at most a pixel and never off its skin or
-# against a strong facing; an eye under the hair stays put and the hair covers it (no more retrying the eyes elsewhere).
+# nose and mouth, bags, dirt and blood, a wrapped circlet's front. The gaze glances by shading and moves no eye pixel (never against a
+# strong facing); a drawn head's slight turn draws its front's eyes, glancing; an eye under the hair stays put and the hair covers it.
 # The head drawing, the hair (core, front, back), a beard and a helmet or hat are column-remapped per facing about the head's middle:
 # the far side compresses, the near side widens, whole columns, the face drawing keeping each row's outline (a head is round) while
 # its shading and features move round it; a profile adds the skull's back column and the nose's bump. A negative facing is the mirror
@@ -345,8 +345,8 @@ static func _base_skin(F: Dictionary, px: Dictionary) -> Color:
 # ---- the eyes ----
 
 # The eye layer {head place: colour} for facing f's view: each eye on its socket, its lids and brow shading the skin round it, the gaze
-# moving the eye itself at most a pixel (never off its skin, never against a strong facing unless the pose says gaze_free), the far eye
-# narrowed (its top pixel: the nose's bridge over the rest) or round the head. An eye pixel under the hair is covered (it stays put).
+# a glance by shading that moves no eye pixel (FolkFaceKit.glance: never against a strong facing unless the pose says gaze_free), the far
+# eye narrowed (its top pixel: the nose's bridge over the rest) or round the head. An eye pixel under the hair is covered (it stays put).
 static func eyes(V: Dictionary, which: String, pose: Dictionary, hp: Dictionary, f: int) -> Dictionary:
 	var F: Dictionary = V.get("face", {})
 	var made: Dictionary = FolkFaces.eye_set(V, which, pose) if not F.is_empty() else {}
@@ -362,6 +362,7 @@ static func eyes(V: Dictionary, which: String, pose: Dictionary, hp: Dictionary,
 	var px: Dictionary = F.get("px", V["head"])
 	var covered: Dictionary = F.get("covered", {})
 	var out := {}
+	var own: Array = [{}, {}]  # each eye's own pixels, for its glance
 	var ks: Array = e.keys()
 	ks.sort()
 	for k: Vector2i in ks:
@@ -389,26 +390,27 @@ static func eyes(V: Dictionary, which: String, pose: Dictionary, hp: Dictionary,
 			else:
 				out[P] = UvFolkFace.shaded(under, int(lid[k]))
 			continue
-		var gg: Vector2i = g[side]
-		var gx := clampi(gg.x, -1, 1)
-		var gy := clampi(gg.y, -1, 1)
-		if mode == "narrow" or (absi(f) >= 3 and gx != 0 and signi(gx) != signi(f) and not pose.get("gaze_free", false)):
-			gx = 0  # no glance against a strong facing (the eye would leave the face that way)
-		if not made.is_empty() and made["still_y"]:
-			gy = 0  # a lowered lid holds the eye
-		if gx != 0:
-			var to := base + Vector2i(gx, 0)
-			if UvFolkFace.skin_at(F, to) == null or covered.has(to) or not UvFolkFace._same(hp.get(to), px.get(to)):
-				gx = 0  # the glance would leave the eye's skin: it stays on its socket
-		var q := base + Vector2i(gx, gy)
-		var r := q.y - ey
+		var r := base.y - ey
 		if r < rlo or r > rhi:
 			continue  # past its own rows: under the brow, or a lowered lid
 		if mode == "narrow" and r != 0:
 			continue
-		if not hp.has(q) or covered.has(q) or UvFolkFace.skin_at(F, q) == null and not px.has(q):
+		if not hp.has(base) or covered.has(base) or UvFolkFace.skin_at(F, base) == null and not px.has(base):
 			continue  # under the hair (it covers the eye; the eye stays put) or off the face
-		out[q] = e[k]
+		out[base] = e[k]
+		own[side][base] = "T"
+	if not F.is_empty():  # the gaze glances by shading (FolkFaceKit.glance): no eye pixel moves
+		for side: int in [0, 1]:
+			var gg: Vector2i = g[side]
+			var gx := clampi(gg.x, -1, 1)
+			var gy := clampi(gg.y, -1, 1)
+			if gx == 0:
+				gx = int(pose.get("_glance", 0))  # a small turn drawn as the facing it glances from
+			if modes[side] == "narrow" or (absi(f) >= 3 and gx != 0 and signi(gx) != signi(f) and not pose.get("gaze_free", false)):
+				gx = 0  # no glance against a strong facing, nor with a narrowed far eye
+			if not made.is_empty() and made["still_y"]:
+				gy = 0  # a lowered lid holds the eye
+			FolkFaceKit.glance(out, own[side], gx, gy, F, covered, hp, px)
 	return out
 
 
@@ -781,13 +783,22 @@ static func relight(parts: Array, from: Dictionary, mir: bool, ey: int, cx: int)
 # hair), the ears' tips, the helmet (or the wrapped circlet). As UvFolk.head_stack and FolkFaces.head_layers, by the facing; a head the
 # face kit draws (FolkFaceKit.on) is its view and its components.
 static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dictionary, neck: Vector2i) -> Dictionary:
-	var f := of(pose)
+	var f0 := of(pose)
+	var f := f0
+	var kit := FolkFaceKit.on(fig, ctx)
+	var glance := 0
+	if not kit and FolkFaceKit.eye_facing(absi(f)) != absi(f):  # a drawn head's small turn: its eyes as it glances from, shaded
+		var ea := FolkFaceKit.eye_facing(absi(f))
+		glance = signi(f) * signi(absi(f) - ea)
+		f = signi(f) * ea
 	var af := absi(f)
 	var mir := f < 0
 	var P := mirrored(pose) if mir else pose
+	if glance != 0:
+		P = P.duplicate()
+		P["_glance"] = glance * (-1 if mir else 1)
 	var P0 := P.duplicate()
 	P0["turn"] = 0
-	var kit := FolkFaceKit.on(fig, ctx)
 	var V := FolkFaceKit.view(fig, ctx, af, mir) if kit else view(ctx, af)
 	var K: Array = V["knots"] if not kit else kit_knots(ctx, V)
 	var pct := int((conf().get("dangle", {}) as Dictionary).get("percent", 60))
@@ -905,7 +916,7 @@ static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dicti
 	for L: Array in layers:
 		var px := _abs(L[1], L[2])
 		out.append([L[0], _mirror(px, neck.x) if mir else px, Vector2i.ZERO, L[3]])
-	return {"back": _mirror(back, neck.x) if mir else back, "layers": out, "facing": f, "kit": kit}
+	return {"back": _mirror(back, neck.x) if mir else back, "layers": out, "facing": f0, "kit": kit}
 
 
 static func _hair_key(af: int, mir: bool) -> int:

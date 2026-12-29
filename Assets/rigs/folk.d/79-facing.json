@@ -146,11 +146,11 @@
     },
     {
      "facing": 2,
-     "gaze": 2
+     "gaze": 8
     },
     {
      "facing": 1,
-     "gaze": 2
+     "gaze": 8
     },
     {
      "facing": 0
@@ -159,7 +159,8 @@
      "facing": 0
     },
     {
-     "facing": 0
+     "facing": 0,
+     "gaze": 8
     },
     {
      "facing": -1,
@@ -173,10 +174,12 @@
      "facing": 0
     },
     {
-     "facing": 1
+     "facing": 1,
+     "gaze": 0
     },
     {
-     "facing": 2
+     "facing": 2,
+     "gaze": 0
     },
     {
      "facing": 3,
@@ -208,6 +211,11 @@
      "intensity": 1
     },
     {
+     "facing": 2,
+     "gaze": 0,
+     "intensity": 1
+    },
+    {
      "facing": 3,
      "gaze": 0,
      "intensity": 1
@@ -224,14 +232,21 @@
     },
     {
      "facing": 3,
+     "intensity": 1
+    },
+    {
+     "facing": 2,
+     "gaze": 8,
      "intensity": 1
     },
     {
      "facing": 1,
+     "gaze": 8,
      "intensity": 1
     },
     {
      "facing": 0,
+     "gaze": 8,
      "intensity": 1
     },
     {
@@ -260,10 +275,6 @@
     },
     {
      "facing": 1,
-     "intensity": 1
-    },
-    {
-     "facing": 2,
      "intensity": 1
     }
    ]

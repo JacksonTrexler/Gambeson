@@ -217,6 +217,7 @@ static func view(fig: Dictionary, ctx: Dictionary, af: int, flip: bool) -> Dicti
 		cols[y] = [int(ceil(sp.x - 1e-6)), int(floor(sp.y + 1e-6))]
 	_smooth(cols, ys)
 	var an := anchors(S, rows, ey, af, cols)
+	_glance_anchors(an, S, rows, ey, af, cols)
 	# the nose past the face's front in profile: skin out to it on the nose's row
 	var nose: Vector2i = an["nose"]
 	if cols.has(nose.y) and nose.x > int(cols[nose.y][1]):
@@ -294,6 +295,37 @@ static func view(fig: Dictionary, ctx: Dictionary, af: int, flip: bool) -> Dicti
 	V["kit"] = an
 	cache[key] = V
 	return V
+
+
+# The facing whose eye anchors facing af keeps (face_kit.glance.eye_facing: slight left and right keep the front's).
+static func eye_facing(af: int) -> int:
+	var M: Dictionary = (conf().get("glance", {}) as Dictionary).get("eye_facing", {})
+	return int(M.get(str(af), af))
+
+
+# A small turn (Jackson, 2026-12-29: "distance between should stay the same while looking for slight right, center, slight left"): the
+# eyes (and the brows on them) keep the anchors of the facing they glance from, kept on this facing's face; the rest of the face turns.
+static func _glance_anchors(an: Dictionary, S: Dictionary, rows: Dictionary, ey: int, af: int, cols: Dictionary) -> void:
+	var ea := eye_facing(af)
+	if ea == af:
+		return
+	var ce := {}
+	var te := trig(ea)
+	var ys: Array = rows.keys()
+	ys.sort()
+	for y: int in ys:
+		var sp := span(rows[y], te)
+		ce[y] = [int(ceil(sp.x - 1e-6)), int(floor(sp.y + 1e-6))]
+	_smooth(ce, ys)
+	var ae := anchors(S, rows, ey, ea, ce)
+	var lo: int = cols.get(ey, [-3, 3])[0]
+	var hi: int = cols.get(ey, [-3, 3])[1]
+	for nm: String in ["eye_near", "eye_far"]:
+		var e: Dictionary = (ae[nm] as Dictionary).duplicate()
+		var kept: Array = (e["cols"] as Array).filter(func(c: int) -> bool: return c >= lo and c <= hi)
+		if kept.size() == (e["cols"] as Array).size():  # whole on this facing's face, or the facing's own
+			an[nm] = e
+	an["glance_from"] = ea
 
 
 # No row a lone column past both its neighbours (a pixel jutting from a round head).
@@ -464,8 +496,8 @@ static func _mid(e: Dictionary) -> int:
 # ---- components: eyes ----
 
 # The eye layer {head place: colour} for the kit's view: each eye's shape drawn on its anchor's columns, as wide as its patch of face
-# allows (a far eye one narrower in a strong facing, gone round the head); the gaze moves the pupil inside an eye two wide (the eye a
-# pixel when one wide: never off its skin, never against a strong facing); lids (lid 0..4, squint, the old eye names) close it as shading
+# allows (a far eye one narrower in a strong facing, gone round the head); the gaze glances by shading, never moving an eye pixel
+# (glance: never against a strong facing, not with a narrowed far eye); lids (lid 0..4, squint, the old eye names) close it as shading
 # of the skin; an eye under the hair is covered where it is.
 static func eyes(V: Dictionary, which: String, pose: Dictionary, hp: Dictionary, f: int) -> Dictionary:
 	var K: Dictionary = V["kit"]
@@ -487,6 +519,8 @@ static func eyes(V: Dictionary, which: String, pose: Dictionary, hp: Dictionary,
 	var col := _eye_colours(V, which)
 	var white := _white(K)
 	var g := UvFolk._gaze(pose)
+	var fe := int(K.get("glance_from", absi(f)))  # a small turn draws the eyes it glances from, shaded toward the turn
+	var turn := signi(absi(f) - fe)
 	var out := {}
 	for side: int in [0, 1]:
 		var e: Dictionary = K["eye_near" if side == 0 else "eye_far"]
@@ -497,45 +531,43 @@ static func eyes(V: Dictionary, which: String, pose: Dictionary, hp: Dictionary,
 		var gg: Vector2i = g[side]
 		var gx := clampi(gg.x, -1, 1)
 		var gy := clampi(gg.y, -1, 1)
+		if gx == 0:
+			gx = turn  # the small turn's own glance
 		if absi(f) >= 3 and gx != 0 and signi(gx) != signi(f) and not pose.get("gaze_free", false):
 			gx = 0  # no glance against a strong facing
+		if w < int(e["w0"]) or e.get("top_only", false):
+			gx = 0  # a narrowed far eye doesn't glance
+		if e.get("top_only", false):
+			gy = 0
 		# the eye's grid (back to front), as wide as shown: a narrowed eye keeps its front columns
 		var grid: Array = []
 		for r in 2:
 			var row := String(rows[r])
 			grid.append(row.substr(w0 - w, w))
-		# the pupil looks: back or forward inside an eye two wide; up or down by its rows
-		if w >= 2 and (gx < 0 or gx == 0 and f == 0 and side == 1):  # looking back; a front view's eyes on the viewer (pupils in)
-			for r in 2:
-				grid[r] = String(grid[r]).reverse()
-		if w >= 2 and gy != 0:
-			var r_off := 1 if gy < 0 else 0  # looking up: the bottom row's pupil gone white; down: the top row's
-			var row := String(grid[r_off])
-			var nr := ""
-			for ch in row:
-				nr += "W" if (ch == "T" or ch == "B") else ch
-			grid[r_off] = nr
-		var shift := 0
-		if w == 1 and gx != 0:  # a one-wide eye glances by moving, if its skin is there
-			var to := Vector2i(m + int(cs[0]) + gx, ey)
-			if UvFolkFace.skin_at(F, to) != null and not covered.has(to) and UvFolkFace._same(hp.get(to), px.get(to)):
-				shift = gx
 		var cells := {}  # Vector2i(col index, row) -> token
 		for r in (1 if e.get("top_only", false) else 2):
 			var row := String(grid[r])
 			for i in row.length():
 				cells[Vector2i(i, r)] = row[i]
 		_lidded(cells, w, lid, sq, which, shape)
+		if fe == 0 and side == 1:  # a front view: the far eye the near one's mirror (pupils in on the viewer, a flick at the outer corner)
+			var mc := {}
+			for k: Vector2i in cells:
+				mc[Vector2i(w - 1 - k.x, k.y)] = cells[k]
+			cells = mc
 		var ks: Array = cells.keys()
 		ks.sort()
+		var own := {}  # the eye's own pixels (not its lids): place -> token
 		for k: Vector2i in ks:
 			var tok: String = cells[k]
 			if tok == "." or e.get("top_only", false) and k.y > 0:
 				continue
-			var P := Vector2i(m + int(cs[0]) + k.x + shift, ey + k.y)
+			var P := Vector2i(m + int(cs[0]) + k.x, ey + k.y)
 			if covered.has(P) or not hp.has(P) or not UvFolkFace._same(hp.get(P), px.get(P)):
 				continue  # under the hair (it covers the eye where it is) or off the face
 			var under: Variant = UvFolkFace.skin_at(F, P)
+			if "TBWtb".contains(tok) and k.y >= 0 and k.y <= 1:
+				own[P] = tok
 			match tok:
 				"T": out[P] = col[0]
 				"B": out[P] = col[1]
@@ -550,7 +582,80 @@ static func eyes(V: Dictionary, which: String, pose: Dictionary, hp: Dictionary,
 					if under != null: out[P] = under
 				"c":
 					if under != null: out[P] = UvFolkFace.shaded(under, -1)
+		glance(out, own, gx, gy, F, covered, hp, px)
 	return out
+
+
+# A glance by shading (face_kit.glance; Jackson, 2026-12-29: "eye changes should be more subtle (use shading / light shadow / make
+# existing eye pixels more transparent if not looking in a direction"): one eye's own pixels (own: place -> token, T/B/t/b the eye's
+# colour, W its white) stay where they are; looking across (gx), the column away from the look fades toward its socket's shade, or, where
+# the pupil is on that side, half of it crosses into the white beside it (the white shadowed, the pupil paled); a dot eye (one column) gets a half-tone socket pixel on its away side instead; looking
+# up (gy < 0) fades the eye's bottom row, looking down its top row and shades the lid above it (an eye one row high under a drawn lid:
+# the lid lifts toward the skin looking up, the eye half fades under it looking down). out: the eye layer, changed in place.
+static func glance(out: Dictionary, own: Dictionary, gx: int, gy: int, F: Dictionary, covered: Dictionary, hp: Dictionary, px: Dictionary) -> void:
+	if own.is_empty() or gx == 0 and gy == 0:
+		return
+	var G: Dictionary = conf().get("glance", {})
+	var fade := int(G.get("fade", 112))
+	var drift := int(G.get("drift", 64))
+	var cross := int(G.get("cross", 72))
+	var dot := int(G.get("dot", 88))
+	var lid := int(G.get("lid", 128))
+	var ks: Array = own.keys()
+	ks.sort()
+	var x0 := 1 << 20
+	var x1 := -(1 << 20)
+	var y0 := 1 << 20
+	var y1 := -(1 << 20)
+	for k: Vector2i in ks:
+		x0 = mini(x0, k.x)
+		x1 = maxi(x1, k.x)
+		y0 = mini(y0, k.y)
+		y1 = maxi(y1, k.y)
+	var was := {}
+	for k: Vector2i in ks:
+		was[k] = out[k]
+	var free := func(P: Vector2i) -> bool:  # bare skin of the face (not the hair over it, not another mark)
+		return not out.has(P) and not covered.has(P) and hp.has(P) and UvFolkFace.skin_at(F, P) != null and UvFolkFace._same(hp.get(P), px.get(P))
+	var socket := func(P: Vector2i, c: Color) -> Color:
+		var sk: Variant = UvFolkFace.skin_at(F, P)
+		return UvFolkFace.shaded(sk, 1) if sk != null else c
+	if gx != 0 and x1 > x0:
+		var away := x0 if gx > 0 else x1
+		for k: Vector2i in ks:
+			if k.x != away:
+				continue
+			var to := Vector2i(k.x + gx, k.y)
+			if "TBtb".contains(String(own[k])) and String(own.get(to, "")) == "W":  # the pupil away from the look: half of it crosses
+				out[to] = FolkFaces.mix(was[to], was[k], drift)
+				out[k] = FolkFaces.mix(was[k], was[to], cross)
+			else:
+				out[k] = FolkFaces.mix(was[k], socket.call(k, was[k]), fade)
+	elif gx != 0:
+		for k: Vector2i in ks:
+			var n := Vector2i(k.x - gx, k.y)
+			if free.call(n):
+				out[n] = FolkFaces.mix(UvFolkFace.skin_at(F, n), was[k], dot)
+	if gy != 0 and y1 == y0:  # an eye one row high under a drawn lid: the lid lifts looking up, comes over it looking down
+		for x in range(x0, x1 + 1):
+			var A := Vector2i(x, y0 - 1)
+			var sk: Variant = UvFolkFace.skin_at(F, A)
+			if gy < 0 and out.has(A) and not own.has(A) and sk != null:
+				out[A] = FolkFaces.mix(out[A], sk, fade)
+		if gy > 0:
+			for k: Vector2i in ks:
+				out[k] = FolkFaces.mix(out[k], socket.call(k, out[k]), fade / 2)
+	if gy != 0 and y1 > y0:
+		var row := y1 if gy < 0 else y0
+		for k: Vector2i in ks:
+			if k.y == row:
+				out[k] = FolkFaces.mix(out[k], socket.call(k, out[k]), fade)
+		if gy > 0:
+			for x in range(x0, x1 + 1):
+				var A := Vector2i(x, y0 - 1)
+				if free.call(A):
+					var sk: Color = UvFolkFace.skin_at(F, A)
+					out[A] = FolkFaces.mix(sk, UvFolkFace.shaded(sk, 1), lid)
 
 
 # The lids, a squint and a shape's extras on an eye's cells (columns 0..w-1 back to front, rows 0 and 1; -1 above, 2 below): tokens T/B

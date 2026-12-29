@@ -110,8 +110,17 @@
    }
   },
   "shape_eye_row": 3,
+  "glance": {
+   "_": "Jackson, 2026-12-29: \"eye changes should be more subtle (use shading / light shadow / make existing eye pixels more transparent if not looking in a direction, distance between should stay the same while looking for slight right, center, slight left\". eye_facing: a facing whose eyes keep another facing's anchors (slight left and right keep the front's columns and spacing). A glance (the gaze) moves no eye pixel: the eye's column away from the look fades toward its socket's shade by fade/256, or, where the pupil is on that side, half of it crosses: the white beside it shadowed by drift/256 of the pupil, the pupil paled by cross/256 of the white; a dot eye gets a half-tone socket pixel on its away side (dot/256 of the eye over the skin); looking up fades the eye's bottom row, looking down its top row and shades the lid above it by lid/256 of a tone. The drawn heads (FolkFacing.eyes) glance the same way.",
+   "eye_facing": {"1": 0},
+   "fade": 112,
+   "drift": 64,
+   "cross": 72,
+   "dot": 88,
+   "lid": 128
+  },
   "eyes": {
-   "_": "per shape: rows of tokens for one eye as the unit faces (the pupil toward its front); gaze moves the pupil inside an eye two wide (and the eye a pixel when one wide); a far eye narrowed keeps its front column; lid params (lid 0..4, squint) and the old eye names (open, half, closed, wide, squint, droopy) close it",
+   "_": "per shape: rows of tokens for one eye as the unit faces (the pupil toward its front); the gaze glances by shading (glance), moving no eye pixel; a far eye narrowed keeps its front column; lid params (lid 0..4, squint) and the old eye names (open, half, closed, wide, squint, droopy) close it",
    "dot": {
     "title": "dot (1 x 2, the old eye)",
     "rows": ["T", "B"]

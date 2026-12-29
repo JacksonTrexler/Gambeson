@@ -38,14 +38,14 @@ static func _px(c: Dictionary, nm: String) -> Dictionary:
 	return {}
 
 
-# The eye pixels (dark: the villager's black eyes) relative to the head joint.
+# The eye pixels (dark: the villager's black eyes, a pupil paled by a glance among them) relative to the head joint.
 static func _eyes(c: Dictionary) -> Array:
 	var h: Vector2i = c["joints"]["head"]
 	var out: Array = []
 	var px := _px(c, "eyes")
 	for k: Vector2i in px:
 		var col: Color = px[k]
-		if UvFolkFace.luma(col) < 40:
+		if UvFolkFace.luma(col) < 64:
 			out.append(k - h)
 	out.sort()
 	return out

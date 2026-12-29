@@ -4,7 +4,7 @@ Subtle faces on folk figures, emotes that show a feeling, and reactions a unit p
 Eyes as parameters (lid, squint, bags), the newer emotes (intimidate, doze, sleep ...), injuries and the wrapped circlet: faces.md.
 
 On the live tree the head turns by one facing model (docs/folk/facing.md): the eyes, lids, nose, mouth and marks all move with the
-facing's layout, the gaze moves an eye at most a pixel, and an eye under the hair is covered where it is instead of retried elsewhere
+facing's layout, the gaze glances by shading and moves no eye pixel (facing.md "Glances"), and an eye under the hair is covered where it is instead of retried elsewhere
 (the `eyes()` retries below are the baked renderers' and the Python reference's). Ears: facing.md.
 
 ## The face kit (anchored faces) ??
@@ -76,8 +76,9 @@ base hair turns with the face.
   lash over the white and pupil), `almond` (a lid over the back), `wide` (a pale lid over it), `droopy` (heavy lids), `sharp` (a lash and
   a flick at the corner). Tokens per eye as the unit faces (the pupil to its front): T/B the figure's eye colours top and bottom, W the
   white (the light skin toward `white` by `white_mix`), L a lash (skin 2 down), l a lid (1 down), c a lifted pale lid. Width and height
-  stay put away from the extremes (tested); a narrowed eye keeps its front column. The gaze moves the **pupil** inside an eye two wide
-  (back, or up/down by its rows), the eye a pixel only when one wide; a front view's pupils look at the viewer (in). Lids: `lid` 0..4,
+  stay put away from the extremes (tested); a narrowed eye keeps its front column. The gaze glances by **shading** (facing.md
+  "Glances": the side away from the look fades, a pupil half crosses, a dot gets a half-tone socket pixel, up and down fade a row and
+  shade the lid); a front view's pupils look at the viewer (in), the far eye the near one's mirror. Lids: `lid` 0..4,
   `squint`, and the old names (open, half, closed, wide, squint, droopy, slight, severe, shut) close any shape as shading of the skin.
 - **Brows** (`face_kit.brows`): none, soft, straight, arched, heavy (the hair's dark tone), stern; marks from each shown eye's back
   column on the brow row, only over the part of the eye that shows.
