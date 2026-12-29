@@ -249,6 +249,8 @@ func _enter(state: String) -> bool:
 				fx._changed(&"amount")
 			elif state == "skillforge_icon":
 				current_scene.jump(sb, &"icon", &"icon")
+			await _frames(6)
+			return true
 		"worldforge", "worldforge_pixels", "worldforge_piece":  # Worldforge: the Tile tab with a stroke and a name, or the Set piece tab with a Temple painted (drafts kept in a folder of their own)
 			Drafts.root = "user://forge_uicheck"
 			change_scene_to_file("res://Scenes/Forges/worldforge.tscn")
