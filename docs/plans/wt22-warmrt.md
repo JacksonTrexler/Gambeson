@@ -33,3 +33,4 @@ Goal: (1) wt-warm-runtime-terrains (?979): order the prewarm by ground a map add
   - tether_off: swarm_wins 1.00, swarm_left 0.50, legion_left 0.00, dazed 0/0
   - tether_on: swarm_wins 0.50, swarm_left 0.25, legion_left 0.25, swarm_dazed 5.00, legion_dazed 3.00
 - Same as w79's as-built rank 3 line (0.50 (0.25/0.25), Dazed 5/3): the Trap and Rift fold did not move the tether. `sweep.sh` not rerun (no constant tuned).
+- Suite: start 19332 checks (1895 tests); final 19341 checks, 0 failed (1895 tests). skill.py check ok; launch log only 'resources still in use'.
