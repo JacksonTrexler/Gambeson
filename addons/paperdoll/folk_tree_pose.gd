@@ -335,7 +335,8 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		layers.append(_layer("braid", "head", braid, null, {"src": FolkMaterials.HAIR, "ref": neck}))
 	var head_start := layers.size()
 	var face_abs := 1 << 20  # the eyes' back column: hair pushed out under a hat's brim stays behind it, off the face (FolkHair.under_hat)
-	if ctx.has("helm_cut"):
+	var pushed := ctx.has("helm_cut") and FolkFacing.enabled  # (the live tree's own head; the old head stays the baked frames' pixels)
+	if pushed:
 		for hl: Array in head_layers:
 			if String(hl[0]) == "eyes":
 				for k: Vector2i in hl[1]:
@@ -348,7 +349,7 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		var lpx: Dictionary = hl[1]
 		if ctx.has("helm_cut") and hl[0] != "helm":  # under a seated helmet: the head, hair and eyes stop at its brim
 			var cutr: int = neck.y + int(ctx["helm_cut"])
-			if String(hl[0]) in ["hair", "hair_core"]:  # hair pushed out from under the brim at the back (FolkHair.under_hat)
+			if pushed and String(hl[0]) in ["hair", "hair_core"]:  # hair pushed out from under the brim at the back (FolkHair.under_hat)
 				lpx = _moved(FolkHair.under_hat(_moved(lpx, hl[2]), cutr, face_abs, FolkHair.hat_push(fig)), -(hl[2] as Vector2i))
 			var kept := {}
 			for k: Vector2i in lpx:

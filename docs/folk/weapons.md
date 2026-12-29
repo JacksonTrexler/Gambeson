@@ -128,3 +128,49 @@ hurt, kneeling; `r13-staff-before.gif` without).
 HOOKS.md: `UvFolk.compose` / `pose_of` and `folk.compose` call `gripped` after `posed`; `UvFolk.frame` and `folk.frame` call `offhand`
 after the weapon held over the body; `UvFolk._weapon_set` and `folk_compose.weapon_set` ask `FolkGrip.weapon_set` first; the Tavern
 clears what a choice rules out and greys out what doesn't fit.
+
+## Staff builder ??
+
+Jackson, 2026-12-29: "more staff options / how about a wooden gnarled staff with a crescent at the end, and a ball of fire / casting
+element for current spell in the center of the crescent? / staff should be mostly straight up and down to the ground in resting /
+implement / expand such that it can be created by a player in forge".
+
+- **Parts.** A staff is a spec `{shaft, head, foot, wood, metal, gem, core}`: shaft `straight`, `gnarled` (a one-pixel bow, bark tones,
+  knots either side), `knotted`, `twisted` (two columns, a spiral of light), `shod` (metal bands); head `plain` (a knob), `crescent`,
+  `cradle` (metal prongs round an orb), `fork` (a branch), `ring`, `crystal`; foot `plain`, `cap`, `spike`; tones by name (woods oak, ash,
+  ebony, yew, bone; metals brass, iron, silver, gold, bronze; gems ruby, sapphire, emerald, amethyst, topaz). `core`: `spell` (the current
+  spell's element in the head's socket, live), `gem` (a fixed gem there) or `none`.
+- **Data and code.** The pixel maps (each head drawn three ways), shaft runs, feet, tones and cores: `Assets/rigs/folk.d/88-staffs.json`,
+  written by `python3 Util/folk_staff.py build`. Python `Util/folk_staff.py` and Godot `addons/paperdoll/folk_staff.gd` (`FolkStaff`)
+  build the same pixels (`Tests/folk_staff_test.gd` compares the named staffs' files).
+- **Drawings.** Three per staff on a 24x28 canvas (the grip still at 12, 12; taller than the weapons' 24x24 so an upright staff stands
+  over its wielder's shoulder): `n` (straight up), `nne` (the rest) and `ne`; `weapons.json` class staff now lists `drawn: ["ne", "n"]`, so
+  every 22.5 degree turn is a flip of one of them (the old `staff-nne-ai` has neither file and draws as before).
+- **Where a staff lives.** A built staff is a part at a path that is its spec, `garb://staff/<shaft>.<head>.<foot>.<wood>.<metal>.<gem>.<core>-nne-ai.png`:
+  `UvFigure.part` and `UvDoll.part_at` build it on first use (FolkGarb holds it), `UvDoll.part_path` and `dress` name it by its sidecar's
+  spec, so a save, a figure file and a word all bring back the same staff. The named staffs are files too (`python3 Util/folk_staff.py art`):
+  `Assets/parts/weapon/staff-{gnarled-crescent,ash-cradle,yew-fork,ebony-ring,iron-crystal}-{n,nne,ne}-ai.png`, their sidecar's `staff`
+  the spec, `socket` where the core sits.
+- **Catalogue.** Its entry (FolkItems, from the sidecar): class staff's tags (`one_hand`, `reach`, `staff`, `focus`) and `slide`, so it
+  plants, holds and casts like the old staff, in either hand, for any unit. `FolkItems.options` lists the named staffs and every staff
+  built this session, so the hand grids and `hold` offer them.
+- **The core** (`FolkStaff.core_layer`, drawn by the live tree with the staff): at the socket at the staff's turn, moved as the item was
+  (slid, stood on the ground), the element's 5x5 frames (`cores`) in its tones (`compose.elements`): a ball of fire for embers (fire), a
+  crackling spark for lightning (storm, sparking), a frost shard, a radiant mote (holy, buff), a shadow wisp, an arcane orb, a venom bead
+  (nature, curse). It burns full (`lit`) while the pose has energy or the animation casts (cast, invoke_*, the staff chant, imbues and
+  barrier, the cleric's casts, tome_cast), else a faint ember; the cast's own tint switches it, else the figure's element. Its pixels go
+  only where the staff draws nothing (its centre aside). `FolkCompose.tip_of` (the `tip` anchor) is the socket for such a staff, so the
+  cast's energy gathers in the crescent.
+- **Upright resting** (`holds.staff.upright` in `82-holds.json`, `FolkHold.upright_at`): a staff with an upright drawing stands straight
+  up and down in idle, waiting, ready (and its leads), investigating, debuffed, dazed, the staff chant, the cleric's prayer, the tome's
+  reading and chant, and while leaning (hurt, hit, kneeling, where idle stands it): turned to `w` 90, its foot `out` (7) columns from the
+  neck on its hand's side (brought in a column at a time until the hand reaches), the hand solved onto the shaft at its own row (the
+  weight's and the tired lean's `raise` rows up it). The walk keeps its plant and swing, the staff upright the whole walk and planted
+  `walk_dx` (5) past the far foot. A raised built staff never goes through the ground (`FolkStaff.above_ground`).
+- **Builders.** The Tavern's weapon and off-hand slots show a row of choices under the grid (shaft, head, foot, wood, metal, gem, core:
+  `Tavern._fill_staff`); a pick builds the staff from the one in that hand (else the default gnarled crescent) and puts it there. SoulOps'
+  `staff` verb does the same from words: `staff main gnarled crescent oak brass spell`, `staff off head=ring`, `staff main ruby` (a gem
+  word sets the core to gem); each word is placed by the key whose choices hold it, the rest kept (`FolkStaff.from_words`, the Tavern's
+  `_put_staff`): the same staff whichever way it was made.
+- Samples: `screenshots/tavern/r15-staffs.png` (every shaft x head, n | nne | ne), `r15-crescent.gif` (a fire wizard idle, walking,
+  casting with the fireball in the crescent, then lightning and frost).

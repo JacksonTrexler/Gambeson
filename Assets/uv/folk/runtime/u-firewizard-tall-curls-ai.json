@@ -47,8 +47,8 @@
   },
   "hat": {
    "color": "#8e2a1c",
-   "trim": "#4a1a12",
-   "pattern": "sigils",
+   "trim": "#d8a040",
+   "pattern": "stars",
    "pattern_color": "#ff9a30",
    "density": 3,
    "seed": 4,

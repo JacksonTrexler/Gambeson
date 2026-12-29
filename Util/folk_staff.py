@@ -508,7 +508,7 @@ WIZARDS = {
     "cone-wild": ("classic cone, wild hair", {"hat": {"tip": 9, "flop": 3, "brim": 12}}, {"style": "wild", "seed": 3}, None, "#5a3420"),
     "wide-long": ("wide drooping brim, long hair falling from under it", {"hat": {"tip": 8, "flop": 2, "brim": 14, "droop": 1, "trim": "#c8862a"}},
                   {"style": "long", "seed": 5}, None, "#6a3a1c"),
-    "tall-curls": ("tall straight tip, curls at the sides", {"hat": {"tip": 10, "flop": 0, "brim": 11, "trim_rows": 2}},
+    "tall-curls": ("tall straight tip, curls at the sides", {"hat": {"tip": 10, "flop": 0, "brim": 11, "trim_rows": 2, "trim": "#d8a040", "pattern": "stars"}},
                    {"style": "curly", "seed": 2}, None, "#3a2418"),
     "flop-braid": ("flopped crown, a braid down the back", {"hat": {"tip": 9, "flop": 4, "brim": 12}},
                    {"style": "straight", "seed": 6, "braid": 1}, None, "#c89a48"),
