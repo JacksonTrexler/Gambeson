@@ -668,7 +668,8 @@ static func prewarm(tree: SceneTree, budget_ms := -1.0) -> void:
 	from = await _breathe(tree, from, slice)
 	shipped.sort_custom(func(a: Terrain, b: Terrain): return (a.name != &"Grass") < (b.name != &"Grass"))
 	var done := {}  # look key -> true: terrains share looks
-	for t: Terrain in shipped:
+	while not shipped.is_empty():
+		var t: Terrain = shipped.pop_at(_next_warm(shipped))
 		var lk := TileCompose.dress_terrain(t, t.tags)
 		if done.has(lk.key()):
 			continue
@@ -686,6 +687,11 @@ static func prewarm(tree: SceneTree, budget_ms := -1.0) -> void:
 			for w in M * M:
 				for v in maxi(1, lt.ground_variants):
 					steps.append(TileCompose.full.bind(lk, Vector2i(w % M, w / M), v, f))
+		if TileCompose.has_props([lk]):  # its props' marks at each window and variant, 4 corners a step (a first battle's compose read them all cold)
+			var key := lk.key()
+			for w in M * M:
+				for v in maxi(1, lt.ground_variants):
+					steps.append(func(): for k in 4: TileCompose.prop_marks(lk, key, k, v, Vector2i(w % M, w / M)))
 		var edge := lk.edge_part()
 		for mv in TileCompose.mask_variants():
 			if not TileCompose._masks.has(TileCompose.masks_key(edge, mv)):  # the 16 masks one at a time (a whole set is 40 ms)
@@ -708,6 +714,32 @@ static func prewarm(tree: SceneTree, budget_ms := -1.0) -> void:
 			from = await _breathe(tree, from, slice)
 		from = await _breathe(tree, from, slice)
 	warmed_done = true
+
+
+# Which of the terrains left to warm goes next: the one warm_first() named earliest (the next battle's likely ground), else the first left.
+static func _next_warm(left: Array[Terrain]) -> int:
+	if left[0].name == &"Grass":
+		return 0  # (every map's base: always first)
+	var at := 0
+	var best := 1 << 30
+	for i in left.size():
+		var rank: int = _first.get(left[i].resource_path, best)
+		if rank < best:
+			at = i
+			best = rank
+	return at
+
+
+# The terrains (resource paths) the next battle likely draws, most wanted first (Scenario.terrains_in): the prewarm takes them next, before the rest.
+# Asked again, the newest wins.
+static func warm_first(paths: PackedStringArray) -> void:
+	_first.clear()
+	for p in paths:
+		if not _first.has(p):
+			_first[p] = _first.size()
+
+
+static var _first := {}  # resource path -> its place in the order asked (warm_first())
 
 
 # Lets the frame go once `slice` ms of it are spent (from: usec its work began); returns when the next one's work begins.

@@ -118,6 +118,7 @@ func _load_preset(i: int) -> void:
 # Shows (a copy of) `s` in the form.
 func show_setup(s: ArenaSetup) -> void:
 	setup = s.copy()
+	GroundLayer.warm_first(Scenario.terrains_in(setup))  # (a preset looked at is likely the one played)
 	title.text = setup.name
 	size_x.set_value_no_signal(setup.size.x)
 	size_y.set_value_no_signal(setup.size.y)

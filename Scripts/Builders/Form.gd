@@ -382,7 +382,7 @@ static func label(t: String, variation := &"") -> Label:
 	var l := Label.new()
 	l.text = t
 	l.theme_type_variation = variation
-	return l
+	return Chrome.body(l) as Label
 
 
 # A row of choices under a title (the verb builders' chips: Tile, Look, Starter): each entry {label, on, pick, ok?, icon?} a toggle,
@@ -409,6 +409,7 @@ static func chips(into: Control, title: String, entries: Array[Dictionary]) -> v
 		b.toggle_mode = true
 		b.icon = e.get("icon")
 		b.button_pressed = e.on
+		Chrome.body(b)
 		cell.add_child(b)
 		if e.get("ok", true):
 			b.pressed.connect(e.pick)
@@ -440,6 +441,7 @@ static func section(into: Control, heading: String, open: Variant = null) -> VBo
 		head.toggle_mode = true
 		head.button_pressed = bool(open)
 		head.text = ("- " if open else "+ ") + heading
+		Chrome.body(head)
 		head.toggled.connect(func(on: bool) -> void:
 			box.visible = on
 			head.text = ("- " if on else "+ ") + heading)
@@ -455,7 +457,7 @@ static func button(t: String, f: Callable) -> Button:
 	var b := Button.new()
 	b.text = t
 	b.pressed.connect(f)
-	return b
+	return Chrome.body(b) as Button
 
 
 static func spin(into: Control, lo: float, hi: float, f: Callable) -> SpinBox:
@@ -463,5 +465,5 @@ static func spin(into: Control, lo: float, hi: float, f: Callable) -> SpinBox:
 	s.min_value = lo
 	s.max_value = hi
 	s.value_changed.connect(f)
-	into.add_child(s)
+	into.add_child(Chrome.body(s))
 	return s

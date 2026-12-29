@@ -12,7 +12,11 @@ static var GRASS: Terrain:
 
 @export var setup: ArenaSetup  # used when Game.arena is empty
 
-static var chosen: ArenaSetup  # what the setup screen picked (set by ArenaScreen; used up by the next Arena)
+static var chosen: ArenaSetup:  # what the setup screen picked (set by ArenaScreen; used up by the next Arena)
+	set(v):
+		chosen = v
+		if v:
+			GroundLayer.warm_first(Scenario.terrains_in(v))  # (the prewarm, if still running, takes this arena's ground next)
 
 var battle: Battle
 var tuning: ArenaTuning

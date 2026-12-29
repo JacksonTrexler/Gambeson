@@ -27,6 +27,22 @@ func copy() -> ArenaSetup:
 	return s
 
 
+# The ground a battle of this setup draws beyond the grass, as terrain resource paths: the hand-painted ground's key, what its modifiers' pieces lay
+# (SetPieces.terrains_for) and the flood's (flood_level) (GroundLayer.warm_first, by Scenario.terrains_in).
+func terrains() -> PackedStringArray:
+	var out := PackedStringArray()
+	var ts: Array = ground.key.values() if ground else []
+	if flood_level > 0:
+		ts.append(Battle.FLOOD)
+	for t: Terrain in ts:
+		if t and t.resource_path and not t.resource_path in out:
+			out.append(t.resource_path)
+	for p in SetPieces.current().terrains_for(modifiers):
+		if not p in out:
+			out.append(p)
+	return out
+
+
 # Its file name from its name: "Flooded Ruins" -> flooded_ruins.
 func id() -> String:
 	return Catalogue.id_of(name)

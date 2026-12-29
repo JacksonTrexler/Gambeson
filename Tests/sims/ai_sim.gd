@@ -9,7 +9,7 @@ extends SceneTree
 #   clash    two clues pull apart (debris at one end, a sighting at the other): rounds to find it when each is the true one
 #   ambush   an Observe user struck by a hider it can't place (the blows)
 #   kick     Kick against a wall behind the foe, 0..3 tiles off, and in the open: Kick or Strike
-#   grudge   a Grudge unit in a corner, two foes near it and one more to fight: who starves, who is hit
+#   grudge   an Enmity (was Grudge) unit in a corner, two foes near it and one more to fight: who starves, who is hit
 #   rider    Poach and Slam Jam among Strike and Hex, foes near falling: the choices, the rounds to win
 #   cc       Stun among Strike against a hard hitter and a weak foe (what a cc is worth, AI._afflicting()): who is stunned, idle turns
 #   armor    a foe in plate or in rags, its Defense not read: Strike or Hex (GUESS_DEFENSE)
@@ -335,7 +335,7 @@ func _kick(n: int) -> void:
 	await process_frame
 
 
-# v(3) (Grudge II) goes down in the corner at (0, 0); v(1) and v(2) stand 3-6 tiles off, v(4) a standing foe between.
+# v(3) (Enmity II) goes down in the corner at (0, 0); v(1) and v(2) stand 3-6 tiles off, v(4) a standing foe between.
 # Each round Lancin acts, then Nemes (v(3), v(4)). Their HP lost, the starving turns, Grudge's blows, rounds to end.
 func _grudge(n: int) -> void:
 	var lost := 0.0
@@ -345,7 +345,7 @@ func _grudge(n: int) -> void:
 	var kills := 0
 	for seed in n:
 		var t := await _fresh(seed)
-		t.v(3).learned.append(t.slot(load("res://Skills/grudge.tres"), 2)); t.v(3).sync_bar()
+		t.v(3).learned.append(t.slot(load("res://Skills/enmity.tres"), 2)); t.v(3).sync_bar()
 		var a := Vector2i(1 + t.rng.randi() % 3, 3 + t.rng.randi() % 3)
 		var c := Vector2i(4 + t.rng.randi() % 3, 1 + t.rng.randi() % 3)
 		t.v(1).strength = 20  # a blow worth giving up

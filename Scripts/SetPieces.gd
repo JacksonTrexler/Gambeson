@@ -43,6 +43,20 @@ func known_tags() -> Array[StringName]:
 	return out
 
 
+# The ground make() would lay for `tags`, as resource paths: each answering piece's locale key then its scatter, no repeats (GroundLayer.warm_first).
+func terrains_for(tags: Array) -> PackedStringArray:
+	var out := PackedStringArray()
+	for p in all():
+		if not p.tags.any(func(t: StringName) -> bool: return t in tags):
+			continue
+		var ts: Array = p.locale.key.values() if p.locale else []
+		ts.append(p.terrain)
+		for t: Terrain in ts:
+			if t and t.resource_path and not t.resource_path in out:
+				out.append(t.resource_path)
+	return out
+
+
 # Lays what `tags` call for on `battle`. `where` (all optional): bounds (Rect2i, default the map's used rect), at (Vector2i: one piece per matching entry, centred
 # on this cell, no search), keep_clear (Array[Vector2i]) and clear (radius round each, in tiles), used (Array[Rect2i]
 # of places already taken; grows as pieces are placed), size (Vector2i: overrides a piece's footprint).
