@@ -851,11 +851,20 @@ static func hat_push(fig: Dictionary) -> int:
 	return int({"wild": 3, "curly": 3, "coily": 3, "long": 2, "straight": 2}.get(st, 2))
 
 
-# A braid (hair_spec "braid": its length in rows, 1 for the default 7), drawn by the live tree over the near shoulder (the screen-left side
-# is the near one: a braid down the back would hide behind the body), under the head: a plait two pixels wide from the hair's back edge
-# (its leftmost column on the eyes' row, a pixel in), its strands crossing every row (lit and shadowed columns swapping), stepping a column
-# forward on its fourth row (down the chest), tied off with a dark band and a tuft. Cell coordinates.
-static func braid_px(fig: Dictionary, ctx: Dictionary, head_layers: Array, neck: Vector2i) -> Dictionary:
+# A braid (hair_spec "braid": its length in rows, 1 for the default 7), drawn by the live tree on a shoulder: hair_spec "braid_side" "near"
+# (the default: the screen-left side, over the body and under the head, a braid down the back would hide behind the body) or "far" (behind
+# the head and the body, hanging from behind the far ear beside the neck and over the far shoulder's edge, shown only where it clears them:
+# FolkTreePose.cut puts it behind the body). A plait two pixels wide, its strands crossing every row (lit and shadowed columns swapping),
+# tied off with a dark band and a tuft. Near: from the hair's back edge (its leftmost column on the eyes' row, a pixel in), stepping a
+# column forward on its fourth row (down the chest). Far: from the head's far side (a column past its middle), each row hugging the body's
+# far outline (body: the torso's and the neck's cell pixels) so a column of it shows, a column at a time. The facing model carries it: the
+# head layers it reads are the facing's, and square on (facing 0) the far braid drapes over the body too. Cell coordinates.
+static func braid_side(fig: Dictionary) -> String:
+	var hs: Variant = fig.get("hair_spec")
+	return "far" if hs is Dictionary and String((hs as Dictionary).get("braid_side", "near")) == "far" else "near"
+
+
+static func braid_px(fig: Dictionary, ctx: Dictionary, head_layers: Array, neck: Vector2i, body := {}) -> Dictionary:
 	var hs: Variant = fig.get("hair_spec")
 	if not hs is Dictionary or int((hs as Dictionary).get("braid", 0)) <= 0:
 		return {}
@@ -894,9 +903,24 @@ static func braid_px(fig: Dictionary, ctx: Dictionary, head_layers: Array, neck:
 			x0 = mini(x0, k.x)
 	var out := {}
 	var x := x0 + 1
+	var far := braid_side(fig) == "far" and not body.is_empty()
+	if far:  # behind the far ear: a column past the head's middle
+		var hx0 := 1 << 20
+		var hx1 := -(1 << 20)
+		for k: Vector2i in hair:
+			hx0 = mini(hx0, k.x)
+			hx1 = maxi(hx1, k.x)
+		x = (hx0 + hx1) / 2 + 1
 	for i in n:
 		var y := row + 1 + i
-		if i == 3:  # over the shoulder and down the chest
+		if far:
+			var edge := -(1 << 20)  # the body's far outline on this row: a column of the plait past it (one step a row)
+			for k: Vector2i in body:
+				if k.y == y:
+					edge = maxi(edge, k.x)
+			if edge > -(1 << 20):
+				x = clampi(edge, x - 1, x + 1) if i > 0 else mini(x, edge)
+		elif i == 3:  # over the shoulder and down the chest
 			x += 1
 		var lit_left := i % 2 == 0
 		out[Vector2i(x, y)] = light if lit_left else mid

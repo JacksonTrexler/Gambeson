@@ -519,6 +519,33 @@ static func fx_jobs(fig: Dictionary, pose: Dictionary, es: Array) -> Array:
 	return sorted
 
 
+# The least whole-pixel move of a stamp (rows of tone letters, its top-left at at) that takes it off the pixels in avoid (the face): forward
+# (fwd, the way the unit faces) and down, at most clear.forward and clear.down (folk_compose rules: fx.clear) pixels, the fewest covered
+# first, then the shortest move (forward before down); none when it covers nothing.
+static func clear_of(st: Array, at: Vector2i, avoid: Dictionary, fwd: int) -> Vector2i:
+	var CL: Dictionary = (rules().get("fx", {}) as Dictionary).get("clear", {})
+	var mf := int(CL.get("forward", 3))
+	var md := int(CL.get("down", 2))
+	var f := fwd if fwd != 0 else 1
+	var best := Vector2i.ZERO
+	var bv := [1 << 20, 1 << 20]
+	for dy in md + 1:
+		for dx in mf + 1:
+			var n := 0
+			for yy in st.size():
+				var row := String(st[yy])
+				for xx in row.length():
+					if row[xx] != "." and avoid.has(at + Vector2i(xx + dx * f, yy + dy)):
+						n += 1
+			var v := [n, dx + dy * 2]
+			if v[0] < bv[0] or (v[0] == bv[0] and v[1] < bv[1]):
+				bv = v
+				best = Vector2i(dx * f, dy)
+			if n == 0 and dx == 0 and dy == 0:
+				return Vector2i.ZERO
+	return best
+
+
 # The drawn pixels within r (each way) of a: [Vector2i] by row, then column.
 static func region(img: Image, a: Vector2i, r: int) -> Array:
 	var out: Array = []
@@ -578,7 +605,7 @@ static func anchor(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i
 
 # The pose's energy drawn over the frame (in place; folk_compose.energy): each stamp in the element's tones (a-d only where nothing
 # is drawn), then the drawn pixels beside it lit toward the element's light tone, the nearer the more (as radiating does).
-static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, pose: Dictionary, sub := {}) -> void:
+static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, pose: Dictionary, sub := {}, stamped := {}, avoid := {}, fwd := 1) -> void:  # stamped: filled with the stamps' own pixels (the light on what's beside them left out); avoid, fwd: clear_of
 	var es := _energies(pose.get("energy"))
 	if es.is_empty() and not pose.get("fx"):
 		return
@@ -621,6 +648,10 @@ static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 		var w := String(s[0]).length()
 		var x0 := a.x + int(e.get("dx", 0)) - w / 2
 		var y0 := a.y + int(e.get("dy", 0)) - h / 2
+		if not avoid.is_empty():  # kept off the face (the live tree's cut: its face and eyes)
+			var dd := clear_of(s, Vector2i(x0, y0), avoid, fwd)
+			x0 += dd.x
+			y0 += dd.y
 		for yy in h:
 			var row := String(s[yy])
 			for xx in w:
@@ -641,6 +672,7 @@ static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 				var c: Array = ramp[t]
 				img.set_pixel(X, Y, Color8(c[0], c[1], c[2], 255))
 				lit[Vector2i(X, Y)] = true
+				stamped[Vector2i(X, Y)] = true
 				for dy in range(-L.size(), L.size() + 1):
 					for dx in range(-L.size(), L.size() + 1):
 						var q := Vector2i(X + dx, Y + dy)

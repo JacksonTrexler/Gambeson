@@ -330,9 +330,23 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 					at_i = i + 1
 					break
 			layers.insert(at_i, _layer("necklace", "torso", nk, null, {"src": FolkMaterials.HEAD, "ref": O + PartData.v2(fr["neck"])}))
-	var braid := FolkHair.braid_px(fig, ctx, head_layers, neck)  # a braid over the near shoulder (hair_spec braid), over the body, under the head
+	var far_braid := FolkHair.braid_side(fig) == "far" and FolkFacing.of(pose) != 0  # (square on, a far braid drapes over the body too)
+	var bbody := {}
+	if far_braid:
+		for nm2: String in ["torso_back", "torso_front", "neck"]:
+			bbody.merge(_px_of(layers, nm2))
+	var braid := FolkHair.braid_px(fig, ctx, head_layers, neck, bbody)  # a braid on a shoulder (hair_spec braid, braid_side): folk_hair.gd
 	if not braid.is_empty():
-		layers.append(_layer("braid", "head", braid, null, {"src": FolkMaterials.HAIR, "ref": neck}))
+		var BL := _layer("braid", "head", braid, null, {"src": FolkMaterials.HAIR, "ref": neck})
+		if far_braid:  # behind the body (under the hips, torso, neck and robe), over the back hair, the item and the arm behind the body: it
+			var bi := layers.size()  # shows beside the neck and past the far shoulder
+			for i in layers.size():
+				if String(layers[i]["name"]) in ["hips", "skirt", "belt", "torso_back"]:
+					bi = i
+					break
+			layers.insert(bi, BL)
+		else:
+			layers.append(BL)
 	var head_start := layers.size()
 	var face_abs := 1 << 20  # the eyes' back column: hair pushed out under a hat's brim stays behind it, off the face (FolkHair.under_hat)
 	var pushed := ctx.has("helm_cut") and FolkFacing.enabled  # (the live tree's own head; the old head stays the baked frames' pixels)
@@ -383,6 +397,8 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 						top[k] = L["px"][k]
 				placed.append(_layer(String(L["name"]) + ":grip", L["node"], top, null, {"own": L["own"]}))
 	_offhand(fig, ctx, fr, O, pose, layers, placed, item_d)  # the near hand's item (as FolkGrip.offhand draws it in UvFolk.frame)
+	if FolkDepth.on():  # draw order by depth: the near arm over the far one, an arm in front over the beard, hair and face (folk_depth.gd)
+		FolkDepth.order(placed, pose, ba, {"l": "offhand" if small_item(fig, "hand_l") else "", "r": "weapon" if small_item(fig, "hand_r") else ""})
 	if not item_d.is_empty():
 		pose = pose.duplicate()
 		for h: String in item_d:
@@ -639,6 +655,20 @@ static func slid(path: Variant, px: Dictionary, g: int, hand: Vector2i, fig: Dic
 	return px
 
 
+# Whether a hand's item rides with the hand in the depth order (FolkDepth.order: lifted over the head's layers with it): a small held
+# thing (an orb, a symbol, a wand, a dagger), not a staff, a polearm, a two-hander or a shield.
+static func small_item(fig: Dictionary, hand: String) -> bool:
+	var it := FolkHold.item_in(fig, hand)
+	if it == "":
+		return false
+	if hand == "hand_l" and not FolkGrip.offhand_drawn(fig) and not (fig.get("weapon") and FolkItems.main_hand(fig) == "hand_l"):
+		return false
+	for t: String in ["reach", "staff", "two_hand", "hand_half", "shield", "bow", "heavy"]:
+		if FolkItems.has(it, t):
+			return false
+	return not FolkStaff.is_staff(it)
+
+
 static func _height(B: Dictionary) -> float:
 	return float(B["leg"][0]) + float(B["leg"][1]) + float(B["torso"][0]) + float(B["neck"][0])
 
@@ -704,7 +734,13 @@ static func _energy(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2
 			if k.x >= 0 and k.y >= 0 and k.x < cell and k.y < cell:
 				node_at[k] = L["node"]
 	var before := img.duplicate() as Image
-	FolkCompose.energy(img, fig, ctx, fr, o, pose, sub)
+	var stamped := {}
+	var avoid := {}  # the face and the eyes: energy kept off them (FolkCompose.clear_of; docs/folk/tree.md "Draw order by depth")
+	if FolkDepth.on() and FolkHold.clear_face:
+		for L: Dictionary in placed:
+			if String(L["node"]) == "head" and String(L["name"]) in ["face", "eyes"]:
+				avoid.merge(L["px"])
+	FolkCompose.energy(img, fig, ctx, fr, o, pose, sub, stamped, avoid, FolkDepth.forward(pose))
 	var by := {}
 	for y in cell:
 		for x in cell:
@@ -719,7 +755,11 @@ static func _energy(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2
 	var nodes: Array = by.keys()
 	nodes.sort()
 	for nd: String in nodes:
-		out.append(_layer("energy@" + nd, nd, by[nd]))
+		var st := {}  # the stamp's own pixels (the rest is its light on what's beside it): the audit's energy (folk_audit.gd)
+		for k: Vector2i in by[nd]:
+			if stamped.has(k):
+				st[k] = true
+		out.append(_layer("energy@" + nd, nd, by[nd], null, {"stamp": st}))
 	return out
 
 
@@ -968,6 +1008,7 @@ static func keys(fig: Dictionary, anim: String) -> Dictionary:
 	var out: Array = []
 	for k in (a.get("frames", [{}]) as Array).size():
 		out.append(UvFolk.pose_of(fig, {"a": anim, "k": k}))
+	FolkDepth.settle(fig, out, bool(a.get("loop", false)))  # each arm's depth along the keys, with hysteresis (folk_depth.gd)
 	return {"fps": float(a.get("fps", 8)), "loop": bool(a.get("loop", false)), "poses": out}
 
 
@@ -1305,8 +1346,12 @@ static func table_keys(fig: Dictionary, name: String, tables := {}) -> Dictionar
 			break
 	var subs: Array = a.get("frames", [{"a": "idle", "k": 0}])
 	var out: Array = []
+	var ps: Array = []
 	for sub: Dictionary in subs:
-		out.append([UvFolk.pose_of(fig, sub), sub])
+		ps.append(UvFolk.pose_of(fig, sub))
+	FolkDepth.settle(fig, ps, bool(a.get("loop", false)))  # each arm's depth along the keys, with hysteresis (folk_depth.gd)
+	for i in subs.size():
+		out.append([ps[i], subs[i]])
 	var TT := FolkRate.timed(fig, name, {"fps": a.get("fps", 8), "loop": a.get("loop", false), "frames": subs})  # the tempo, an attack's density (docs/folk/runtime.md "Tempo")
 	return {"fps": float(TT["fps"]), "loop": bool(a.get("loop", false)), "keys": out, "durs": TT["durs"], "most": TT["most"], "tempo": TT["tempo"]}
 

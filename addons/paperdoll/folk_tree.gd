@@ -647,11 +647,12 @@ func _wait_tick() -> void:
 # The host's drawing with a live effect's change on it: key frame i, or the in-between step of steps toward key frame j (the effect on both
 # keys first, so its change walks with the rest). budget: a cold in-between waits on the frame's budget (null: not now).
 func _host_pose(fr: Array, i: int, j: int, step: int, steps: int, change: Dictionary, budget := false) -> Variant:
-	var p := _key_pose(fr[i])
+	var an := String(host.animation) if is_instance_valid(host) else ""
+	var p := _key_pose(fr[i], an, i)
 	if not change.is_empty():
 		p = UvFolk.pose_plus(p, change)
 	if step > 0:
-		var q := _key_pose(fr[j])
+		var q := _key_pose(fr[j], an, j)
 		if not change.is_empty():
 			q = UvFolk.pose_plus(q, change)
 		if q != p:
@@ -674,7 +675,19 @@ func _inbetween(si: Dictionary, sj: Dictionary, p: Dictionary, q: Dictionary, st
 	return _inbs[k]
 
 
-func _key_pose(sub: Dictionary) -> Dictionary:
+func _key_pose(sub: Dictionary, an := "", i := -1) -> Dictionary:
+	if an != "" and i >= 0 and FolkDepth.on():  # a key of the host's animation: its depth choices settled along that animation's keys
+		var ak := "@" + an
+		if not _poses.has(ak):
+			var fr: Array = (host_tables.get(an, {}) as Dictionary).get("frames", [])
+			var ps: Array = []
+			for f: Dictionary in fr:
+				ps.append(UvFolk.pose_of(fig, f))
+			FolkDepth.settle(fig, ps, bool((host_tables.get(an, {}) as Dictionary).get("loop", false)))
+			_poses[ak] = ps
+		var P: Array = _poses[ak]
+		if i < P.size():
+			return P[i]
 	var k := JSON.stringify(sub, "", true)
 	if not _poses.has(k):
 		_poses[k] = UvFolk.pose_of(fig, sub)

@@ -152,6 +152,14 @@ is laid over every pose last (`UvFolk.pose_of`'s hook), keyed by the frame's sta
   handle (the rows at and below its grip) left out, the palm's cup drawn over it (`hand_l:fingers`). Its energy follows it (the cut
   passes how far an item moved, `item_d_<hand>`, to `FolkCompose.anchor` and `tip_of`; a staff stood on the ground and a shaft slid on
   a small body move their tip's energy too).
+- **Clear of the face** (2026-12-29: the fireball in the palm covered part of the face, the small orc's orb sat at its chin;
+  `FolkHold.clear_of_face`, `holds.palm.clear`): when the palm, its orb or its energy would cover the face's pixels (the face and the eyes
+  as the rest drawing shows them, `FolkHold.face_rel`, with a pixel's margin at a tenth of the cost), the upper arm is turned (`upper`, up
+  to 30 degrees either way) and the forearm lowered (`fore`, up to 60) by the least total that clears it; the energy stays just above the
+  palm. Every body size (a small orc holds its orb at the hip). The same goes for a small item held up in the near hand that isn't on a
+  palm (a holy symbol, a wand: `FolkHold.held_up`) and a main item carried held up. Then, as a last guard, the cut moves any energy stamp still on the face
+  forward (up to 3 px) and down (2) by the least that clears it (`FolkCompose.clear_of`, `compose.fx.clear`). The live tree's facing model
+  only (`FolkHold.clear_face`). The hand itself draws over the beard by depth (docs/folk/tree.md "Draw order by depth").
 - Only the live tree draws the palm (as attachments): `UvFolk.compose` and the Python reference don't take the hook, so the baked strips
   and their parity tests are as they were.
 

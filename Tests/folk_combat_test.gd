@@ -268,7 +268,10 @@ func test_hold_by_state() -> void:
 	ok(y["both"] > y["paranoid"] and y["both"] < y["drowsy"], "drowsy and paranoid: in between (%d of %d..%d)" % [y["both"], y["paranoid"], y["drowsy"]])
 	var orc := _orc()
 	var up := _with({"modifiers": ["paranoid"]}, orc)
+	ok(int(_hand(up, "hand_l")[1]) <= int(_hand(orc, "hand_l")[1]), "the off hand's orb no lower when wary")
+	FolkHold.clear_face = false  # (kept clear of the small orc's face, both holds come down to its chin's edge: folk_hold.gd clear_of_face)
 	ok(int(_hand(up, "hand_l")[1]) < int(_hand(orc, "hand_l")[1]), "the off hand's orb raised too")
+	FolkHold.clear_face = true
 	var a0 := UvFolk.pose_of(base, {"a": "attack", "k": 3})
 	ok(UvFolk.pose_of(_with({"modifiers": ["paranoid"]}, base), {"a": "attack", "k": 3}) == a0, "a blow swings as it always does")
 	var two := _with({"weapon": W + "claymore-nne-ai.png"})

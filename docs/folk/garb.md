@@ -121,8 +121,11 @@ Jackson, 2026-12-29: "for fire wizard lets experiment with hat + hairstyle". Und
   mirrored under it, behind the eyes' back column (never on the face), where there is no hair yet. `push` (`hair_spec.under_hat`, else
   by style: wild, curly, coily 3; others 2); full hair (3) also bulges a pixel out at the back on the two rows under the brim's drooping
   ends. Nothing is ever drawn over the brim or past its ends on the brim's row (`Tests/folk_staff_test.gd`).
-- `hair_spec.braid` (rows; 1 for 7): a two-pixel plait from the hair's back edge over the near shoulder and down the chest, its strands
-  crossing every row, tied off with a dark band and a tuft (`FolkHair.braid_px`, over the body and under the head).
+- `hair_spec.braid` (rows; 1 for 7): a two-pixel plait, its strands crossing every row, tied off with a dark band and a tuft
+  (`FolkHair.braid_px`). `hair_spec.braid_side` (2026-12-29): `near` (the default) from the hair's back edge over the near shoulder and
+  down the chest, over the body and under the head; `far` from behind the far ear, hugging the body's far outline a column at a time,
+  drawn behind the body (under the hips, torso, neck and robe, over the back hair and the arm behind), so it shows beside the neck and past
+  the far shoulder. Square on (facing 0) a far braid drapes over the body like a near one. Tavern/SoulOps: not yet a picker (a figure key).
 - The fire wizard experiments (`python3 Util/folk_staff.py wizards`: `Assets/uv/folk/runtime/u-firewizard-*-ai.json`, Tavern presets),
   all with the fire robe and the gnarled crescent staff: cone-wild (the classic cone, wild hair pushed out under the brim), wide-long (a
   14 px drooping brim, gold trim, long hair falling from under it), tall-curls (a tall straight tip, a double gold band, curls at the sides),

@@ -22,7 +22,7 @@ FolkTree
 ```
 
 Each joint is a `Node2D` at a whole pixel; each part a `Sprite2D` (nearest filter, integer offset) on its joint (or, isolated, on the
-tree in draw order: below). Draw order is each
+tree in draw order: below). The arms and what they hold are then ordered by depth ("Draw order by depth", below). Draw order is each
 sprite's `z_index`, set per pose as `UvFolk.frame` draws: back hair strands, the weapon (unless held over), the far arm (folk.json
 `back`), legs, hips, skirt, belt, torso back, neck, torso front (collar), the near arm, the head's layers, then a weapon held over and
 the hands gripping it. The shoulder and knee are joints (pivots) with no drawing of their own; the shoulder's roundness is the upper
@@ -30,6 +30,34 @@ arm's (body `shoulder_round`).
 
 Shading (torso edge columns, each part's faint line on the part beneath, the chin's shadow) and material tags are overlays
 (`<part>:shade`, `chin_shadow`, `materials@<joint>`) on the part they darken or change, so they move with it.
+
+## Draw order by depth
+
+Jackson, 2026-12-29: "offhand should be in front of facial hair in certain positions / is obscured by beard when holding energy". The
+fixed order (above) drew the head's layers over both arms and the far arm over the near one whenever neither was behind the body, so a
+near hand raised before the chest went under the beard while its energy floated over it. `addons/paperdoll/folk_depth.gd` (`FolkDepth`)
+orders the arms by depth instead (the live tree's facing model only: `FolkFacing.enabled`, and `FolkDepth.enabled`; off, the parity tests'
+old head keeps the fixed order):
+
+- **Each arm's depth** (`FolkDepth.score`): its wrist's columns forward of its shoulder (the way the unit faces, `FolkFacing.of`) plus half
+  its rows above the belt, +2 for a palm held up; an arm behind the body (pose `back`) is behind. In front at `ENTER` (3).
+- **The near arm over the far one** (`_over`) wherever they overlap, unless only the far arm is in front.
+- **An arm in front over the head** (`order`): its forearm, hand, fingers and small held item (`FolkTreePose.small_item`: an orb, a symbol,
+  a wand, a dagger; never a staff, a polearm, a two-hander, a shield or a bow, which keep their place) are drawn again over the head's
+  last layer (`<name>:front`) where they overlap the face, the beard, the hair's front or the hat, less the face's anchors (the eyes, the
+  nose and mouth: `FolkDepth.anchors`), so the hand covers the beard and the fringe and the face still reads. What the fixed order
+  already drew over the head (the off item and the fingers round its handle) gives the anchors' pixels to a copy under the head
+  (`<name>:under`): a symbol held before the face no longer hides the eyes.
+- **No flicker.** Depth is a choice of the key pose (`depth_l`, `depth_r`), held through the in-betweens as `back` and the look are, and
+  settled along an animation's keys with hysteresis (`FolkDepth.settle`, in `FolkTreePose.table_keys`, `keys` and the follow path's
+  `FolkTree._key_pose`): forward at `ENTER` (3), back only at `LEAVE` (1), so keys hovering on the line keep the order they had (a loop is
+  settled twice round so its seam agrees). A pose without a choice (one pose, an emote's step) is decided alone at `MID` (2).
+- Held energy stays off the face (`FolkHold.clear_of_face`, `FolkCompose.clear_of`; docs/folk/magic.md "Palm-up holds"), a staff stood
+  through the body during a cast stands beside it (`FolkHold.beside_body`; docs/folk/weapons.md "Grounded staffs"), and a braid can hang
+  over the far shoulder behind the body (`hair_spec.braid_side`; docs/folk/garb.md).
+
+Measured by the layering audit (docs/folk/audit.md). Sample: `screenshots/tavern/r16-depth.gif` (`Util/folk_depth_capture.gd` then
+`Util/folk_depth_gif.py`: the bearded wizards' off-hand energy, a staff cast, before and after; the braid on each shoulder).
 
 ## API
 

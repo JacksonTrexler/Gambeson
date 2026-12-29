@@ -116,6 +116,12 @@ item tagged `staff`, in any style, in the main hand (else in the near hand), lai
   toward the staff and the hand climbs `raise` (2) rows up the shaft, the foot where it stood. `tired`: a figure with a drowsy, relaxed,
   exhausted, tired or winded modifier leans 6 degrees with the hand 3 rows up, in the ready stance, guard, investigating and the chant too
   (the drowsy hold's slack arm gives way to the staff).
+- **Beside the body, not behind it** (2026-12-29, the casts showed only the crescent: `FolkHold.beside_body`, `holds.staff.beside`): a
+  staff stood through the body (its foot's and the hand's columns within `margin` (2) of the torso's: a cast's hands before the chest)
+  stands beside it on its hand's side instead, the nearest column out (up to `out` (4) more) the hand reaches on the shaft; one that
+  would stay raised there (its slide too long) is stood straight up (turned to `w`, 90) beside the body if its drawing is steep. Not while
+  leaning on it (`weight`, `tired`: where it rests). The live tree's facing model only (`FolkHold.staff_beside`, off for the samples'
+  before). Checked by `Tests/folk_audit_test.gd` (the staff shows, 8 pixels and 40 % or more, in every drawing of every staff cast).
 - Only the live tree stands the staff (the baked strips and the Python reference draw as before).
 
 Tests: `Tests/folk_hold_test.gd` (the foot on the ground row in every planted drawing for a wizard, a halfling, the sun cleric and a
