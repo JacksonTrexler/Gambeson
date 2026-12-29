@@ -230,6 +230,7 @@ func test_actives() -> void:
 # A foresee predicts (Battle.foresee(): the HUD's forecast, outside any stretch; the AI's planning, in its turn's): every active's,
 # on a foe suspicious of its caster (Sing's draw would roll the song's check on it: Displace.moves(), Battle.lured()), rolls no die
 # (Battle.rng), contests nothing and leaves the foe's suspicion as it was. Only the cast itself rolls (suspicion_test.test_sing_resisted).
+# Nor does a walk weighed (Battle.planned()).
 func test_foresees_roll_nothing() -> void:
 	var contests := [0]
 	b.contested.connect(func(_c, _t, _a, _b): contests[0] += 1)
@@ -252,6 +253,10 @@ func test_foresees_roll_nothing() -> void:
 				Unit.release_turn(held)
 		foreseen += 1
 	ok(foreseen > 50, "foresees swept (%d)" % foreseen)
+	var rng := b.rng.state  # a walk weighed (Battle.planned(): the AI pricing its tiles) draws a line's coin flips and puts them back
+	for c: Vector2i in b.cells_near(v(1).cell, 5):
+		b.walk(v(1), c, true)
+	ok(b.rng.state == rng, "walks weighed to every tile in reach roll nothing for good")
 
 
 # Skills whose behaviour reads state that may be missing (Retrieve: where the item is; Emergency Exit: a
