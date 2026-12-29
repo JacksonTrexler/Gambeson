@@ -191,6 +191,35 @@ static func tip_of_hand(fig: Dictionary, hand: String) -> Variant:
 	return Vector2i(int(t[0]), int(t[1])) if t is Array else null
 
 
+# A figure with its hand items' own part tags (a catalogue entry's "part_tags": a light orb's glow, radius, power, flicker) under its
+# own: on "main" or "off" before the figure's tags for that part, so the figure's own win (FolkTreePose.cut's first step: lighting,
+# effects and the material tags read them as any part tags). The figure itself when its items carry none; cached in ctx by the figure.
+static func tagged(fig: Dictionary, ctx: Dictionary) -> Dictionary:
+	var was: Variant = ctx.get("_item_tagged")
+	if was is Array and is_same((was as Array)[0], fig):
+		return (was as Array)[1]
+	var add := {}
+	for it: String in ["main", "off"]:
+		var p := main_of(fig) if it == "main" else off_of(fig)
+		var t: Variant = entry(p).get("part_tags") if p != "" else null
+		if t is Array and not (t as Array).is_empty():
+			add[it] = (t as Array).duplicate()
+	var out := fig
+	if not add.is_empty():
+		out = fig.duplicate()
+		var pt := add.duplicate(true)
+		var own: Variant = fig.get("part_tags")
+		if own is Dictionary:
+			for k: Variant in own:
+				var n := String(FolkRuntime.ALIAS.get(String(k), String(k)))
+				var l: Array = pt.get(n, [])
+				l = l + (own[k] as Array if own[k] is Array else [])
+				pt[n] = l
+		out["part_tags"] = pt
+	ctx["_item_tagged"] = [fig, out]
+	return out
+
+
 # ---- either hand in the Tavern (docs/folk/runtime.md) ----
 # The parts a hand can take: every weapon and off-hand part (both hands take any item).
 static func options(rig: String) -> Array[SpritePart]:

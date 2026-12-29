@@ -1,0 +1,18 @@
+{
+ "title": "shadow light orb ??",
+ "ai": true,
+ "slot": "offhand",
+ "body": "medium",
+ "materials": {
+  "accessory": [
+   "#e8d8f0",
+   "#a080c0",
+   "#603c88",
+   "#301c50"
+  ]
+ },
+ "class": "tome",
+ "rig": "folk",
+ "hold": "present",
+ "light_orb": "shadow"
+}

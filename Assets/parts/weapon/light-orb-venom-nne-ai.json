@@ -1,0 +1,18 @@
+{
+ "title": "venom light orb ??",
+ "ai": true,
+ "slot": "offhand",
+ "body": "medium",
+ "materials": {
+  "accessory": [
+   "#f0ffd8",
+   "#b4ec6c",
+   "#5cb848",
+   "#2c7838"
+  ]
+ },
+ "class": "tome",
+ "rig": "folk",
+ "hold": "present",
+ "light_orb": "venom"
+}

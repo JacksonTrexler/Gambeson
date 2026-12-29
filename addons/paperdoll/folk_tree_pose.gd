@@ -182,6 +182,7 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 	var Rg := UvFolk.R()
 	var O := Vector2i(int(Rg["origin"][0]), int(Rg["origin"][1]))
 	pose = dressed_pose(ctx, pose)
+	fig = FolkItems.tagged(fig, ctx)  # the hand items' own part tags (a light orb's light: folk_light_orb.gd) under the figure's
 	var Bd := FolkBuild.body_of(fig)
 	var ba := bones(Bd, pose)  # an in-between's walked joints in place (inbetween)
 	var fr: Dictionary = ba[1]
@@ -383,6 +384,7 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 						top[k] = L["px"][k]
 				placed.append(_layer(String(L["name"]) + ":grip", L["node"], top, null, {"own": L["own"]}))
 	_offhand(fig, ctx, fr, O, pose, layers, placed, item_d)  # the near hand's item (as FolkGrip.offhand draws it in UvFolk.frame)
+	FolkLightOrb.cut_hook(fig, pose, sub, placed, item_d)  # a light orb drawn by frame, floating over the palm, its glint (folk_light_orb.gd)
 	if not item_d.is_empty():
 		pose = pose.duplicate()
 		for h: String in item_d:

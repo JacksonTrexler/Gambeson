@@ -67,7 +67,8 @@ static func item_in(fig: Dictionary, hand: String) -> String:
 
 
 static func palm_item(path: String) -> bool:
-	return path != "" and ((rules().get("palm", {}) as Dictionary).get("items", []) as Array).has(String(FolkItems.entry(path).get("id", "")))
+	return path != "" and (((rules().get("palm", {}) as Dictionary).get("items", []) as Array).has(String(FolkItems.entry(path).get("id", "")))
+		or bool(FolkItems.entry(path).get("palm", false)))  # (a catalogue entry's own "palm": the light orbs)
 
 
 # The turn an item in a hand is drawn at (as the cut draws it): the main item upright or by the hand's weapon angle, the off item at its turn.
@@ -113,10 +114,13 @@ static func palm(fig: Dictionary, pose: Dictionary, anim: String) -> Dictionary:
 		var key := "al" if h == "hand_l" else "ar"
 		var limb: Array = out[key]
 		var fore := float(limb[1])
+		var ie: Dictionary = FolkItems.entry(item_in(fig, h)) if item_in(fig, h) != "" else {}
+		var Fh: Array = ie.get("palm_fore", F)  # a palm item's own arm (a light orb held out before the face, not under it)
+		var Uh: Array = ie.get("palm_upper", U)
 		if absf(fore) < float(P.get("raised", 140)):  # level or slightly raised: the forearm brought up under the energy
 			var nl := limb.duplicate()
-			nl[0] = clampf(float(limb[0]), float(U[0]), float(U[1]))
-			nl[1] = clampf(fore if fore > 0.0 else float(F[0]), float(F[0]), float(F[1]))
+			nl[0] = clampf(float(limb[0]), float(Uh[0]), float(Uh[1]))
+			nl[1] = clampf(fore if fore > 0.0 else float(Fh[0]), float(Fh[0]), float(Fh[1]))
 			out[key] = nl
 		out["palm_" + h.substr(5)] = true
 	# the energy just above the palm (or at the palm item's glass, lifted with it)

@@ -17,7 +17,7 @@ const DRESS := {
 	&"wear": {args = ["slot", "piece"], key = 1, title = "Wear", doc = "a piece in a slot"},
 	&"hair": {args = ["style", "ramp"], min = 1, title = "Hair", doc = "hair made for its face"},
 	&"garb": {args = ["garment", "sample", "key", "value"], min = 2, key = 1, title = "Garb", doc = "a hat or robe, its choices"},
-	&"hold": {args = ["hand", "item"], key = 1, title = "Hold", doc = "an item in either hand"},
+	&"hold": {args = ["hand", "item"], key = 1, rest = true, title = "Hold", doc = "an item in either hand (\"light <element>\": a light orb)"},
 	&"staff": {args = ["hand", "part"], min = 2, key = 1, rest = true, title = "Staff", doc = "a staff built from parts in a hand: shaft, head, foot, wood, metal, gem, core"},
 	&"face": {args = ["part", "choice"], key = 1, title = "Face", doc = "the face's shape, anchors, eyes, brows, nose, mouth, accessories, jewelry"},
 }
@@ -207,7 +207,9 @@ func plan(verb: StringName, words: Array) -> Dictionary:
 		&"garb":
 			return _garb(w0, str(words[1]).to_lower(), str(words[2]).to_lower() if words.size() > 2 else "", str(words[3]) if words.size() > 3 else "")
 		&"hold":
-			return _hold(w0, str(words[1]).to_lower())
+			if words.size() > 2 and str(words[1]).to_lower() != "light":
+				return refuse(&"bad_word", &"hold", 2, str(words[2]), words)
+			return _hold(w0, str(words[1]).to_lower(), str(words[2]).to_lower() if words.size() > 2 else "")
 		&"staff":
 			return _staff(w0, words.slice(1))
 		&"face":
@@ -383,7 +385,9 @@ func _dress_words(verb: StringName, arg: int, said: Array) -> PackedStringArray:
 				return PackedStringArray()
 			if arg == 0:
 				return PackedStringArray(HANDS.keys())
-			var out := PackedStringArray(["none"])
+			if arg == 2:  # hold off light <element> (FolkLightOrb's elements and their words)
+				return FolkLightOrb.words() if said.size() > 1 and str(said[1]).to_lower() == "light" else PackedStringArray()
+			var out := PackedStringArray(["none", "light"])
 			for p: SpritePart in fi.options(UvFolk.RIG):  # (by the catalogue's id: "staff", "orb")
 				var id := str(fi.entry(UvDoll.part_path(p)).get("id", _stem(p)))
 				if id not in out:
@@ -574,7 +578,7 @@ static func folk_items() -> Script:
 	return null
 
 
-func _hold(hand: String, w: String) -> Dictionary:
+func _hold(hand: String, w: String, el := "") -> Dictionary:
 	var fi: Variant = folk_items()
 	var d := folk()
 	if fi == null or d == null:
@@ -583,7 +587,16 @@ func _hold(hand: String, w: String) -> Dictionary:
 		return refuse(&"bad_word", &"hold", 0, hand)
 	var slot: String = HANDS[hand]
 	var p: SpritePart = null
-	if w != "none":
+	if w == "light":  # a light orb: "hold off light flame" (its element by any of its words; the plain light by none)
+		var e := FolkLightOrb.element_word(el) if el != "" else "light"
+		if e == "":
+			return refuse(&"bad_word", &"hold", 2, el, [hand, w])
+		p = _part_of(fi.options(UvFolk.RIG), FolkLightOrb.id_of(e), fi)
+		if p == null:
+			return refuse(&"bad_word", &"hold", 2, el, [hand, w])
+		if not fi.fits(d.spec(), slot, UvDoll.part_path(p).trim_prefix("res://")):
+			return refuse(&"no_room")
+	elif w != "none":
 		p = _part_of(fi.options(UvFolk.RIG), w, fi)
 		if p == null:
 			return refuse(&"bad_word", &"hold", 1, w, [hand])

@@ -160,6 +160,39 @@ bare hands; the energy just above it; none at the release; the orb in the palm i
 `screenshots/tavern/r13-palm.gif` (flame, lightning, frost, an orb, bare hands; `r13-palm-before.gif` without the holds), made by
 `Util/folk_hold_capture.gd` and `Util/folk_hold_gif.py`.
 
+## Light orbs ??
+
+Jackson, 2026-12-29: "offhand "weapon" holding magic light / element ball to illuminate "magic lightsource"". A small ball of magic light,
+or of an element, held floating just above the open palm, in either hand, by any unit, with a real light of its own.
+
+- **Items.** Eight catalogue entries (`Util/folk_items.py`, `72-items.json` `catalogue` and `light_orbs`; art `python3 Util/folk_items.py
+  orbs`: `Assets/parts/weapon/light-orb[-<element>]-nne-ai.png`, frame 0, with sidecars and `.tres`): `light-orb` (a pale wisp of magic
+  light), `-flame` (a ball of fire, a tongue licking up and guttering), `-spark` (a white point in a yellow cross, blue arcs jumping round
+  it), `-frost` (a pale faceted light, a glint turning round its rim), `-radiant` (a white mote, four rays pulsing out), `-shadow` (a dark
+  knot, a curl of smoke rising: its light darkens), `-arcane` (a violet glow, a bright fleck circling it), `-venom` (a green bead, a drip
+  gathering and falling). Tags `one_hand focus held_up light upright`: it holds like a focus (the casting gate; the off hand's present hold;
+  carried before the body in the main hand), any style. `palm: true` makes it a palm item (`FolkHold.palm_item`: the hand opens palm-up
+  under it whenever it's held), held lower than a palm-up energy (`palm_upper` 10-20, `palm_fore` 55-65: before the chest, under the face).
+- **Drawing** (`FolkLightOrb.cut_hook`, `addons/paperdoll/folk_light_orb.gd`; one line in `FolkTreePose.cut` after the hand items): the
+  item's pixels redrawn from its element's 8 frames (5 x 5, tones core, light, mid, edge) by the pose's tick (a loop's key), `float` (2) rows
+  over the palm, bobbing a pixel in place (`bob`; not in the walk and run, whose bodies bob already). A cast's energy at the orb moves with
+  it. Its **glint**: the pixels under and beside it (never above its middle: not the face) lifted toward its light tone, 35 % one pixel away,
+  15 % two (a shadow orb's darkened toward its edge tone), so it lights its palm on any map, the bright default one too.
+- **Light.** A catalogue entry's `part_tags` are now the item's own (`FolkItems.tagged`, `FolkTreePose.cut`'s first step: under the figure's
+  own tags for `main`/`off`, so a figure's `"offhand": ["light_radius=12"]` wins): `glow=<colour>`, `light_radius`, `light_power`,
+  `flicker` by element (flame 34 px, 95 %, flicker 3; frost steady; shadow -75 %). FolkLight marks the orb shining and gives off its light
+  from its pixels' middle, so it lights its holder (at the rig's `self` share, from that side), its neighbours (their edges facing it) and
+  the ground, through the rig's shader and `FolkLight.shade` alike, and moves with the hand as the unit walks and casts.
+- **Words and the Tavern.** `hold off light <element>` (any of its words: `fire`, `lightning`, `holy` ...; `hold main light` the plain
+  one), refused with the elements offered for an unknown word; the hand grids list all eight (`FolkItems.options`); saved with the unit as
+  any part. The baked strips and the Python reference draw frame 0 at the hand (no palm, no light).
+- Tests `Tests/folk_lightorb_test.gd`: catalogue, words, save; every element in either hand on four styles (in its tones, whole, floating
+  clear of an open palm); its light coloured by element; a neighbour lit on the side facing it and the holder most where it holds it; the
+  light following the hand across a walk; the shadow orb darkening; the rig's uniforms and a port of the shader's maths against
+  `FolkLight.shade`; the demo's orbs and walk. Samples: `screenshots/tavern/r16-lightorb.gif` (each orb carried by a hooded rogue walking
+  past a villager on a dark floor, 4x, 24 fps, shaded on the CPU as the shader shades: `Util/folk_lightorb_capture.gd`,
+  `Util/folk_lightorb_gif.py`), `r16-demo.gif` (the Starnest demo with the orbs).
+
 ## Arms ??
 
 Jackson, 2026-12-28: "caster animation arms (particularly off-hand) are a little floppy, units should move their arms to facilitate movement
