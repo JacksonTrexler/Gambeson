@@ -511,6 +511,8 @@ def check_part(png, rep, spec, bodies, wc, colours):
         return rep.err(who, "slot or body unknown")
     img = Image.open(png).convert("RGBA")
     want = tuple(wc["canvas"]) if slot in ("weapon", "offhand") else expected_size(slot, body, bodies)
+    if slot in ("weapon", "offhand") and list(img.size) in wc["classes"].get(side.get("class"), {}).get("canvases", []):
+        want = img.size  # a class that allows more than one canvas (a built staff's taller one)
     if img.size != tuple(want):
         rep.err(who, "canvas %dx%d, the %s %s is %dx%d" % (*img.size, body, slot, *want))
     check_derivation(png, side, rep, bodies)
@@ -624,8 +626,9 @@ def check_drawn_poses(png, side, rep, wc):
         if not os.path.exists(os.path.join(ROOT, paths.get(rid, ""))):
             rep.err(rel(png), "pose %s names no PNG" % name)
     if side.get("slot") in ("weapon", "offhand"):
-        for o in wc["classes"].get(side.get("class"), {}).get("drawn", []):
-            if o not in poses:
+        wcl = wc["classes"].get(side.get("class"), {})
+        for o in wcl.get("drawn", []):
+            if o not in poses and not (wcl.get("drawn_optional") and not poses):
                 rep.err(rel(png), "a %s draws %s too (weapons.json drawn): draw <name>-%s-ai.png, sidecar pose %s, and add it to the .tres poses" % (side.get("class"), o, o, o))
 
 
