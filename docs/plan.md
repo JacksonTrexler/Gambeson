@@ -383,6 +383,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | wt17: `Battle.lured()` and `foresee()` pure under planning (?970); verify hangs explained, the Icon tab owner picker (?971) | `epochs_test.gd`, `lent_test.gd`, `skillforge_test.gd` |
 | — | wt18: ui_check skillforge states reach the screen, prewarm frame measured (?972); `Battle.planned()` replaces the AI rng save/restore copies (?973) | `sweep_test.gd` |
 | — | wt19: the Siren balance pass changes no number, the drop is noise (?974); builder chrome 8 pt text and 44 pt taps on mobile (?975) | `sweep_test.gd` |
+| — | wt20: the walk-AP invariant checks what walks paid, `SOAK_SEEDS` 100 (?976); icon tab anchors, landscape forge head row (?977) | `combat_test.gd`, `sweep_test.gd` |
 | — | Cloud batch follow-ups: sweep reads `Skill.lasts()`, blessing mutations, Help numbers from tuning and a scrolling page list (?909, ?910) | `sweep_test.gd`, `gods_test.gd`, `glossary_test.gd`, `focus_walk_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |

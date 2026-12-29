@@ -3090,4 +3090,9 @@ Plans `docs/plans/w55-controller.md`, `w55-content-and-rules.md`; found-but-not-
 
 974. **The Siren balance pass: no number changed (wt19-siren) - built on judgement, open for review (2026-12-29; closes the ?970 w-siren-balance card; `docs/plans/wt19-siren.md`).** The Nemes 6 to 3 soak drop is sampling noise: over 400 seeds Nemes won 18.5% before ?970 and 17.8% after (30-seed sd about 2.2 wins). Every knob tried landed within noise; the Siren wins about 70% of song checks and Rake and Drown do its damage. Calls: [T0] leave all numbers as they are.
 - Names to review (?974): none.
-- [ ] **Undone from wt19-siren** (?974): the "a walk costs AP" invariant breaks at 150-400 seeds on seeds 35, 36 (Siren) and 387 (Villager1); 35 and 387 before ?970 too, 36 only after; default 8 and soak 30 are clean (queued as w-walk-ap-invariant); `SOAK_SEEDS` 30 is too few for the win split to mean much (queued as w-soak-seeds).
+- [x] **Undone from wt19-siren** (?974; built by wt20-walkap, ?976): the "a walk costs AP" invariant breaks at 150-400 seeds on seeds 35, 36 (Siren) and 387 (Villager1); 35 and 387 before ?970 too, 36 only after; default 8 and soak 30 are clean (queued as w-walk-ap-invariant); `SOAK_SEEDS` 30 is too few for the win split to mean much (queued as w-soak-seeds).
+
+
+976. **The walk-AP invariant was wrong, not the rules; soak 100 seeds (wt20-walkap) - built on judgement, open for review (2026-12-29; closes the ?974 cards w-walk-ap-invariant and w-soak-seeds; `docs/plans/wt20-walkap.md`).** `Unit.full_ap()` recomputes from current stats, so a mid-turn dex change (the Siren's water to grass Seaborn/Oceanic on seeds 35 and 36, Stoneskin's slow on 387) moved it. The invariant now checks what walks paid (`Unit._walk_ap`), except for a unit with no move AP left. Soak over 100 seeds: 800 checks, 0 failed, about 50 s, Lancin 83 / Nemes 17, digest 1750445294; a one-off 400-seed run gave Nemes 71 (unchanged). CLAUDE.md line 6 now says `soak` runs all 100 combat seeds. Calls: [T1] the invariant was the bug, not the walk rules; [T0] `SOAK_SEEDS` 30 to 100.
+- Names to review (?976): none.
+- [x] **Undone from wt20-walkap** (?976): nothing undone.

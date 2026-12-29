@@ -804,3 +804,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **`Battle.planned()`: AI planning leaves the rng as found (wt18-airng)**. (?973)
 - [x] **w-siren-balance: no number changed, the Nemes drop is sampling noise (wt19-siren)**. (?974)
 - [x] **Builder chrome: 8 pt text and 44 pt taps on the mobile scheme (wt19-chrome)**. (?975)
+- [x] **The walk-AP invariant checks what walks paid; `SOAK_SEEDS` 100 (wt20-walkap)**. (?976)
+- [x] **Forge icon tab fills its anchors; landscape chrome shares one head row (wt20-icontab)**. (?977)
