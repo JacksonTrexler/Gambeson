@@ -145,6 +145,31 @@ func test_tabs_switch_with_the_tab_actions() -> void:
 	s.free()
 
 
+# On the mobile scheme the forge's tab strip and bars fit a finger (Chrome: text to chrome_text_pt, buttons to chrome_tap_pt within chrome_share of the
+# height, by the device's points); on the desktop scheme they are as built, and the tab bodies are never touched.
+func test_the_chrome_fits_a_finger_on_the_mobile_scheme() -> void:
+	var s := await _shell()
+	var controls := tree.root.get_node("Controls")
+	var fitter := tree.root.get_node("ScreenFit")
+	var back: Button = s.donor.bottom.get_child(0)
+	var body := s.current.find_children("*", "Button", true, false)[0] as Button
+	var own := [back.custom_minimum_size, back.get_theme_font_size(&"font_size"), body.custom_minimum_size, body.get_theme_font_size(&"font_size")]
+	var was: StringName = controls.scheme
+	fitter.ppp = 1.0  # (a window under the design size is drawn as designed: a design px is a point; 8 pt text is 8 px, a tap is capped by the share)
+	controls.scheme = InputScheme.MOBILE
+	controls.changed.emit(InputScheme.MOBILE)
+	var share := floori(HudTuning.current().chrome_share * 270.0 / 3.0)
+	ok(back.get_theme_font_size(&"font_size") >= 8 and back.custom_minimum_size.x >= share and back.custom_minimum_size.y >= share and s.tabs.custom_minimum_size.y >= share,
+			"mobile: the bars' text is 8 pt, their buttons and the tab strip as tall as the share allows")
+	ok(body.custom_minimum_size == own[2] and body.get_theme_font_size(&"font_size") == own[3], "...and the tab's body is left alone")
+	controls.scheme = InputScheme.DESKTOP
+	controls.changed.emit(InputScheme.DESKTOP)
+	fitter.ppp = 0.0
+	controls.scheme = was
+	ok(back.custom_minimum_size == own[0] and back.get_theme_font_size(&"font_size") == own[1], "desktop: put back as built")
+	s.free()
+
+
 func _joy(button: JoyButton, down: bool) -> InputEventJoypadButton:
 	var e := InputEventJoypadButton.new()
 	e.button_index = button
