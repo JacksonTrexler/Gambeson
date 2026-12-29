@@ -247,11 +247,12 @@ func _ready() -> void:
 	form_scroll.size_flags_stretch_ratio = 1.4
 	form_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	form_scroll.follow_focus = true  # a pad or Tab walking the form brings each field into view
+	Chrome.sweep(form_scroll)  # on a phone every control in it, hand-built or from a helper, has the finger text and tap size
 	body.add_child(form_scroll)
 	preview_card = PanelContainer.new()
 	preview_card.name = &"Preview"
 	preview_card.theme_type_variation = &"Card"
-	Chrome.keep(preview_card)  # a fixed-height card that scrolls: its rows keep their design sizes on a phone
+	Chrome.keep(preview_card)  # a fixed-height card that scrolls: its text is the phone's size, its taps keep their design sizes
 	preview_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	preview_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var pscroll := ScrollContainer.new()
