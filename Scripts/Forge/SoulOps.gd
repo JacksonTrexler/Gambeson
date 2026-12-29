@@ -18,6 +18,7 @@ const DRESS := {
 	&"hair": {args = ["style", "ramp"], min = 1, title = "Hair", doc = "hair made for its face"},
 	&"garb": {args = ["garment", "sample", "key", "value"], min = 2, key = 1, title = "Garb", doc = "a hat or robe, its choices"},
 	&"hold": {args = ["hand", "item"], key = 1, title = "Hold", doc = "an item in either hand"},
+	&"staff": {args = ["hand", "part"], min = 2, key = 1, rest = true, title = "Staff", doc = "a staff built from parts in a hand: shaft, head, foot, wood, metal, gem, core"},
 	&"face": {args = ["part", "choice"], key = 1, title = "Face", doc = "the face's shape, anchors, eyes, brows, nose, mouth, accessories, jewelry"},
 }
 # face's parts (FolkFaceKit, docs/folk/face.md): a pick from a list, a number in its range, accessories as names joined by "+", a metal
@@ -97,6 +98,8 @@ func words_for(verb: StringName, arg: int, said: Array = []) -> PackedStringArra
 			return PackedStringArray(["none"]) + PackedStringArray(Tavern.BEARD_LENGTHS)
 		&"wear", &"hair", &"garb", &"hold":
 			return _dress_words(verb, arg, said)
+		&"staff":
+			return PackedStringArray(HANDS.keys()) if arg == 0 else staff_words()
 		&"face":
 			return _face_words(arg, said)
 	return SoulOpsUnit.words_for(self, verb, arg, said)
@@ -205,6 +208,8 @@ func plan(verb: StringName, words: Array) -> Dictionary:
 			return _garb(w0, str(words[1]).to_lower(), str(words[2]).to_lower() if words.size() > 2 else "", str(words[3]) if words.size() > 3 else "")
 		&"hold":
 			return _hold(w0, str(words[1]).to_lower())
+		&"staff":
+			return _staff(w0, words.slice(1))
 		&"face":
 			return _face(w0, str(words[1]).to_lower() if words.size() > 1 else "")
 	return SoulOpsUnit.plan(self, verb, words)
@@ -587,6 +592,47 @@ func _hold(hand: String, w: String) -> Dictionary:
 	var c := d.copy()
 	_folk_put(c, slot, fi.in_hand(p, slot) if p else null)
 	return {writes = _doll_writes(d, c), shown = [p.shown() if p else "None"]}
+
+
+# The words a staff may be built from (FolkStaff's choices, every key's, in the table's order; "key=value" says one outright).
+static func staff_words() -> PackedStringArray:
+	var out := PackedStringArray()
+	for k: String in FolkStaff.keys():
+		for c: Variant in FolkStaff.choices(k):
+			if String(c) not in out:
+				out.append(String(c))
+	return out
+
+
+# A staff built from parts in a hand: "staff main gnarled crescent oak brass spell" (FolkStaff.from_words over the staff it holds, else
+# the default), put there as the Tavern's builder puts it (Tavern._put_staff), so the words and the Tavern's picks make the same staff.
+func _staff(hand: String, words: Array) -> Dictionary:
+	var d := folk()
+	if d == null:
+		return refuse(&"no_room")
+	if not HANDS.has(hand):
+		return refuse(&"bad_word", &"staff", 0, hand)
+	var menu := staff_words()
+	for i in words.size():
+		var w := str(words[i]).to_lower()
+		var kv := w.contains("=") and FolkStaff.choices(w.get_slice("=", 0)).has(w.get_slice("=", 1))
+		if not (kv or w in menu or w in ["plain", "staff", "orb", "forked", "branch", "moon", "metal-shod", "iron-shod"]):
+			return refuse(&"bad_word", &"staff", i + 1, w, [hand])
+	var slot: String = HANDS[hand]
+	var held := ""
+	for p: SpritePart in d.pieces:
+		if p and UvDoll.slot_of(p) == slot:
+			held = UvDoll.part_path(p)
+	if held == "" and slot == "weapon":
+		held = String(d.spec().get("weapon", ""))
+	var spec := FolkStaff.from_words(words, FolkStaff.spec_of(held))
+	var path := FolkStaff.path_of(spec)
+	var fi: Variant = folk_items()
+	if fi != null and not fi.fits(d.spec(), slot, path):
+		return refuse(&"no_room")
+	var c := d.copy()
+	var p2 := Tavern._put_staff(c, slot, spec)
+	return {writes = _doll_writes(d, c), shown = [p2.shown() if p2 else FolkStaff.title(spec)]}
 
 
 # legacy: UvDoll.put / put_spec / put_garb (Duet A2). The Tavern's doll mutators, called on a copy (calling, not editing it); the copy's fields become the writes.

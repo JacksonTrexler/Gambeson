@@ -811,6 +811,65 @@ func _fill_garb(slot: String) -> void:
 			line.add_child(hex)
 
 
+# ---- the staff builder (docs/folk/weapons.md "Staff builder"; FolkStaff): a row of choices under a hand's grid, shaft, head, foot, wood,
+# metal, gem and what sits in the head (the spell's element, a fixed gem, nothing). Any choice builds the staff (from the one in that hand,
+# else the default gnarled crescent) and puts it there: the same staff SoulOps' `staff` words make (staff_spec, _put_staff).
+const STAFF_ROWS := ["shaft", "head", "foot", "wood", "metal", "gem", "core"]
+
+
+# The spec of the staff a hand holds ({} when it holds no staff built from parts).
+func staff_spec(slot: String) -> Dictionary:
+	var p := holding(slot)
+	if p == null and slot == FolkItems.MAIN:
+		return FolkStaff.spec_of(doll.spec().get("weapon", ""))
+	return FolkStaff.spec_of(UvDoll.part_path(p)) if p else {}
+
+
+static func _put_staff(d: UvDoll, slot: String, spec: Dictionary) -> SpritePart:
+	var p := UvDoll.part_at(FolkStaff.path_of(spec))
+	_put(d, slot, p)
+	return p
+
+
+func set_staff(slot: String, key: String, value: String) -> void:
+	var s := staff_spec(slot)
+	if s.is_empty():
+		s = FolkStaff.norm({})
+	s[key] = value
+	var p := _put_staff(doll, slot, s)
+	status.text = "%s: %s" % [slot.capitalize(), p.shown() if p else "staff"]
+	for o: String in FolkGrip.settled(doll.spec(), slot):
+		if o in ["weapon", "offhand"] and o != slot:
+			_put(doll, o, null)
+	_changed()
+
+
+func _fill_staff(slot: String) -> void:
+	var cur := staff_spec(slot)
+	var head := Label.new()
+	head.text = "Staff: %s" % (FolkStaff.title(cur).trim_suffix(" ??") if not cur.is_empty() else "pick a part to build one")
+	head.theme_type_variation = &"Small"
+	colours.add_child(head)
+	var picks := HFlowContainer.new()
+	picks.name = "Staff_" + slot
+	colours.add_child(picks)
+	var shown := cur if not cur.is_empty() else FolkStaff.norm({})
+	for key: String in STAFF_ROWS:
+		var ob := OptionButton.new()
+		ob.name = key
+		ob.theme_type_variation = &"SmallButton"
+		ob.tooltip_text = "staff " + key
+		for c: Variant in FolkStaff.choices(key):
+			ob.add_item("%s: %s" % [key.capitalize(), String(c)])
+			ob.set_item_metadata(ob.item_count - 1, String(c))
+			if not cur.is_empty() and String(c) == String(shown[key]):
+				ob.select(ob.item_count - 1)
+		if cur.is_empty():
+			ob.select(-1)
+		ob.item_selected.connect(func(i: int) -> void: set_staff(slot, key, String(ob.get_item_metadata(i))))
+		picks.add_child(ob)
+
+
 # ---- colours
 
 # A row per material the figure shows: its ramps as swatches, the colour wheel (any colour, hex) and a way back to the figure's own.
@@ -818,6 +877,8 @@ func _fill_colours() -> void:
 	_clear(colours)
 	if category in GARB_SLOTS and rig == UvFolk.RIG:
 		_fill_garb(category)
+	if category in [FolkItems.MAIN, FolkItems.OFF] and rig == UvFolk.RIG:
+		_fill_staff(category)
 	for m in UvCatalog.materials(doll.spec()):
 		var line := HBoxContainer.new()
 		line.name = m

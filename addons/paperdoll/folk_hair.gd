@@ -806,3 +806,103 @@ static func prepare(fig: Dictionary, ctx: Dictionary) -> void:
 static func beard_layer(ctx: Dictionary, pose: Dictionary, neck: Vector2i) -> Array:
 	var b: Dictionary = ctx["beard"]
 	return [sway(b["px"], pose, b), neck + (b["at"] as Vector2i), FolkMaterials.HAIR]
+
+
+# ---- hair under a hat (docs/folk/garb.md "Hat and hair"; Jackson, 2026-12-29: "for fire wizard lets experiment with hat + hairstyle") ----
+# Hair pixels (cell coordinates) under a hat whose brim cuts at row cut: every pixel on or under the brim's row kept; one over it is cut,
+# or, within push rows of the brim and behind the face (left of column back, the eyes' back column less one), folded down under the
+# brim (its row mirrored about the brim), where it isn't already hair: the crown's hair the hat presses down shows beneath the brim at
+# the back of the head, as wild locks, curls or a full head of hair would; full hair (push 3) bulges a pixel out at the back on the two
+# rows under the brim's drooping ends. Nothing ever shows over the brim or on the face.
+static func under_hat(px: Dictionary, cut: int, back: int, push: int) -> Dictionary:
+	var out := {}
+	for k: Vector2i in px:
+		if k.y >= cut:
+			out[k] = px[k]
+	if push <= 0:
+		return out
+	var keys := px.keys()
+	keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y > b.y or (a.y == b.y and a.x < b.x))  # nearest the brim first
+	for k: Vector2i in keys:
+		if k.y >= cut or cut - k.y > push:
+			continue
+		var t := Vector2i(k.x, 2 * cut - 1 - k.y)
+		if out.has(t) or t.x >= back:
+			continue  # already hair there, or in front of the eyes' back column: never over the face
+		out[t] = px[k]
+	if push >= 3:  # full hair (wild, curly) bulges out a pixel at the back under the brim, the rows below its drooping ends
+		for y in range(cut + 1, cut + 3):
+			var x0 := 1 << 20
+			for k: Vector2i in out:
+				if k.y == y and k.x < x0:
+					x0 = k.x
+			if x0 < back and not out.has(Vector2i(x0 - 1, y)):
+				out[Vector2i(x0 - 1, y)] = out[Vector2i(x0, y)]
+	return out
+
+
+# How many rows of crown a figure's hair folds under its hat: its hair spec's "under_hat", else by style (wild and curly hair push out
+# more), 0 for none.
+static func hat_push(fig: Dictionary) -> int:
+	var hs: Variant = fig.get("hair_spec")
+	if hs is Dictionary and (hs as Dictionary).has("under_hat"):
+		return int(hs["under_hat"])
+	var st := String((hs as Dictionary).get("style", "")) if hs is Dictionary else ""
+	return int({"wild": 3, "curly": 3, "coily": 3, "long": 2, "straight": 2}.get(st, 2))
+
+
+# A braid (hair_spec "braid": its length in rows, 1 for the default 7), drawn by the live tree over the near shoulder (the screen-left side
+# is the near one: a braid down the back would hide behind the body), under the head: a plait two pixels wide from the hair's back edge
+# (its leftmost column on the eyes' row, a pixel in), its strands crossing every row (lit and shadowed columns swapping), stepping a column
+# forward on its fourth row (down the chest), tied off with a dark band and a tuft. Cell coordinates.
+static func braid_px(fig: Dictionary, ctx: Dictionary, head_layers: Array, neck: Vector2i) -> Dictionary:
+	var hs: Variant = fig.get("hair_spec")
+	if not hs is Dictionary or int((hs as Dictionary).get("braid", 0)) <= 0:
+		return {}
+	var n := int(hs["braid"])
+	n = 7 if n == 1 else clampi(n, 3, 12)
+	var hair := {}
+	var eye_y := 1 << 20
+	for hl: Array in head_layers:
+		if String(hl[0]) in ["hair_core", "hair"]:
+			for k: Vector2i in hl[1]:
+				hair[k + (hl[2] as Vector2i)] = hl[1][k]
+		elif String(hl[0]) == "eyes":
+			for k: Vector2i in hl[1]:
+				eye_y = mini(eye_y, k.y + (hl[2] as Vector2i).y)
+	if hair.is_empty():
+		return {}
+	var cols: Array = []
+	for k: Vector2i in hair:
+		var c: Color = hair[k]
+		if not cols.has(c):
+			cols.append(c)
+	cols.sort_custom(func(a: Color, b: Color) -> bool:
+		var la := a.r8 * 299 + a.g8 * 587 + a.b8 * 114
+		var lb := b.r8 * 299 + b.g8 * 587 + b.b8 * 114
+		return la < lb or (la == lb and a.to_rgba32() < b.to_rgba32()))
+	var dark: Color = cols[0]
+	var mid: Color = cols[cols.size() / 2]
+	var light: Color = cols[mini(cols.size() - 1, cols.size() / 2 + 1)]
+	var row := eye_y if eye_y < (1 << 20) else neck.y - 3
+	var x0 := 1 << 20
+	for k: Vector2i in hair:
+		if k.y == row and k.x < x0:
+			x0 = k.x
+	if x0 == 1 << 20:
+		for k: Vector2i in hair:
+			x0 = mini(x0, k.x)
+	var out := {}
+	var x := x0 + 1
+	for i in n:
+		var y := row + 1 + i
+		if i == 3:  # over the shoulder and down the chest
+			x += 1
+		var lit_left := i % 2 == 0
+		out[Vector2i(x, y)] = light if lit_left else mid
+		out[Vector2i(x + 1, y)] = dark if lit_left else mid
+	var yb := row + 1 + n
+	out[Vector2i(x, yb)] = dark  # the tie
+	out[Vector2i(x + 1, yb)] = dark
+	out[Vector2i(x, yb + 1)] = mid  # the tuft
+	return out

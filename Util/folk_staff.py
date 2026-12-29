@@ -15,6 +15,7 @@ them (Tests/folk_staff_test.gd compares the files this writes).
 
   python3 Util/folk_staff.py build     # the table: Assets/rigs/folk.d/88-staffs.json
   python3 Util/folk_staff.py art       # the named staffs (PRESETS): Assets/parts/weapon/staff-<name>-{n,nne,ne}-ai.png, sidecars, .tres
+  python3 Util/folk_staff.py wizards   # the fire wizard's hat + hair experiments: Assets/uv/folk/runtime/u-firewizard-*-ai.json
   python3 Util/folk_staff.py sample    # r15-staffs.png: every shaft x head at 8x, to /mnt/project-files/screenshots/tavern/
 """
 import json
@@ -494,5 +495,64 @@ def cmd_sample():
     print("wrote", os.path.join(SHOTS, "r15-staffs.png"))
 
 
+
+
+# ---- fire wizard experiments (Jackson, 2026-12-29: "for fire wizard lets experiment with hat + hairstyle, as well as more staff options"):
+# the fire wizard's robe and crescent staff with a hat (the wizard hat's brim, tip, flop and trim varied, a hood, a circlet, none) and a
+# hairstyle that shows under or round it. Live-tree looks (Assets/uv/folk/runtime/, the Tavern's presets), the hair cut by the hat's brim.
+FIRE_HAT = {"color": "#8e2a1c", "trim": "#4a1a12", "pattern": "sigils", "pattern_color": "#ff9a30", "density": 3, "seed": 4,
+            "pattern_tags": ["radiating=#ff9a30"]}
+FIRE_ROBE = {"id": "fire", "color": "#9a2e1e", "trim": "#4a1a12", "pattern": "sigils", "pattern_color": "#ff9a30", "seed": 4, "width": 2,
+             "belt": "#2a1a14", "pattern_tags": ["radiating=#b8482a"]}
+WIZARDS = {
+    "cone-wild": ("classic cone, wild hair", {"hat": {"tip": 9, "flop": 3, "brim": 12}}, {"style": "wild", "seed": 3}, None, "#5a3420"),
+    "wide-long": ("wide drooping brim, long hair falling from under it", {"hat": {"tip": 8, "flop": 2, "brim": 14, "droop": 1, "trim": "#c8862a"}},
+                  {"style": "long", "seed": 5}, None, "#6a3a1c"),
+    "tall-curls": ("tall straight tip, curls at the sides", {"hat": {"tip": 10, "flop": 0, "brim": 11, "trim_rows": 2}},
+                   {"style": "curly", "seed": 2}, None, "#3a2418"),
+    "flop-braid": ("flopped crown, a braid down the back", {"hat": {"tip": 9, "flop": 4, "brim": 12}},
+                   {"style": "straight", "seed": 6, "braid": 1}, None, "#c89a48"),
+    "curl-beard": ("tip curled down behind, a flowing beard", {"hat": {"tip": 11, "flop": 6, "brim": 13, "pattern": "stars"}},
+                   {"style": "straight", "seed": 4}, {"length": "flowing", "sway": 2}, "#c8c0b8"),
+    "hood": ("a raised cowl, short beard", {"robe": {"hood": "up", "hood_style": "cowl", "hood_depth": 1}}, {"style": "straight", "seed": 1},
+             {"length": "short"}, "#4a2a18"),
+    "circlet": ("a gold circlet, long hair parted", {"circlet": {"id": "gold-ruby", "color": "#d8b040", "gem": "#c02838", "gem_tags": ["radiating=#ff4050"]}},
+                {"style": "long", "seed": 7, "fringe": 0}, None, "#a04a20"),
+    "bare": ("no hat, wild ginger hair, stubble", {}, {"style": "wild", "seed": 9}, {"length": "stubble"}, "#b8521c"),
+}
+
+
+def cmd_wizards():
+    for name, (what, garb, hair, beard, colour) in WIZARDS.items():
+        g = {"robe": dict(FIRE_ROBE)}
+        if "hat" in garb:
+            h = dict(FIRE_HAT)
+            h.update(garb["hat"])
+            g["hat"] = h
+        if "robe" in garb:
+            g["robe"].update(garb["robe"])
+            g["robe"]["id"] = ""
+        if "circlet" in garb:
+            g["circlet"] = garb["circlet"]
+        hs = dict(hair)
+        hs["ramp"] = colour
+        fig = {"title": "fire wizard: %s ??" % what, "ai": True, "rig": "folk", "style": "steady", "body": "medium", "species": "human",
+               "textures": ["Assets/uv/pieces/folk/body-bare-ai.png", "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+                            "Assets/uv/pieces/folk/pants-trousers-ai.png", "Assets/uv/pieces/folk/boots-low-ai.png"],
+               "head": "Assets/uv/parts/folk/smooth-face-ai.png", "eyes": "open", "tags": ["wizard"], "hair_spec": hs,
+               "weapon": "Assets/parts/weapon/staff-gnarled-crescent-nne-ai.png", "element": "fire",
+               "ramps": {"skin": "#b08a6c", "hair": colour, "eye": "black", "pants": "umber", "boots": "black", "shirt": "linen"},
+               "garb": g}
+        if beard:
+            b = dict(beard)
+            b["ramp"] = colour
+            fig["beard_spec"] = b
+        path = os.path.join(ROOT, "Assets/uv/folk/runtime/u-firewizard-%s-ai.json" % name)
+        with open(path, "w") as f:
+            json.dump(fig, f, indent=1)
+            f.write("\n")
+        print("wrote", os.path.relpath(path, ROOT))
+
+
 if __name__ == "__main__":
-    {"build": cmd_build, "art": cmd_art, "sample": cmd_sample}[sys.argv[1] if len(sys.argv) > 1 else "build"]()
+    {"build": cmd_build, "art": cmd_art, "sample": cmd_sample, "wizards": cmd_wizards}[sys.argv[1] if len(sys.argv) > 1 else "build"]()

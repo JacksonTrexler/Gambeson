@@ -330,11 +330,26 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 					at_i = i + 1
 					break
 			layers.insert(at_i, _layer("necklace", "torso", nk, null, {"src": FolkMaterials.HEAD, "ref": O + PartData.v2(fr["neck"])}))
+	var braid := FolkHair.braid_px(fig, ctx, head_layers, neck)  # a braid over the near shoulder (hair_spec braid), over the body, under the head
+	if not braid.is_empty():
+		layers.append(_layer("braid", "head", braid, null, {"src": FolkMaterials.HAIR, "ref": neck}))
 	var head_start := layers.size()
+	var face_abs := 1 << 20  # the eyes' back column: hair pushed out under a hat's brim stays behind it, off the face (FolkHair.under_hat)
+	if ctx.has("helm_cut"):
+		for hl: Array in head_layers:
+			if String(hl[0]) == "eyes":
+				for k: Vector2i in hl[1]:
+					face_abs = mini(face_abs, k.x + (hl[2] as Vector2i).x - 1)
+		for i in layers.size():  # the hair behind the body stops at the brim too (it never shows over the hat)
+			if String(layers[i]["name"]) == "hair_back":
+				layers[i]["px"] = FolkHair.under_hat(layers[i]["px"], neck.y + int(ctx["helm_cut"]), face_abs, FolkHair.hat_push(fig))
+				layers[i].erase("tex_of")
 	for hl: Array in head_layers:
 		var lpx: Dictionary = hl[1]
 		if ctx.has("helm_cut") and hl[0] != "helm":  # under a seated helmet: the head, hair and eyes stop at its brim
 			var cutr: int = neck.y + int(ctx["helm_cut"])
+			if String(hl[0]) in ["hair", "hair_core"]:  # hair pushed out from under the brim at the back (FolkHair.under_hat)
+				lpx = _moved(FolkHair.under_hat(_moved(lpx, hl[2]), cutr, face_abs, FolkHair.hat_push(fig)), -(hl[2] as Vector2i))
 			var kept := {}
 			for k: Vector2i in lpx:
 				if k.y + (hl[2] as Vector2i).y >= cutr:
