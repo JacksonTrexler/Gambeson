@@ -800,3 +800,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **AI turns that cast: p95 248-255 to 188-193 ms at x4 (wt16-castp95)**. (?969)
 - [x] **The AI no longer rolls or shifts suspicion while planning a lure (wt17-displace)**. (?970)
 - [x] **Verify hangs explained, lent_test cache fix, Icon tab owner picker (wt17-verifyfix)**. (?971)
+- [x] **ui_check reaches the skillforge states; prewarm frame found to be engine-side (wt18-uicheck)**. (?972)
+- [x] **`Battle.planned()`: AI planning leaves the rng as found (wt18-airng)**. (?973)
