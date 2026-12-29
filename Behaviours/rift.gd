@@ -49,7 +49,7 @@ func gist_parts(_c: Cast, p: Gist.Parts) -> void:
 # The rank it reads (rank impact) shows beside the cap it stops at (Battle.rift_difficulty()): a modifier past it changes nothing.
 func describe_as(c: Cast) -> String:
 	var ri := c.impact_rank()
-	return "Opens a rift on a tile in sight (over walls from {r:III}): a door both ways to a domain, an 8x8 diamond of grass with demons of its own (difficulty by rank {r:%s}, at most III; the caster's level). %s, it stays open while the caster keeps channeling (shown as infinite); used again, the channel stops. Its {t:%d turns} start once the channel stops, or at once if it's cast unchanneled (Alt-click); then the caster's side comes back and the domain goes" % [Skill.roman(ri), Glossary.term(&"channeled", "Channeled"), Battle.rift_turns(ri)]
+	return "Opens a rift on a tile in sight (over walls from {r:III}): a door both ways to a domain, an 8x8 diamond of grass with demons of its own (difficulty by rank {r:%s}, at most %s; the caster's level). %s, it stays open while the caster keeps channeling (shown as infinite); used again, the channel stops. Its {t:%d turns} start once the channel stops, or at once if it's cast unchanneled (Alt-click); then the caster's side comes back and the domain goes" % [Skill.roman(ri), Skill.roman(roundi(Battle.RIFT_CAP / Battle.RIFT_STEP)), Glossary.term(&"channeled", "Channeled"), Battle.rift_turns(ri)]
 
 
 # The skill it is on among u's actives (fits_at() is told no skill).
