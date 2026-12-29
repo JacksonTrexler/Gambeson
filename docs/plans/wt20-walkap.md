@@ -18,3 +18,4 @@ Goal: combat_test's "a walk costs AP" broke at seeds 35, 36 (Siren) and 387 (Vil
 - Mutation: walked() without pay_move() -> "a walk costs AP" fails on all 8 default seeds; reverted.
 - Soak 100: 800 checks, 0 failed; Lancin 83, Nemes 17 | turns 9-30 | digest 1750445294.
 - 400 seeds (temporary): 3200 checks, 0 failed; Lancin 329, Nemes 71 (matches wt19's 71/400: no decision moved) | digest 4291697485.
+- Full suite: 19328 checks, 0 failed (1893 tests); check count unchanged from base (one ok per invariant). skill.py check ok; launch clean.
