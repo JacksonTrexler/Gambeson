@@ -227,28 +227,25 @@ static func stand(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Vector2i
 				ctx.mates.append(o.cell)
 	if s.exposure != 0.0:
 		ctx.known = Exposure.foes(b, u, reads)
-	Unit.begin_read()
-	var state := b.rng.state
-	var best := u.cell
-	var best_price := s.price(u, u.directive, u.cell, ctx)
-	var seen := {}
-	var reach := ceili(u.move_left())
-	for dx: int in range(-reach, reach + 1):
-		for dy: int in range(-reach, reach + 1):
-			var c := u.cell + Vector2i(dx, dy)
-			if c == u.cell or not b.on_map(c):
-				continue
-			var path: Array = b.walk(u, c, true).path
-			if path.is_empty() or path[-1] in seen:
-				continue
-			seen[path[-1]] = true
-			var p := s.price(u, u.directive, path[-1], ctx)
-			if p < best_price - 0.0001:
-				best = path[-1]
-				best_price = p
-	b.rng.state = state
-	Unit.end_read()
-	return best
+	return b.planned(func() -> Vector2i:  # pricing a line draws on the rng: planning mustn't use it up
+		var best := u.cell
+		var best_price := s.price(u, u.directive, u.cell, ctx)
+		var seen := {}
+		var reach := ceili(u.move_left())
+		for dx: int in range(-reach, reach + 1):
+			for dy: int in range(-reach, reach + 1):
+				var c := u.cell + Vector2i(dx, dy)
+				if c == u.cell or not b.on_map(c):
+					continue
+				var path: Array = b.walk(u, c, true).path
+				if path.is_empty() or path[-1] in seen:
+					continue
+				seen[path[-1]] = true
+				var p := s.price(u, u.directive, path[-1], ctx)
+				if p < best_price - 0.0001:
+					best = path[-1]
+					best_price = p
+		return best)
 
 
 # How much more u wants foe t for its order (AI._hunted()).

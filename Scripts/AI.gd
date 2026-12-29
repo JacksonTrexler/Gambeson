@@ -2450,7 +2450,7 @@ static func _driven(b: Battle, u: Unit, s: Skill, t: Unit) -> float:
 # Only a tile it can walk to at the price route() puts on it (no more than the movement it has: not through
 # ground it dreads) and still pay its blow from. True if it walked.
 static func _line_up(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> bool:
-	Unit.begin_read()  # planning only until it walks (Battle.standing() puts it back): each unit's effects are found once (Unit._effects())
+	Unit.begin_read()  # weighing only (its tiles are weighed in Battle.planned()): each unit's effects are found once (Unit._effects())
 	var skills := u.foe_actives(true).filter(func(s: Skill): return s.behaviours.any(func(x: Behaviour): return x.foresees()) or s.effects.any(func(e: Effect): return Battle.DRIVES.has(StringName(e.stat))))
 	if skills.is_empty() or u.move_left() < 1.0:  # (asked before the foes: those are a read apiece)
 		Unit.end_read()
@@ -2473,56 +2473,58 @@ static func _line_up(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 	var sizes: Array[float] = []
 	for t in foes:
 		sizes.append(t.stat(&"size"))
-	var state := b.rng.state  # planning mustn't use up the battle's rng
-	var worth := {}  # tile -> [the most a blow from it adds, that skill]
-	var cap := longest + LINE_UP_MARGIN  # the farthest a skill reaches from any tile (the bound `within` puts on the foes): a tile with no foe that near isn't stood on (w15-aiturn: every tile of the walk was, 36 ms)
-	for c in b.cells_near(u.cell, ceili(u.move_left())):
-		var near := false
-		for i in foes.size():
-			if Vector2(c).distance_to(Vector2(foes[i].cell)) <= cap + 0.02 * sizes[i] + 0.0001:
-				near = true
-				break
-		if not near:
-			continue
-		var best: Variant = b.standing(u, c, func() -> Variant:
-			var top: Variant = null
-			var away: Array[float] = []  # each foe's distance from here
-			for t in foes:
-				away.append(Vector2(u.cell).distance_to(Vector2(t.cell)))
-			for s: Skill in skills:
-				var reach := b.skill_reach(u, s)  # from here: the same for every foe but for its size
-				for i in foes.size():
-					var t := foes[i]
-					if away[i] <= reach + 0.02 * sizes[i] + 0.0001 and s.behaviours.all(func(x: Behaviour): return x.fits(b, u, t)):
-						var v := _driven(b, u, s, t)
-						if top == null or v > top[0]:
-							top = [v, s]
-			return top)
-		if best != null:
-			worth[c] = best
 	Unit.end_read()
-	if worth.is_empty():
-		b.rng.state = state
+	var weighed: Array = b.planned(func() -> Array:  # its weighing draws on the rng (Battle.planned()): [worth, its tiles best first], or []
+		var worth := {}  # tile -> [the most a blow from it adds, that skill]
+		var cap := longest + LINE_UP_MARGIN  # the farthest a skill reaches from any tile (the bound `within` puts on the foes): a tile with no foe that near isn't stood on (w15-aiturn: every tile of the walk was, 36 ms)
+		for c in b.cells_near(u.cell, ceili(u.move_left())):
+			var near := false
+			for i in foes.size():
+				if Vector2(c).distance_to(Vector2(foes[i].cell)) <= cap + 0.02 * sizes[i] + 0.0001:
+					near = true
+					break
+			if not near:
+				continue
+			var best: Variant = b.standing(u, c, func() -> Variant:
+				var top: Variant = null
+				var away: Array[float] = []  # each foe's distance from here
+				for t in foes:
+					away.append(Vector2(u.cell).distance_to(Vector2(t.cell)))
+				for s: Skill in skills:
+					var reach := b.skill_reach(u, s)  # from here: the same for every foe but for its size
+					for i in foes.size():
+						var t := foes[i]
+						if away[i] <= reach + 0.02 * sizes[i] + 0.0001 and s.behaviours.all(func(x: Behaviour): return x.fits(b, u, t)):
+							var v := _driven(b, u, s, t)
+							if top == null or v > top[0]:
+								top = [v, s]
+				return top)
+			if best != null:
+				worth[c] = best
+		if worth.is_empty():
+			return []
+		var strikers := _strikers(b, u, u.cell, ceili(u.move_left()) + 1, reads)
+		if not strikers.is_empty():
+			for c: Vector2i in worth:  # ending beside a foe's reaction is struck for its blow (in score()'s terms, HP): the drive is net of it
+				worth[c] = [worth[c][0] - _struck(b, u, c, strikers), worth[c][1]]
+		var tiles := worth.keys()
+		tiles.sort_custom(func(x: Vector2i, y: Vector2i): return worth[x][0] > worth[y][0] or (worth[x][0] == worth[y][0] and Command.tiles(u.cell, x) < Command.tiles(u.cell, y)))
+		return [worth, tiles])
+	if weighed.is_empty():
 		return false
-	var strikers := _strikers(b, u, u.cell, ceili(u.move_left()) + 1, reads)
-	if not strikers.is_empty():
-		for c: Vector2i in worth:  # ending beside a foe's reaction is struck for its blow (in score()'s terms, HP): the drive is net of it
-			worth[c] = [worth[c][0] - _struck(b, u, c, strikers), worth[c][1]]
+	var worth: Dictionary = weighed[0]
 	var base: float = worth[u.cell][0] if u.cell in worth else worth.values().map(func(w: Array): return w[0]).min()
-	var tiles := worth.keys()
-	tiles.sort_custom(func(x: Vector2i, y: Vector2i): return worth[x][0] > worth[y][0] or (worth[x][0] == worth[y][0] and Command.tiles(u.cell, x) < Command.tiles(u.cell, y)))
-	b.rng.state = state
-	for c: Vector2i in tiles:
+	for c: Vector2i in weighed[1]:
 		if c == u.cell or worth[c][0] - base < Battle.PUSH * RIDER:
 			return false
-		var walk := b.walk(u, c, true)
-		if walk.path.is_empty() or walk.path[-1] != c:
-			continue
-		var price := {&"wary": true}
-		b.route(u, c, b.line(u.cell, c, u.luck, u), price)
-		var steps: float = walk.costs.reduce(func(a: float, x: float): return a + x, 0.0)
-		b.rng.state = state
-		if price.cost > u.move_left() + 0.0001 or not u.can_afford_after(worth[c][1], steps):
+		var priced: Array = b.planned(func() -> Array:  # [its price, its steps], or [] if it can't walk there
+			var walk := b.walk(u, c, true)
+			if walk.path.is_empty() or walk.path[-1] != c:
+				return []
+			var price := {&"wary": true}
+			b.route(u, c, b.line(u.cell, c, u.luck, u), price)
+			return [price.cost, walk.costs.reduce(func(a: float, x: float): return a + x, 0.0)])
+		if priced.is_empty() or priced[0] > u.move_left() + 0.0001 or not u.can_afford_after(worth[c][1], priced[1]):
 			continue
 		log.append("%s lines up %s %s" % [u.name, worth[c][1].name, b.travel(u, c)])
 		return true
@@ -3084,32 +3086,36 @@ static func _retreat(b: Battle, u: Unit, from: Array[Vector2i], safe := 0, reads
 		return [-roundi(_shoved(b, u, c, reads) + (_struck(b, u, c, strikers) if not strikers.is_empty() else 0.0)), -roundi(DREAD * _dread(stunners, c)), (g if safe <= 0 else mini(g, safe)) - snappedf(maxf(extra, 0.0), 0.01), 0 if safe <= 0 else _room(b, u, c, gap)]
 	var best := u.cell
 	var best_key: Array = key.call(best, 0.0)
-	var tied: Array[Vector2i] = [best]  # the tiles whose key equals best_key's, in the order tried: only these need the claim to break the tie
-	var state := b.rng.state  # pricing a line draws on the rng: planning mustn't use up the battle's
-	var seen := {}
-	var reach := ceili(u.move_left())
-	for dx: int in range(-reach, reach + 1):
-		for dy: int in range(-reach, reach + 1):
-			var c := u.cell + Vector2i(dx, dy)
-			if c == u.cell or not b.on_map(c):
-				continue
-			var walk := b.walk(u, c, true)
-			var path: Array = walk.path
-			if path.is_empty():
-				continue
-			if path[-1] in seen:
-				continue  # several tiles' walks end on the same one
-			seen[path[-1]] = true
-			var price := {&"wary": true}
-			b.route(u, path[-1], b.line(u.cell, path[-1], u.luck, u), price)
-			var k: Array = key.call(path[-1], price.cost - walk.costs.reduce(func(a: float, x: float): return a + x, 0.0))
-			if _later(k, best_key):
-				best = path[-1]
-				best_key = k
-				tied = [best]
-			elif k == best_key:
-				tied.append(path[-1])
-	b.rng.state = state
+	var found: Array = b.planned(func() -> Array:  # pricing a line draws on the rng (Battle.planned()): [the best, the tiles tied with it]
+		var top := best
+		var top_key := best_key
+		var ties: Array[Vector2i] = [top]
+		var seen := {}
+		var reach := ceili(u.move_left())
+		for dx: int in range(-reach, reach + 1):
+			for dy: int in range(-reach, reach + 1):
+				var c := u.cell + Vector2i(dx, dy)
+				if c == u.cell or not b.on_map(c):
+					continue
+				var walk := b.walk(u, c, true)
+				var path: Array = walk.path
+				if path.is_empty():
+					continue
+				if path[-1] in seen:
+					continue  # several tiles' walks end on the same one
+				seen[path[-1]] = true
+				var price := {&"wary": true}
+				b.route(u, path[-1], b.line(u.cell, path[-1], u.luck, u), price)
+				var k: Array = key.call(path[-1], price.cost - walk.costs.reduce(func(a: float, x: float): return a + x, 0.0))
+				if _later(k, top_key):
+					top = path[-1]
+					top_key = k
+					ties = [top]
+				elif k == top_key:
+					ties.append(path[-1])
+		return [top, ties])
+	best = found[0]
+	var tied: Array[Vector2i] = found[1]  # the tiles whose key equals the best's, in the order tried: only these need the claim to break the tie
 	if safe > 0 and claim and tied.size() > 1:  # a tie: one an ally still to back off wouldn't choose for itself (_claimed(), asked only now)
 		var claimed := _claimed(b, u, from, safe, reads)
 		for c: Vector2i in tied:
@@ -3322,43 +3328,40 @@ static func _leaning(u: Unit) -> int:
 # Where to head for a target: a cell beside it (side-on first: diagonals can be near misses) that is the
 # cheapest to reach - the price of the route the walk would take there (Battle.route(): movement, the
 # units in the way, and the dread of ground it knows or suspects is bad, less what helpful marks draw it) -
-# then the nearest, away from units it takes for aggressive. Never where it already stands. Planning
-# mustn't use up the battle's rng, so it's restored.
+# then the nearest, away from units it takes for aggressive. Never where it already stands. Planned
+# (Battle.planned()): the rng left as it was.
 static func _approach(b: Battle, u: Unit, t: Unit, reads: Dictionary[Unit, Read]) -> Vector2i:
 	var r: Read = reads[t]
-	var best: Vector2i = r.cell
 	if Command.tiles(u.cell, r.cell) > u.move_left() + APPROACH_FAR:  # out of its walk's reach: only the heading counts (the flanking, dread and blows of a tile it won't end on aren't weighed)
 		return _beside(b, u, r.cell)
-	var state := b.rng.state
-	var best_cost := INF
-	var stunners := _stunners(b, u, reads)  # the foes whose cc is likely to land on it where it ends
-	Unit.begin_read()  # planning only (route() asks the same of every neighbour): each unit's effects are found once
-	var strikers := _strikers(b, u, t.cell, 2, reads)
-	var known := Anticipation.foes(b, u, reads)  # what its foes' replies could cost it on each tile, as far as it looks ahead (int mod)
-	var toward := 0 if not Memories.any(u) else (-1 if u.temper() in BOLD else (1 if u.temper() == &"timid" else 0))  # the forces it recalls draw the bold and repel the timid (Memories.pull(), F132)
-	var ring: Array[Vector2i] = []
-	for dx: int in [-1, 0, 1]:
-		for dy: int in [-1, 0, 1]:
-			var ci: Vector2i = r.cell + Vector2i(dx, dy)
-			if ci != r.cell and ci != u.cell and b.on_map(ci) and not b.unit_at(ci):
-				ring.append(ci)
-	for c: Vector2i in Anticipation.shortlist(u, ring):  # as many as its wis lets it weigh (the nearest to it)
-		var dx: int = c.x - r.cell.x
-		var dy: int = c.y - r.cell.y
-		var price := {&"wary": true}  # it weighs what it only suspects, too
-		b.route(u, c, b.line(u.cell, c, u.luck, u), price)
-		var away := Vector2(u.cell).distance_to(Vector2(c))
-		var v: float = price.cost + (away - maxf(absf(c.x - u.cell.x), absf(c.y - u.cell.y))) + (0.5 if dx and dy else 0.0) - FLANKING * _opening(t, c) + DREAD * _dread(stunners, c) + (STRUCK * _struck(b, u, c, strikers) if not strikers.is_empty() else 0.0) + (Memories.pull(u, c, toward) if toward != 0 else 0.0) + Anticipation.replies(u, c, known) * _waived(u, t)
-		for o: Unit in reads:
-			var ro: Read = reads[o]
-			if ro.attitude(u) == &"avoid" and ro.located() and Command.tiles(ro.cell, c) <= 1 and u.temper() not in BOLD:
-				v += WARY
-		if v < best_cost:
-			best = c
-			best_cost = v
-	Unit.end_read()
-	b.rng.state = state
-	return best
+	return b.planned(func() -> Vector2i:  # pricing a line draws on the rng (Battle.planned()); route() asks the same of every neighbour: each unit's effects are found once
+		var best: Vector2i = r.cell
+		var best_cost := INF
+		var stunners := _stunners(b, u, reads)  # the foes whose cc is likely to land on it where it ends
+		var strikers := _strikers(b, u, t.cell, 2, reads)
+		var known := Anticipation.foes(b, u, reads)  # what its foes' replies could cost it on each tile, as far as it looks ahead (int mod)
+		var toward := 0 if not Memories.any(u) else (-1 if u.temper() in BOLD else (1 if u.temper() == &"timid" else 0))  # the forces it recalls draw the bold and repel the timid (Memories.pull(), F132)
+		var ring: Array[Vector2i] = []
+		for dx: int in [-1, 0, 1]:
+			for dy: int in [-1, 0, 1]:
+				var ci: Vector2i = r.cell + Vector2i(dx, dy)
+				if ci != r.cell and ci != u.cell and b.on_map(ci) and not b.unit_at(ci):
+					ring.append(ci)
+		for c: Vector2i in Anticipation.shortlist(u, ring):  # as many as its wis lets it weigh (the nearest to it)
+			var dx: int = c.x - r.cell.x
+			var dy: int = c.y - r.cell.y
+			var price := {&"wary": true}  # it weighs what it only suspects, too
+			b.route(u, c, b.line(u.cell, c, u.luck, u), price)
+			var away := Vector2(u.cell).distance_to(Vector2(c))
+			var v: float = price.cost + (away - maxf(absf(c.x - u.cell.x), absf(c.y - u.cell.y))) + (0.5 if dx and dy else 0.0) - FLANKING * _opening(t, c) + DREAD * _dread(stunners, c) + (STRUCK * _struck(b, u, c, strikers) if not strikers.is_empty() else 0.0) + (Memories.pull(u, c, toward) if toward != 0 else 0.0) + Anticipation.replies(u, c, known) * _waived(u, t)
+			for o: Unit in reads:
+				var ro: Read = reads[o]
+				if ro.attitude(u) == &"avoid" and ro.located() and Command.tiles(ro.cell, c) <= 1 and u.temper() not in BOLD:
+					v += WARY
+			if v < best_cost:
+				best = c
+				best_cost = v
+		return best)
 
 
 # The share of its planner's read of the danger u heeds on a tile beside t: a Sycophant waves off most of it for the foe it guesses its leader wants (Social).

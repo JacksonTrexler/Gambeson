@@ -4142,6 +4142,18 @@ func standing(u: Unit, c: Vector2i, f: Callable) -> Variant:
 	return out
 
 
+# f weighed, not done (the AI pricing its tiles, an expected walk): a planning stretch (Unit.planning(): a song predicts, a check
+# rolls nothing) that leaves the rng as it found it. What f draws on it (a line's coin flips: contest()) it draws in order, as it
+# would, and all of it is put back, so the real walk or act that follows draws the same. Returns f's value. The one seam for it.
+func planned(f: Callable) -> Variant:
+	Unit.begin_read()
+	var state := rng.state
+	var out: Variant = f.call()
+	rng.state = state
+	Unit.end_read()
+	return out
+
+
 const PUSH := 0.5  # riders a tile a forced move takes its foe is worth (foresee_drive(): the AI weighs a rider at AI.RIDER)
 const VERBS := {&"shove": "Shoves it", &"fear": "Frightens it", &"entrance": "Draws it"}  # a forced-move effect's line in the forecast
 
@@ -5008,7 +5020,7 @@ func _break_free(u: Unit) -> bool:
 # Short by a fraction, net luck can squeeze one more tile in - but never luckily onto ground the
 # unit doesn't know is bad.
 # `expected` gives the walk as `u` sees it coming: ground it can't make out counts as plain, units it
-# can't locate aren't in the way, and the rng is left as it was (so the real walk takes this line).
+# can't locate aren't in the way, and it is planned() (the rng left as it was: the real walk takes this line).
 # Whether u goes ahead with walking to dest: the way it expects to go (walk() `expected`) and what it believes that costs it
 # (CertainDeath.walk_loss()); believed fatal, the wis check (CertainDeath.gate()). The player's walks and the AI's (its orders too) alike.
 func _dares_walk(u: Unit, dest: Vector2i) -> bool:
@@ -5022,8 +5034,11 @@ func _dares_walk(u: Unit, dest: Vector2i) -> bool:
 
 
 func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
+	return planned(_walk.bind(u, dest, true)) if expected else _walk(u, dest, false)
+
+
+func _walk(u: Unit, dest: Vector2i, expected: bool) -> Dictionary:
 	_lure_open()
-	var state := rng.state
 	var ground := func(c: Vector2i) -> Terrain:
 		return terrain(c) if not expected or _tile_read(u, c).net >= 0 else PLAIN
 	var in_way := func(c: Vector2i) -> Unit:
@@ -5067,8 +5082,6 @@ func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
 		blocker = in_way.call(path[-1])
 		path.pop_back()
 		costs.pop_back()
-	if expected:
-		rng.state = state
 	_lure_close()
 	return {line = ln, path = path, costs = costs, blocker = blocker, bag = bag, squeezed = squeezed}
 
