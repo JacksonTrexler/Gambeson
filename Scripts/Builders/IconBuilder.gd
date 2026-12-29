@@ -96,6 +96,7 @@ func _init() -> void:
 	canvas.changed.connect(_changed)
 	canvas.stroked.connect(_stroked)
 	body.add_child(canvas)
+	Chrome.sweep(canvas)  # on a phone its tool buttons (Pen, Fill, Undo...) have the finger text and tap size; the palette's swatches are drawn, not controls
 	var side := VBoxContainer.new()
 	side.add_theme_constant_override(&"separation", 3)
 	side.size_flags_vertical = Control.SIZE_EXPAND_FILL

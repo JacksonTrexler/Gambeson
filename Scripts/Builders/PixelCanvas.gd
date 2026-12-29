@@ -78,23 +78,26 @@ func _init() -> void:
 	var bar := VBoxContainer.new()
 	bar.add_theme_constant_override(&"separation", 2)
 	add_child(bar)
+	var tools := GridContainer.new()  # two to a row: on a short screen with finger-sized taps seven rows would not fit
+	tools.columns = 2
+	tools.add_theme_constant_override(&"h_separation", 2)
+	tools.add_theme_constant_override(&"v_separation", 2)
+	bar.add_child(tools)
 	var group := ButtonGroup.new()
 	for t in TOOLS:
 		var b := _button(SHORT[t], "%s (%s)" % [NAMES[t], OS.get_keycode_string(KEYS[t])], true)
 		b.button_group = group
 		b.pressed.connect(set_tool.bind(t))
-		bar.add_child(b)
+		tools.add_child(b)
 		_tool_buttons[t] = b
 	_tool_buttons[tool].set_pressed_no_signal(true)
 	_mirror_button = _button("Mirror", "Mirror X (M)", true)
 	_mirror_button.toggled.connect(func(on: bool) -> void: mirror = on; view.queue_redraw())
-	bar.add_child(_mirror_button)
+	tools.add_child(_mirror_button)
 	_grid_button = _button("Grid", "Grid", true)
 	_grid_button.button_pressed = true
 	_grid_button.toggled.connect(func(on: bool) -> void: grid = on; view.queue_redraw())
-	bar.add_child(_grid_button)
-	var zoomer := HBoxContainer.new()
-	zoomer.add_theme_constant_override(&"separation", 1)
+	tools.add_child(_grid_button)
 	var out := _button("-", "Zoom out (-)", false)
 	out.pressed.connect(func() -> void: set_zoom(zoom - 1))
 	var into := _button("+", "Zoom in (+)", false)
@@ -102,9 +105,8 @@ func _init() -> void:
 	_zoom_label = Label.new()
 	_zoom_label.theme_type_variation = &"Muted"
 	_zoom_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	zoomer.add_child(out)
-	zoomer.add_child(into)
-	bar.add_child(zoomer)
+	tools.add_child(out)
+	tools.add_child(into)
 	bar.add_child(_zoom_label)
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

@@ -188,6 +188,32 @@ func test_the_chrome_fits_a_finger_on_the_mobile_scheme() -> void:
 	s.free()
 
 
+# The icon editor's tool buttons and the Crucible's Back and recent drafts get the finger tap on the mobile scheme (w-forge-other-taps, ?980).
+func test_the_icon_tools_and_the_crucible_fit_a_finger() -> void:
+	var controls := tree.root.get_node("Controls")
+	var fitter := tree.root.get_node("ScreenFit")
+	var icons := IconBuilder.new()
+	icons.embedded = true
+	tree.root.add_child(icons)
+	var c: Crucible = load(Crucible.SCENE).instantiate()
+	tree.root.add_child(c)
+	await tree.process_frame
+	await tree.process_frame
+	var pen: Button = icons.canvas.find_children("*", "Button", true, false)[0]
+	var was: StringName = controls.scheme
+	fitter.ppp = 1.0
+	controls.scheme = InputScheme.MOBILE
+	controls.changed.emit(InputScheme.MOBILE)
+	ok(pen.custom_minimum_size.y >= 44.0 and pen.get_theme_font_size(&"font_size") >= 8 and c._back.custom_minimum_size.y >= 44.0, "mobile: the icon editor's tools and the Crucible's Back have the 44 pt tap and 8 pt text")
+	controls.scheme = InputScheme.DESKTOP
+	controls.changed.emit(InputScheme.DESKTOP)
+	fitter.ppp = 0.0
+	controls.scheme = was
+	ok(pen.custom_minimum_size.y < 44.0 and c._back.custom_minimum_size.y < 44.0, "desktop: put back as built")
+	icons.free()
+	c.free()
+
+
 # A phone held wide puts the tab up's top bar in the tab strip's row (the icon editor's canvas needs the height); held tall, or off the mobile scheme, it has its own row.
 func test_the_top_bar_joins_the_tab_strip_on_a_phone_held_wide() -> void:
 	var controls := tree.root.get_node("Controls")
