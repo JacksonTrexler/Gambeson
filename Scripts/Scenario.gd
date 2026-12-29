@@ -42,6 +42,20 @@ static func all() -> Array[Scenario]:
 	return out
 
 
+# The Terrain files (res://Terrain/*.tres) a scene's file names, read as text, not loaded: the ground its battle likely draws
+# (GroundLayer.warm_first). A binary or missing scene names none.
+static func terrains_in(scene_path: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var text := FileAccess.get_file_as_string(scene_path)
+	if text.is_empty():
+		return out
+	var re := RegEx.create_from_string("res://Terrain/[A-Za-z0-9_]+\\.tres")
+	for m in re.search_all(text):
+		if not m.get_string() in out:
+			out.append(m.get_string())
+	return out
+
+
 static func by_path(p: String) -> Scenario:
 	for s in all():
 		if s.path() == p:

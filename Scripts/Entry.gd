@@ -30,6 +30,11 @@ var has_save := false  # a save to lose: New game asks first
 var advice := Label.new()  # what the class picked recommends from the meta (MetaAdvice.line_builds()), under the classes
 
 
+# The Ground layer's prewarm takes the picked scenario's terrains first (its first battle with no atlas on disk composes from them).
+func _warm_next() -> void:
+	GroundLayer.warm_first(Scenario.terrains_in(scenario.value if scenario.value is String and scenario.value else next_scene))
+
+
 func _ready() -> void:
 	GroundLayer.prewarm(get_tree())  # the Ground layer's composer warms while the screen idles (wt4-scale)
 	for f in sides:
@@ -39,6 +44,8 @@ func _ready() -> void:
 	for s in Scenario.all():  # Scenarios/ then the player's (Content), in their rank order
 		scenario.add(s.name, s.icon, s.path())
 	scenario.pick(next_scene)
+	_warm_next()
+	scenario.changed.connect(_warm_next.unbind(2))
 	side.changed.connect(_check.unbind(2))
 	role.changed.connect(_check.unbind(2))
 	role.changed.connect(_advise.unbind(2))

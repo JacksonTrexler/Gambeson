@@ -11,6 +11,7 @@ const TILE := 32  # px a tile (Assets/tiles/tiles.json "tile")
 const SNAP := 1e6
 const INSIDE := 1e-9
 const M32 := 0xFFFFFFFF
+const MARK := 5  # ints a halo or prop mark takes in its PackedInt32Array: byte index, r, g, b, weight (0: set)
 const RAMP_FILES: Array[String] = ["res://Assets/parts/ramps.json", "res://Assets/tiles/ramps.json"]  # tile families last: they win a clash
 static var jitter := float(OS.get_environment("TILE_JITTER"))  # a test hook: every noise value nudged by this much first
 
@@ -595,19 +596,19 @@ static func prop_px(part: TilePart, look: TileLook, k: int, variant: int, window
 	return out
 
 
-# A corner's props as marks for compose_frames ([px index, colour, weight (0: set)], its quarter only), cached by look key, corner and variant.
-static func prop_marks(look: TileLook, key: String, k: int, variant := 0, window := Vector2i.ZERO) -> Array:
+# A corner's props as marks for compose_frames (MARK ints a px: byte index, r, g, b, weight (0: set); its quarter only), cached by look key, corner and variant.
+static func prop_marks(look: TileLook, key: String, k: int, variant := 0, window := Vector2i.ZERO) -> PackedInt32Array:
 	var still := true  # (no scattered prop: the marks are the same at every window and variant, one cache entry)
 	for p in look.parts:
 		still = still and (p.kind != &"prop" or p.density <= 0)
 	var ck := [key, k, 0 if still else variant, Vector2i.ZERO if still else window]
 	if not _props.has(ck):
-		var out := []
+		var out := PackedInt32Array()
 		for p in look.parts:
 			if p.kind == &"prop":
 				var wt := p.weight()
 				for c: Array in prop_px(p, look, k, variant, window):
-					out.append([c[1] * TILE + c[0], c[2], 0 if wt >= 256 else wt])
+					out.append_array([(c[1] * TILE + c[0]) * 4, c[2][0], c[2][1], c[2][2], 0 if wt >= 256 else wt])
 		_props[ck] = out
 	return _props[ck]
 
@@ -622,8 +623,8 @@ static func has_props(corners: Array) -> bool:
 
 
 # A look whose edge has a halo glows on its own px touching a higher look's (8 neighbours, clamped at the tile's edge, whose px equal
-# the next tile's: seamless). owner: per px the index in `present` drawn there (-1: none). Appends [px index, colour, weight]. tileforge.halo.
-static func halo_marks(owner: PackedInt32Array, present: Array, out: Array) -> void:
+# the next tile's: seamless). owner: per px the index in `present` drawn there (-1: none). Appends its marks (MARK ints each). tileforge.halo.
+static func halo_marks(owner: PackedInt32Array, present: Array, out: PackedInt32Array) -> void:
 	for y in TILE:
 		for x in TILE:
 			var o := owner[y * TILE + x]
@@ -638,7 +639,7 @@ static func halo_marks(owner: PackedInt32Array, present: Array, out: Array) -> v
 					if owner[clampi(y + dy, 0, TILE - 1) * TILE + clampi(x + dx, 0, TILE - 1)] > o:
 						near = true
 			if near:
-				out.append([y * TILE + x, [e.colour.r8, e.colour.g8, e.colour.b8], e.halo])
+				out.append_array([(y * TILE + x) * 4, e.colour.r8, e.colour.g8, e.colour.b8, e.halo])
 
 
 static func _before(a: TileLook, b: TileLook) -> bool:  # draw order: (priority, key)
@@ -698,7 +699,7 @@ static func compose_frames(corners: Array, window: Vector2i, variant: int, heigh
 					bits |= 1 << k
 		all_bits.append(bits)
 		masks_at.append(mask_image_v(present[n].edge_part(), bits, mv))
-	var marks := []  # [px index, colour, weight]: halo blends (weight > 0), then prop px (weight 0: set), the same every frame
+	var marks := PackedInt32Array()  # MARK ints a px (byte index, r, g, b, weight): halo blends (weight > 0), then prop px (weight 0: set), the same every frame
 	if haloed:
 		var hk := [mv]  # the halo px depend only on each look's edge and mask: cached by those
 		for n in present.size():
@@ -713,7 +714,7 @@ static func compose_frames(corners: Array, window: Vector2i, variant: int, heigh
 				for i in TILE * TILE:
 					if m[i]:
 						owner[i] = n
-			var hm := []
+			var hm := PackedInt32Array()
 			halo_marks(owner, present, hm)
 			_halos[hk] = hm
 		marks.append_array(_halos[hk])
@@ -739,12 +740,17 @@ static func compose_frames(corners: Array, window: Vector2i, variant: int, heigh
 			var px := out.get_data()
 			if not marks.is_empty():
 				var src := px.duplicate()
-				for mk: Array in marks:
-					var i: int = mk[0] * 4
-					var c: Array = mk[1] if mk[2] == 0 else _blend([src[i], src[i + 1], src[i + 2]], mk[1], mk[2])
-					px[i] = c[0]
-					px[i + 1] = c[1]
-					px[i + 2] = c[2]
+				for j in range(0, marks.size(), MARK):  # (packed ints, _blend inlined: no arrays a mark)
+					var i := marks[j]
+					var w := marks[j + 4]
+					if w == 0:
+						px[i] = marks[j + 1]
+						px[i + 1] = marks[j + 2]
+						px[i + 2] = marks[j + 3]
+					else:
+						px[i] = (src[i] * (256 - w) + marks[j + 1] * w) >> 8
+						px[i + 1] = (src[i + 1] * (256 - w) + marks[j + 2] * w) >> 8
+						px[i + 2] = (src[i + 2] * (256 - w) + marks[j + 3] * w) >> 8
 					px[i + 3] = 255
 			if cp:
 				cliff(px, present[present.size() - 1].edge_part(), cp, heights, mv)

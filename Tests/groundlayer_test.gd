@@ -148,3 +148,17 @@ func test_chunks_stream_seamless() -> void:
 			bad += 1
 	ok(bad == 0 and g.get_used_cells().size() == whole.get_used_cells().size(), "streamed chunks draw what the whole map composes in one go (%d of %d cells differ)" % [bad, whole.get_used_cells().size()])
 	m.free()
+
+
+func test_warm_first() -> void:  # the prewarm takes the picked scenario's terrains (its scene file names) right after Grass (wt21-loadmem)
+	var named := Scenario.terrains_in(Play.MUSEUM)
+	var grass: Terrain = load("res://Terrain/grass.tres")
+	var pond: Terrain = load("res://Terrain/pond.tres")
+	var water: Terrain = load("res://Terrain/water.tres")
+	GroundLayer.warm_first(named)
+	var a := GroundLayer._next_warm([grass, pond, water] as Array[Terrain])
+	var b := GroundLayer._next_warm([pond, water] as Array[Terrain])
+	GroundLayer.warm_first([])
+	var c := GroundLayer._next_warm([pond, water] as Array[Terrain])
+	ok("res://Terrain/water.tres" in named and not "res://Terrain/pond.tres" in named, "a scene's terrains are read from its file: %s" % [named])
+	ok(a == 0 and b == 1 and c == 0, "Grass first, then a named terrain before the rest, else file order (%d %d %d)" % [a, b, c])
