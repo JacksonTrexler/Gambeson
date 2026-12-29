@@ -798,3 +798,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **AI turn as one read stretch: 20v20 p95 307 to 197 ms at x4 (wt15-aiturn)**. (?967)
 - [x] **Arenas in the content store, the unit build check, one paint-card place call (wt16-arenas)**. (?968)
 - [x] **AI turns that cast: p95 248-255 to 188-193 ms at x4 (wt16-castp95)**. (?969)
+- [x] **The AI no longer rolls or shifts suspicion while planning a lure (wt17-displace)**. (?970)
+- [x] **Verify hangs explained, lent_test cache fix, Icon tab owner picker (wt17-verifyfix)**. (?971)
