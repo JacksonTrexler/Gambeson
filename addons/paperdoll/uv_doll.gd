@@ -177,6 +177,8 @@ static func dress(fig: Dictionary, on: Array) -> Dictionary:
 		var info := p.info()
 		var slot := slot_of(p)
 		var path := p.texture.resource_path.trim_prefix("res://")
+		if path == "" and info.get("staff") is Dictionary:  # a staff built from parts, held in memory: its path is its spec (FolkStaff)
+			path = FolkStaff.path_of(info["staff"], String(info.get("pose", "nne")))
 		if is_piece(info):
 			stack.append([order.find(slot), stack.size(), path])
 		elif anchored.has(slot) or (slot in EXTRA_SLOTS and UvFolk.is_folk(fig)):
@@ -546,6 +548,8 @@ static func _part_path(p: SpritePart) -> String:
 		return p.resource_path
 	if p.texture.resource_path != "" and not p.texture.resource_path.contains("::"):
 		return p.texture.resource_path
+	if p.sidecar.get("staff") is Dictionary:  # a built staff (or a copy of one): its path is its spec (FolkStaff)
+		return FolkStaff.path_of(p.sidecar["staff"], String(p.sidecar.get("pose", "nne")))
 	for k: String in FolkGarb._mem:
 		if FolkGarb._mem[k] == p or (FolkGarb._mem[k] as SpritePart).texture == p.texture:
 			return k
