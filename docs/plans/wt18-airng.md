@@ -17,11 +17,22 @@ Generalship.pick's, Battle.walk(expected)'s) folded onto one seam, decisions-neu
 2. [T1] Windows kept exactly where the saves were (same draws in the same order); only read depth moves for a few reads that were
    between a stretch's end and the restore (_line_up's strikers/sort, _approach's stunners): reads, cached alike.
 
-## Proof (before / after)
-- busy_fight (default) DIGEST: base 3592824751.
-- ai_sim default: 27 SIM lines, diff.
-- soak: base digest 243843137 (Lancin 27 / Nemes 3).
-- p95: busy_fight 20 n=2 skill turns.
+## Proof (before / after: identical)
+- busy_fight (default) DIGEST 3592824751 / 3592824751; busy_fight 20 n=2 DIGEST 12167374 / 12167374.
+- ai_sim default: 27 SIM lines, no diff.
+- soak: digest 243843137, Lancin 27 / Nemes 3, before and after.
+- p95 (busy_fight 20 n=2, x4): skill turns 200 -> 187 ms; all turns 166 -> 156 ms (one run each; load moves it a few ms).
+
+## Tests
+- `sweep_test.test_foresees_roll_nothing` gains one row: walks weighed (Battle.walk expected, through planned()) to every tile within 5
+  leave Battle.rng as found. Mutation: planned()'s restore off -> the row fails (the suite otherwise caught it only by luck:
+  auto_battle_test's clear rate).
 
 ## As built
-(pending)
+- Scripts/Battle.gd: `planned(f)`; `walk()` = planned(_walk) when expected (its own save/restore gone).
+- Scripts/AI.gd: _line_up (weighing + strikers + sort in one planned window; each candidate's walk+price in its own), _retreat (loop),
+  _approach (whole pricing): no `rng.state` left in AI.gd. Scripts/Generalship.gd: stand()'s pick.
+- Tests/sweep_test.gd (one row).
+- Suite: base 19500 checks, 0 failed (1892 tests, soak); final 19501 checks, 0 failed (1892 tests, soak). skill.py check ok; launch clean.
+- Commits: bdcf9d35, 04aec96e.
+- Undone: Battle's other draws in planning (none found by grep: Journal/Snapshot rng.state uses are replay/undo, not planning).
