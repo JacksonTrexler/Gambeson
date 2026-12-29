@@ -167,6 +167,7 @@ func test_the_owner_picker_names_what_the_icon_is_for() -> void:
 	b.clear()
 	ok(b.kind == &"effect", "the forge's tab switch does not take a hand-picked owner away")
 	b.open(&"skill", "kick")
+	ok(not b.owner_box.visible and not b.who.visible, "a forge-given owner needs no picker")
 	b.clear()
 	ok(b.kind == &"" and b.save_button.disabled, "a forge-given owner goes when the tab it came from has none")
 	b.free()

@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "party", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_pixels", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage", "soulforge_dress", "soulforge_roster", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "prep_hidden", "turn", "turn_hidden", "adjust", "docked", "aim_tile", "aim_area", "log", "spellbook", "sheet", "sheet_tonic", "help", "sounds", "soulforge_starter"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "party", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_pixels", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage", "soulforge_dress", "soulforge_roster", "allforge", "allforge_look", "allforge_icon", "allforge_icon_pick", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "prep_hidden", "turn", "turn_hidden", "adjust", "docked", "aim_tile", "aim_area", "log", "spellbook", "sheet", "sheet_tonic", "help", "sounds", "soulforge_starter"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena.tscn"  # the map Play.go lays
@@ -441,6 +441,16 @@ func _enter(state: String) -> bool:
 				current_scene.select(0)
 			elif state == "allforge_icon":
 				current_scene.jump(ab, &"icon", &"icon")
+			await _frames(6)
+			return true
+		"allforge_icon_pick":  # Allforge with nothing named, on the Icon tab: the owner picker (kind chips, Pick), and a skill picked as the owner
+			Drafts.root = "user://forge_uicheck"
+			Drafts.wipe()
+			change_scene_to_file("res://Scenes/Forges/allforge.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			current_scene.select(current_scene.icon_tab())
 			await _frames(6)
 			return true
 		"journeyforge", "journeyforge_scenario":  # Journeyforge, a journey named Two Roads (the Museum, then the duel arena, carrying pond): its tab, and the Scenario tab on a copy of the Museum

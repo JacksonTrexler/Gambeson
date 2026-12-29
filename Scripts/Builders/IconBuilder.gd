@@ -126,7 +126,6 @@ func _ready() -> void:
 	add_child(bg)
 	move_child(bg, 0)
 	back_button.visible = not embedded and back_scene != ""
-	owner_box.visible = embedded
 	_kind_chips()
 	ForgeKeys.register()
 	resized.connect(_relayout)
@@ -140,7 +139,8 @@ func _ready() -> void:
 
 
 func _relayout() -> void:
-	body.vertical = size.y > size.x
+	var room := get_parent_area_size()  # (the space it is given, not its own size: its content's minimum would turn it portrait for good)
+	body.vertical = room.y > room.x
 	canvas.size_flags_vertical = Control.SIZE_FILL if body.vertical else Control.SIZE_EXPAND_FILL  # portrait: the canvas takes what it needs, the strokes the rest
 
 
@@ -221,7 +221,7 @@ func open(of: StringName, owner_id: String, for_tags: Array = [], for_mark := ""
 	id = owner_id
 	if of in OWNER_KINDS:
 		_pick_kind = of
-		_kind_chips()
+	_kind_chips()
 	var res: Resource = Content.find(of, owner_id)
 	tags = for_tags if not for_tags.is_empty() else (Array(res.get("tags")) if res and "tags" in res else [])
 	mark = for_mark if for_mark != "" else (res.call("mark") if res and res.has_method("mark") else owner_id.trim_prefix(Content.PREFIX).capitalize())
@@ -248,6 +248,7 @@ func clear() -> void:
 	who.text = "Pick"
 	save_button.disabled = true
 	_dirty = false
+	_kind_chips()
 	_changed()
 	say("Name it first, or pick one ??")
 
@@ -261,6 +262,8 @@ func _kind_chips() -> void:
 	for k in OWNER_KINDS:
 		entries.append({label = String(k).capitalize(), on = k == _pick_kind, pick = _kind_picked.bind(k)})
 	Form.chips(owner_box, "Owner ??", entries)
+	owner_box.visible = embedded and (kind == &"" or _by_hand)  # (a forge-given owner is what its tab makes: no picker, no height for it)
+	who.visible = not embedded or owner_box.visible
 
 
 func _kind_picked(k: StringName) -> void:
@@ -278,6 +281,7 @@ func _choose() -> void:
 func _picked(e: Catalogue.Entry) -> void:
 	open(_pick_kind, (Content.PREFIX if e.path.begins_with("user://") else "") + e.id)
 	_by_hand = true
+	_kind_chips()
 
 
 # The Ops on the canvas (IconOps): the strokes' verbs, as a recipe or an agent says them.
