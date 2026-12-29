@@ -22,6 +22,9 @@ const TARGETS := {
 }
 
 
+var ppp := 0.0  # device px per point (1 a plain desktop, 2 a Retina Mac, 3 a phone): 0 asks the display; the UI check sets it to fake a device
+
+
 func _ready() -> void:
 	get_tree().root.size_changed.connect(fit)
 	fit()
@@ -46,3 +49,8 @@ static func design_size(win: Vector2) -> Vector2i:
 
 static func scale_for(win: Vector2) -> float:
 	return floorf(minf(win.x / BASE.x, win.y / BASE.y))
+
+
+# Points a design px is on this device (a phone's 2x design draws at 0.67 pt at ppp 3): what a size in points (a 44 pt tap, 8 pt text) comes to in design px.
+func points_per_px(win: Vector2) -> float:
+	return maxf(scale_for(win), 1.0) / maxf(ppp if ppp > 0.0 else DisplayServer.screen_get_scale(), 0.1)

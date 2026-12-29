@@ -29,6 +29,7 @@ var column: VBoxContainer
 var holder: Control  # where the pages sit
 var _away := {}  # where a tool was left from: {tab, prop}
 var _over: Control
+var chrome: Chrome  # fits the tab strip and the two bars for a finger (touch only)
 var share: MenuButton  # the Worldforge's Share menu (Bundle: Export, Import...), on the shared top bar
 
 
@@ -68,8 +69,20 @@ func _ready() -> void:
 	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(holder)
 	Pad.watch(self, func() -> Control: return self)
+	chrome = Chrome.watch(self, _chrome_bars)
 	if not builders.is_empty():
 		_on_tab(first_tab)
+
+
+# What the chrome fits: the tab strip, the two shared bars, and a tool tab's own top bar (the icon editor's: Undo, Redo, Save).
+func _chrome_bars() -> Array:
+	var bars: Array = [tabs]
+	if donor:
+		bars.append_array([donor.top, donor.bottom])
+	for p in pages:
+		if p and not p is Builder:
+			bars.append(p.get_node_or_null(^"Column/Top"))
+	return bars
 
 
 # A tab's word: its script's own (a TAB_NAME const: EffectBuilder's "Status", TerrainBuilder's "Tile"), else its class without "Builder" ("SkillBuilder" -> "Skill").
@@ -109,6 +122,7 @@ func _on_tab(i: int) -> void:
 	else:
 		_bars(false)
 		_open_tool(page)
+	chrome.fit()
 
 
 # A builder's bars are shown (Start from, Name, Save, Add to game; Undo, Redo, Try it); a tool tab has its own, so the shared top bar and the
@@ -150,6 +164,7 @@ func lend(b: Builder) -> void:
 		column.add_child(b.top)
 		column.move_child(b.top, tabs.get_index() + 1)
 		column.add_child(b.bottom)
+		chrome.fit()
 	else:
 		b.share(donor)
 

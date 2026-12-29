@@ -126,6 +126,8 @@ func _ready() -> void:
 	add_child(bg)
 	move_child(bg, 0)
 	back_button.visible = not embedded and back_scene != ""
+	if not embedded:  # (in a forge, the forge's Chrome fits this top bar with its own)
+		Chrome.watch(self, func() -> Array: return [get_node(^"Column/Top")])
 	_kind_chips()
 	ForgeKeys.register()
 	resized.connect(_relayout)

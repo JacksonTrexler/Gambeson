@@ -675,6 +675,7 @@ func _resize(size: String) -> void:
 		if root.size == want:
 			break
 		await process_frame
+	root.get_node(^"ScreenFit").ppp = SIZES[size].ppp  # (the device's points: what a builder's chrome sizes by)
 	var controls := root.get_node_or_null(^"Controls")
 	if controls:  # the scheme the size implies, faked as w78 did: a touch for mobile, a key for desktop
 		if SIZES[size].touch:
