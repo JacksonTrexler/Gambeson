@@ -252,7 +252,9 @@ def cmd_orbs():
     for el, E in LIGHT_ORBS.items():
         stem = os.path.join(ART_DIR, orb_id(el) + "-nne-ai")
         img = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
-        for (x, y), h in sorted(orb_pixels(el).items()):
+        art = orb_pixels(el)
+        art[(12, 12)] = E["tones"][3]  # the grip pixel (a wisp's tail under the fist; left out on an open palm, and by the live drawing)
+        for (x, y), h in sorted(art.items()):
             img.putpixel((x, y), (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255))
         folk.save_png(img, os.path.join(ROOT, stem + ".png"))
         title = "light orb ??" if el == "light" else "%s light orb ??" % el
