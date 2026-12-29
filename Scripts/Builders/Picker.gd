@@ -162,7 +162,7 @@ func _ready() -> void:
 	filter.clear_button_enabled = true
 	filter.text_changed.connect(func(_t: String) -> void: apply())
 	filter.text_submitted.connect(func(_t: String) -> void: take(0))
-	col.add_child(filter)
+	col.add_child(Chrome.body(filter))
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
@@ -220,6 +220,7 @@ func _row(e: Catalogue.Entry) -> Row:
 	b.add_theme_constant_override(&"icon_max_width", ICON_PX)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(func() -> void: choose(r))
+	Chrome.body(b)
 	r.box.add_child(b)
 	return r
 

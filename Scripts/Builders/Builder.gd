@@ -251,6 +251,7 @@ func _ready() -> void:
 	preview_card = PanelContainer.new()
 	preview_card.name = &"Preview"
 	preview_card.theme_type_variation = &"Card"
+	Chrome.keep(preview_card)  # a fixed-height card that scrolls: its rows keep their design sizes on a phone
 	preview_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	preview_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var pscroll := ScrollContainer.new()
