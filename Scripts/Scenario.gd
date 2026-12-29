@@ -42,18 +42,48 @@ static func all() -> Array[Scenario]:
 	return out
 
 
-# The Terrain files (res://Terrain/*.tres) a scene's file names, read as text, not loaded: the ground its battle likely draws
-# (GroundLayer.warm_first). A binary or missing scene names none.
-static func terrains_in(scene_path: String) -> PackedStringArray:
+# The ground a way to play likely draws (GroundLayer.warm_first), as Terrain paths, in the order it will want them. The one entry point: a Scenario
+# (its scene's, then its arena's), a scene path or an ArenaSetup (ArenaSetup.terrains(): painted ground, modifier pieces, the flood). A scene is read from
+# its dependency list (ResourceLoader.get_dependencies: text or binary, exported or not, nothing loaded): the Terrain files its tile set and locales
+# name, then those its scripts name in their source (what they lay at run time, Starnest's, the Incursion's), except Battle.gd's (every battle's).
+static func terrains_in(what: Variant) -> PackedStringArray:
 	var out := PackedStringArray()
-	var text := FileAccess.get_file_as_string(scene_path)
-	if text.is_empty():
-		return out
-	var re := RegEx.create_from_string("res://Terrain/[A-Za-z0-9_]+\\.tres")
-	for m in re.search_all(text):
-		if not m.get_string() in out:
-			out.append(m.get_string())
+	var found: Array = []
+	if what is Scenario:
+		found.append_array(terrains_in(what.path()))
+		if what.arena:
+			found.append_array(terrains_in(what.arena))
+	elif what is ArenaSetup:
+		found.append_array(what.terrains())
+	elif what is String and what != "" and what != ARENA_MAP:
+		var scripts: Array[String] = []
+		for d in ResourceLoader.get_dependencies(what):
+			var p := d.get_slice("::", d.get_slice_count("::") - 1)  # ("uid::type::path" or the path)
+			if p.begins_with(TERRAIN_DIR) and p.ends_with(".tres"):
+				found.append(p)
+			elif p.ends_with(".gd") and p != BATTLE_SCRIPT:
+				scripts.append(p)
+		for p in scripts:
+			found.append_array(_named_in(p))
+	for t in found:
+		if not t in out:
+			out.append(t)
 	return out
+
+
+const TERRAIN_DIR := "res://Terrain/"
+const BATTLE_SCRIPT := "res://Scripts/Battle.gd"  # (names the layers every battle may lay: flood, fog, star panes; no reason to warm them first)
+static var _named := {}  # script path -> the Terrain files its source names (read once)
+
+
+static func _named_in(script_path: String) -> PackedStringArray:
+	if not _named.has(script_path):
+		var names := PackedStringArray()
+		for m in RegEx.create_from_string("res://Terrain/[A-Za-z0-9_]+\\.tres").search_all(FileAccess.get_file_as_string(script_path)):
+			if not m.get_string() in names:
+				names.append(m.get_string())
+		_named[script_path] = names
+	return _named[script_path]
 
 
 static func by_path(p: String) -> Scenario:

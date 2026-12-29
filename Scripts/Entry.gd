@@ -32,7 +32,9 @@ var advice := Label.new()  # what the class picked recommends from the meta (Met
 
 # The Ground layer's prewarm takes the picked scenario's terrains first (its first battle with no atlas on disk composes from them).
 func _warm_next() -> void:
-	GroundLayer.warm_first(Scenario.terrains_in(scenario.value if scenario.value is String and scenario.value else next_scene))
+	var path: String = scenario.value if scenario.value is String and scenario.value else next_scene
+	var s := Scenario.by_path(path)
+	GroundLayer.warm_first(Scenario.terrains_in(s if s else path))
 
 
 func _ready() -> void:

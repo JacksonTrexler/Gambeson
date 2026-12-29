@@ -150,15 +150,54 @@ func test_chunks_stream_seamless() -> void:
 	m.free()
 
 
-func test_warm_first() -> void:  # the prewarm takes the picked scenario's terrains (its scene file names) right after Grass (wt21-loadmem)
+func test_warm_first() -> void:  # the prewarm takes the picked way to play's ground (Scenario.terrains_in) right after Grass, most wanted first (wt21-loadmem, wt22-warmrt)
 	var named := Scenario.terrains_in(Play.MUSEUM)
 	var grass: Terrain = load("res://Terrain/grass.tres")
 	var pond: Terrain = load("res://Terrain/pond.tres")
 	var water: Terrain = load("res://Terrain/water.tres")
+	var reeds: Terrain = load("res://Terrain/reeds.tres")
 	GroundLayer.warm_first(named)
 	var a := GroundLayer._next_warm([grass, pond, water] as Array[Terrain])
 	var b := GroundLayer._next_warm([pond, water] as Array[Terrain])
 	GroundLayer.warm_first([])
 	var c := GroundLayer._next_warm([pond, water] as Array[Terrain])
-	ok("res://Terrain/water.tres" in named and not "res://Terrain/pond.tres" in named, "a scene's terrains are read from its file: %s" % [named])
+	ok("res://Terrain/water.tres" in named and not "res://Terrain/pond.tres" in named, "a scene's terrains are read from its dependencies: %s" % [named])
 	ok(a == 0 and b == 1 and c == 0, "Grass first, then a named terrain before the rest, else file order (%d %d %d)" % [a, b, c])
+	GroundLayer.warm_first(PackedStringArray(["res://Terrain/reeds.tres", "res://Terrain/water.tres"]))
+	var d := GroundLayer._next_warm([pond, water, reeds] as Array[Terrain])
+	GroundLayer.warm_first([])
+	ok(d == 2, "of the named, the one asked for first goes first, not the one first in file order (%d)" % d)
+	# what a scene's scripts lay at run time (Starnest's generator and stardust), not Battle.gd's (every battle's: the flood)
+	var nexus := Scenario.terrains_in("res://Scenes/astral_nexus.tscn")
+	ok("res://Terrain/stardust.tres" in nexus and "res://Terrain/generator.tres" in nexus and not "res://Terrain/flood.tres" in nexus, "a scene's scripts name the ground they lay: %s" % [nexus])
+	# a binary scene (.scn: an export's form) reads the same as its text
+	var bin := "user://warm_first_museum.scn"
+	ResourceSaver.save(load(Play.MUSEUM), bin)
+	var from_bin := Scenario.terrains_in(bin)
+	DirAccess.remove_absolute(bin)
+	ok(named.size() > 0 and _same(from_bin, named), "a binary scene names the same ground as its text (%d of %d)" % [from_bin.size(), named.size()])
+	# a generated arena: its painted ground, its modifiers' pieces and the flood, in that order; a Scenario adds its arena to its scene
+	var setup := ArenaSetup.new()
+	setup.flood_level = 2
+	setup.modifiers = [&"reeds"]
+	var pieces := SetPieces.current().terrains_for([&"reeds"])
+	var lot := Scenario.terrains_in(setup)
+	var own := Scenario.new()
+	own.arena = setup
+	ok(not pieces.is_empty() and lot[0] == "res://Terrain/flood.tres" and _same(lot.slice(1), pieces), "an arena's flood then its modifiers' pieces: %s from %s" % [lot, pieces])
+	ok(Scenario.terrains_in(own) == lot, "a scenario with an arena names its arena's ground")
+	var dry := ArenaSetup.new()
+	ok(Scenario.terrains_in(dry).is_empty(), "a plain dry arena names none (grass is warmed first anyway)")
+	Arena.chosen = setup  # (the setter: every way into an arena asks the prewarm)
+	var e := GroundLayer._next_warm([water, reeds] as Array[Terrain])
+	Arena.chosen = null
+	GroundLayer.warm_first([])
+	ok("res://Terrain/reeds.tres" in lot and e == 1, "choosing an arena asks the prewarm for its ground (%d)" % e)
+
+
+func _same(x: PackedStringArray, y: PackedStringArray) -> bool:
+	var a := Array(x)
+	var b := Array(y)
+	a.sort()
+	b.sort()
+	return a == b
