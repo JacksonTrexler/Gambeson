@@ -3098,10 +3098,13 @@ func _refuse(u: Unit) -> void:
 # with no suspicion of it - taking it for support. A suspicious one won't, but the song works on its
 # suspicion: the skill's check (Skill.check, with suspicion: Sing's wis; skill_check()) takes a stack off.
 # One that isn't convinced, with none to
-# take, the song does nothing to (it may well walk up to hit the caster all the same).
+# take, the song does nothing to (it may well walk up to hit the caster all the same). Planned (Unit.planning():
+# a foresee, the AI weighing), it only predicts: a suspicious one isn't drawn whatever the roll, so none is rolled.
 func lured(caster: Unit, skill: Skill, t: Unit) -> bool:
 	if t.suspects(caster) == 0:
 		return read(t, caster).attitude(t) == &"ally"
+	if Unit.planning():
+		return false
 	var vs := skill_check(caster, skill, t)
 	contested.emit(caster, t, vs.mine.total, vs.theirs.total)
 	if vs.won:
@@ -4059,6 +4062,13 @@ static func damage_range(u: Unit, s: Skill, t: Unit = null, b: Battle = null) ->
 # foresee_drive()): {lo, hi: more HP off t, notes: a line for each rider, riders, spill, afflicts: for the AI}. The HUD's
 # forecast (HUD._hurt()) and the AI's score (AI.score()) both read it. Empty: nothing more.
 func foresee(u: Unit, s: Skill, t: Unit) -> Dictionary:
+	Unit.begin_read()  # a planning stretch wherever it is asked (the HUD's forecast, a reaction weighed inside a cast): it predicts, rolling nothing (Unit.planning())
+	var out := _foresee_all(u, s, t)
+	Unit.end_read()
+	return out
+
+
+func _foresee_all(u: Unit, s: Skill, t: Unit) -> Dictionary:
 	var taken := _foresee_taken(u, s, t)
 	if taken.is_empty():
 		return _foresee(u, s, t)
