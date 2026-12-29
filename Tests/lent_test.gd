@@ -120,7 +120,7 @@ func test_lent_prerequisites() -> void:
 	var causes := {
 		"unequipped": [func(): u.unequip("trinket"), func(): u.equip(gift)],
 		"disabled": [func(): u.disable(darkvision, 3); u.disable(astera, 3), func(): u.disabled.clear()],
-		"traits suppressed": [func(): darkvision.tags.append(&"trait"); astera.tags.append(&"trait"); u.afflict(load("res://Effects/traits_suppressed.tres"), 2), func(): u.tick(); u.tick(); darkvision.tags.erase(&"trait"); astera.tags.erase(&"trait")],
+		"traits suppressed": [func(): darkvision.tags.append(&"trait"); astera.tags.append(&"trait"); Unit.invalidate(); u.afflict(load("res://Effects/traits_suppressed.tres"), 2), func(): u.tick(); u.tick(); darkvision.tags.erase(&"trait"); astera.tags.erase(&"trait"); Unit.invalidate()],
 	}
 	for why in causes:
 		causes[why][0].call()
