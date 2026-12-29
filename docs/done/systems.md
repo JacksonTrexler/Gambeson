@@ -808,3 +808,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Forge icon tab fills its anchors; landscape chrome shares one head row (wt20-icontab)**. (?977)
 - [x] **Forge tab bodies: 8 pt text and 44 pt taps on mobile; landscape Icon tab has no overflow (wt21-bodytaps)**. (?978)
 - [x] **First load: memory refuted, the prewarm takes the picked scenario's terrains first (wt21-loadmem)**. (?979)
+- [x] **Forge Preview text and form controls fit a finger; ui_check reopens popups per size (wt22-preview)**. (?980)
+- [x] **Warm the terrains a scenario will use, any way it is given; ai_sim tether lines rerun (wt22-warmrt)**. (?981)
