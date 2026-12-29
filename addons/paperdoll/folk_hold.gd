@@ -343,6 +343,12 @@ static func rest(fig: Dictionary, hand: String) -> Dictionary:
 		return C[key]
 	var p := _own(fig, "idle", 0)
 	var Bd := FolkBuild.body_of(fig)
+	var U := upright_of(fig, hand, "idle")
+	if not U.is_empty():  # an upright staff rests where idle stands it: straight up, beside the body (upright_at)
+		var ua := upright_at(fig, p, hand, U, 0)
+		var outu := {"x": int(ua[0]), "w": U.get("w", 90), "g": int(ua[1]), "ok": true}
+		C[key] = outu
+		return outu
 	var fr: Dictionary = UvFolk.bones(Bd, p)[1]
 	var g := item_turn(fig, hand, fr)
 	var offs: Array = FolkGrip.weapon_px(item_in(fig, hand), g)
@@ -362,6 +368,8 @@ static func walk_plan(fig: Dictionary, anim: String, hand: String) -> Dictionary
 	if C.has(key):
 		return C[key]
 	var Wk: Dictionary = (rules().get("staff", {}) as Dictionary).get("walk", {})
+	var U := upright_of(fig, hand, anim)
+	var fdx := int(Wk.get("foot_dx", 0)) if U.is_empty() else int(U.get("walk_dx", 3))  # an upright staff planted a step further out
 	var A := UvFolk.played(UvFolk.style_of(fig), UvFolk.weapon_set(fig, StringName(String(fig.get("held", "")))))
 	var n := ((A.get(anim, {}) as Dictionary).get("frames", []) as Array).size()
 	var Bd := FolkBuild.body_of(fig)
@@ -372,7 +380,7 @@ static func walk_plan(fig: Dictionary, anim: String, hand: String) -> Dictionary
 		var p := _own(fig, anim, k)
 		if k == 0:
 			p0 = p
-		feet.append(int(UvFolk.bones(Bd, p)[1]["foot_" + side][0]) + int(Wk.get("foot_dx", 0)))
+		feet.append(int(UvFolk.bones(Bd, p)[1]["foot_" + side][0]) + fdx)
 	var planted: Array = Wk.get("planted", [])
 	var lift: Dictionary = Wk.get("lift", {})
 	var cols: Array = []
@@ -390,13 +398,16 @@ static func walk_plan(fig: Dictionary, anim: String, hand: String) -> Dictionary
 		var fb := int(feet[posmod(b, n)])
 		var x := fa + UvFolk.rnd(float(fb - fa) * float(k - a) / float(maxi(1, b - a)))
 		cols.append([x, int(lift.get(str(k), 0)), false])
+	if not U.is_empty():
+		p0 = p0.duplicate()
+		p0["w"] = U.get("w", 90)  # straight up the whole walk
 	var fr0: Dictionary = UvFolk.bones(Bd, p0)[1]
 	var g := item_turn(fig, hand, fr0)
 	var offs: Array = FolkGrip.weapon_px(item_in(fig, hand), g)
 	var f := foot_of(offs)
 	var h0 := Vector2i(int(fr0[hand][0]), int(fr0[hand][1]))
 	var grip := _grip_on(offs, f, Vector2i(int(cols[0][0]) if n > 0 else 0, ground_row()), h0.y)
-	var out := {"cols": cols, "g": g, "grip": grip, "w": p0.get("w")}
+	var out := {"cols": cols, "g": g, "grip": grip, "w": p0.get("w"), "dx": fdx}
 	C[key] = out
 	return out
 
@@ -483,7 +494,7 @@ static func staff(fig: Dictionary, pose: Dictionary, anim: String, k: int) -> Di
 			return pose
 		out = r
 		var side := "r" if hand == "hand_r" else "l"
-		out["staff_ground"] = {"ankle": side, "dx": int(Wk.get("foot_dx", 0))} if c[2] else {"x": int(c[0]), "lift": int(c[1])}
+		out["staff_ground"] = {"ankle": side, "dx": int(plan.get("dx", Wk.get("foot_dx", 0)))} if c[2] else {"x": int(c[0]), "lift": int(c[1])}
 		return out
 	var fr: Dictionary = UvFolk.bones(Bd, out)[1]
 	var h := Vector2i(int(fr[hand][0]), int(fr[hand][1]))
@@ -502,6 +513,13 @@ static func staff(fig: Dictionary, pose: Dictionary, anim: String, k: int) -> Di
 			out = r2
 		out["staff_ground"] = {"x": int(R0["x"])}
 		return out
+	var U := upright_of(fig, hand, anim)
+	if not U.is_empty():  # straight up and down beside the body, the hand on the shaft (raise rows up it when leaning)
+		var ua := upright_at(fig, out, hand, U, raise)
+		if ua[2] != null:
+			out = ua[2]
+			out["staff_ground"] = {"x": int(ua[0])}
+			return out
 	var offs: Array = FolkGrip.weapon_px(path, item_turn(fig, hand, fr))
 	var d := slide_to(offs, gy - h.y)
 	if absi(d.y) > max_slide or absf(float(shaft_dir(offs)[1])) < float(S.get("steep", 0.7)):
@@ -515,3 +533,37 @@ static func staff(fig: Dictionary, pose: Dictionary, anim: String, k: int) -> Di
 		return out
 	out["staff_ground"] = {}
 	return out
+
+
+# ---- upright staffs (a staff with a straight-up drawing: FolkStaff's built and named staffs) ----
+# The upright rule for a figure's staff in an animation (holds.staff.upright), or {} (the staff is laid as before).
+static func upright_of(fig: Dictionary, hand: String, anim: String) -> Dictionary:
+	var U: Dictionary = (rules().get("staff", {}) as Dictionary).get("upright", {})
+	if U.is_empty() or hand == "" or not listed(U.get("anims", []), anim):
+		return {}
+	return U if not FolkStaff.spec_of(item_in(fig, hand)).is_empty() else {}
+
+
+# Where an upright staff stands for a pose: [foot column, its turn, the pose with the arm solved onto the shaft (null if out of reach)].
+# Its column: out columns from the neck on the staff hand's side, brought in a column at a time until the hand reaches it (at its own row
+# less raise).
+static func upright_at(fig: Dictionary, pose: Dictionary, hand: String, U: Dictionary, raise: int) -> Array:
+	var p := pose.duplicate()
+	p["w"] = U.get("w", 90)
+	var Bd := FolkBuild.body_of(fig)
+	var fr: Dictionary = UvFolk.bones(Bd, p)[1]
+	var g := item_turn(fig, hand, fr)
+	var offs: Array = FolkGrip.weapon_px(item_in(fig, hand), g)
+	var key := "al" if hand == "hand_l" else "ar"
+	var toward := 1 if hand == "hand_r" else -1
+	var nx := int(fr["neck"][0])
+	var hy := int(fr[hand][1]) - raise
+	var gy := ground_row()
+	var f := foot_of(offs)
+	var bx := nx + toward * int(U.get("out", 4))
+	for step in range(0, int(U.get("out", 4)) + 3):
+		for X: int in [bx - toward * step, bx + toward * step] if step > 0 else [bx]:
+			var r: Variant = _reach_on(fig, p, key, Vector2i(X, gy), offs, hy)
+			if r != null:
+				return [X, g, r]
+	return [bx, g, null]

@@ -1,0 +1,42 @@
+{
+ "title": "gnarled crescent staff ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "leather": [
+   "#33261a",
+   "#4e3a26",
+   "#6a5236",
+   "#8a7048"
+  ],
+  "trim": [
+   "#5a4620",
+   "#86702f",
+   "#b29848",
+   "#dcc474"
+  ],
+  "accessory": [
+   "#5a1018",
+   "#9a1e2a",
+   "#d83a44",
+   "#ffb0b0"
+  ]
+ },
+ "class": "staff",
+ "slide": true,
+ "staff": {
+  "shaft": "gnarled",
+  "head": "crescent",
+  "foot": "plain",
+  "wood": "oak",
+  "metal": "brass",
+  "gem": "ruby",
+  "core": "spell"
+ },
+ "socket": [
+  18,
+  5
+ ],
+ "pose": "ne"
+}

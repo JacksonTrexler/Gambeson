@@ -539,6 +539,9 @@ static func tip_of(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i
 		if md is Array:
 			o = o + Vector2i(int(md[0]), int(md[1]))
 		var wpx: Dictionary = w.get(posmod(int(hand[2]), 16), {})
+		var sk: Variant = FolkStaff.socket(fig["weapon"], posmod(int(hand[2]), 16)) if FolkStaff.core_is_spell(fig["weapon"]) else null
+		if sk != null and not wpx.is_empty():  # a staff with a socket (a crescent's centre): its energy there (folk_staff.gd)
+			return o + Vector2i(int(hand[0]), int(hand[1])) + (sk as Vector2i)
 		if not wpx.is_empty():
 			var far := Vector2i.ZERO
 			var best := -1

@@ -1,0 +1,41 @@
+{
+ "title": "twisted ring staff ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "leather": [
+   "#221c20",
+   "#352c30",
+   "#4a3e42",
+   "#665658"
+  ],
+  "trim": [
+   "#28282e",
+   "#42424a",
+   "#60606a",
+   "#88888f"
+  ],
+  "accessory": [
+   "#3a2f6e",
+   "#5b4aa8",
+   "#8f7fe0",
+   "#e6e0ff"
+  ]
+ },
+ "class": "staff",
+ "slide": true,
+ "staff": {
+  "shaft": "twisted",
+  "head": "ring",
+  "foot": "spike",
+  "wood": "ebony",
+  "metal": "iron",
+  "gem": "amethyst",
+  "core": "spell"
+ },
+ "socket": [
+  16,
+  2
+ ]
+}

@@ -231,6 +231,7 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		layers.append(_layer("hair_back", "head", _moved(hparts[1], hparts[3]), null, {"src": FolkMaterials.HAIR, "ref": neck}))
 	# the weapon, under the body unless held over it
 	var wlayer := {}
+	var clayer := {}  # a built staff's spell core in its socket (folk_staff.gd), drawn with the staff
 	var item_d := {}  # hand -> how far its item was moved from the hand (slid, stood on the ground, lifted onto a palm): its tip's energy too
 	if fig.get("weapon"):  # the main hand's item (docs/folk/runtime.md: any item, either hand)
 		var cache: Dictionary = ctx["weapon"]
@@ -246,12 +247,20 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		var wpx := slid(fig["weapon"], _moved(FolkHold.on_palm(cache[g], pose.has("palm_lift_" + side)), at0), g, at0, fig)
 		if pose.has("staff_ground") and FolkHold.staff_hand(fig) == String(cache["hand"]):  # the staff's foot on the ground row (folk_hold.gd)
 			wpx = FolkHold.grounded(wpx, hat, pose["staff_ground"], fr, O)[0]
+		elif FolkStaff.is_staff(fig["weapon"]):  # a built staff held up: never through the ground (slid up its shaft through the hand)
+			wpx = FolkStaff.above_ground(wpx, hat, O)
 		if not cache.has(g + 100):
 			cache[g + 100] = FolkHold.head_of(cache[g])
 		item_d[String(cache["hand"])] = FolkHold.head_of(wpx) - (cache[g + 100] as Vector2i) - hat
 		wlayer = _layer("weapon", "wrist_" + side, wpx, null, {"src": FolkMaterials.WEAPON, "ref": Vector2i.ZERO, "item": "main"})
+		if FolkStaff.core_is_spell(fig["weapon"]):  # the current spell's element in the staff's socket (a ball of fire in the crescent)
+			var cpx := FolkStaff.core_layer(fig, pose, sub, fig["weapon"], g, hat, item_d[String(cache["hand"])], wpx)
+			if not cpx.is_empty():
+				clayer = _layer("staff_core", "wrist_" + side, cpx)
 		if not over:
 			layers.append(wlayer)
+			if not clayer.is_empty():
+				layers.append(clayer)
 	# the body's parts in the skin's order
 	var tv: int = (UvFolk.rects()["t"] as Rect2i).position.y
 	var skt: Variant = pose.get("skirt_tex")
@@ -321,11 +330,27 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 					at_i = i + 1
 					break
 			layers.insert(at_i, _layer("necklace", "torso", nk, null, {"src": FolkMaterials.HEAD, "ref": O + PartData.v2(fr["neck"])}))
+	var braid := FolkHair.braid_px(fig, ctx, head_layers, neck)  # a braid over the near shoulder (hair_spec braid), over the body, under the head
+	if not braid.is_empty():
+		layers.append(_layer("braid", "head", braid, null, {"src": FolkMaterials.HAIR, "ref": neck}))
 	var head_start := layers.size()
+	var face_abs := 1 << 20  # the eyes' back column: hair pushed out under a hat's brim stays behind it, off the face (FolkHair.under_hat)
+	var pushed := ctx.has("helm_cut") and FolkFacing.enabled  # (the live tree's own head; the old head stays the baked frames' pixels)
+	if pushed:
+		for hl: Array in head_layers:
+			if String(hl[0]) == "eyes":
+				for k: Vector2i in hl[1]:
+					face_abs = mini(face_abs, k.x + (hl[2] as Vector2i).x - 1)
+		for i in layers.size():  # the hair behind the body stops at the brim too (it never shows over the hat)
+			if String(layers[i]["name"]) == "hair_back":
+				layers[i]["px"] = FolkHair.under_hat(layers[i]["px"], neck.y + int(ctx["helm_cut"]), face_abs, FolkHair.hat_push(fig))
+				layers[i].erase("tex_of")
 	for hl: Array in head_layers:
 		var lpx: Dictionary = hl[1]
 		if ctx.has("helm_cut") and hl[0] != "helm":  # under a seated helmet: the head, hair and eyes stop at its brim
 			var cutr: int = neck.y + int(ctx["helm_cut"])
+			if pushed and String(hl[0]) in ["hair", "hair_core"]:  # hair pushed out from under the brim at the back (FolkHair.under_hat)
+				lpx = _moved(FolkHair.under_hat(_moved(lpx, hl[2]), cutr, face_abs, FolkHair.hat_push(fig)), -(hl[2] as Vector2i))
 			var kept := {}
 			for k: Vector2i in lpx:
 				if k.y + (hl[2] as Vector2i).y >= cutr:
@@ -347,6 +372,8 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		placed.append(_layer("chin_shadow", "head", shade["chin"]))
 	if not wlayer.is_empty() and over:
 		placed.append(wlayer)
+		if not clayer.is_empty():
+			placed.append(clayer)
 		for i in layers.size():  # the hands grip the weapon: their pixels on top (unshaded, as UvFolk.frame puts them back)
 			var L: Dictionary = layers[i]
 			if L.get("gloves", false):

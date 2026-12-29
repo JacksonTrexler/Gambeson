@@ -71,7 +71,14 @@ static func _entry(p: String) -> Dictionary:
 			tags.append("shield")
 		"hang":
 			tags.append("hang")
-	return {"id": p.get_file().get_basename(), "tags": tags}
+	var e := {"id": p.get_file().get_basename(), "tags": tags}
+	if s.get("slide", false):  # a long shaft the hand slides along (a built staff's sidecar says so)
+		e["slide"] = true
+	if s.get("staff") is Dictionary:  # a staff built from parts (FolkStaff): its spec, its id the path's words
+		e["staff"] = s["staff"]
+		if p.begins_with(FolkStaff.PREFIX):
+			e["id"] = "staff:" + p.trim_prefix(FolkStaff.PREFIX).get_slice("-", 0)
+	return e
 
 
 static func tags(path: Variant) -> Array:
@@ -188,8 +195,16 @@ static func tip_of_hand(fig: Dictionary, hand: String) -> Variant:
 # The parts a hand can take: every weapon and off-hand part (both hands take any item).
 static func options(rig: String) -> Array[SpritePart]:
 	var out: Array[SpritePart] = []
+	var seen := {}
 	for s: String in [MAIN, OFF]:
-		out.append_array(UvCatalog.options(rig, s))
+		for p: SpritePart in UvCatalog.options(rig, s):
+			out.append(p)
+			seen[UvDoll.part_path(p)] = true
+	for path: String in FolkStaff.made_paths():  # the staffs built from parts (the named ones and any made this session)
+		var q := UvDoll.part_at(path)
+		if q and not seen.has(UvDoll.part_path(q)) and not seen.has(path):
+			out.append(q)
+			seen[path] = true
 	return out
 
 

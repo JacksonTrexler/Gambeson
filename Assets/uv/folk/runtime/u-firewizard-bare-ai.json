@@ -1,0 +1,53 @@
+{
+ "title": "fire wizard: no hat, wild ginger hair, stubble ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "steady",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "tags": [
+  "wizard"
+ ],
+ "hair_spec": {
+  "style": "wild",
+  "seed": 9,
+  "ramp": "#b8521c"
+ },
+ "weapon": "Assets/parts/weapon/staff-gnarled-crescent-nne-ai.png",
+ "element": "fire",
+ "ramps": {
+  "skin": "#b08a6c",
+  "hair": "#b8521c",
+  "eye": "black",
+  "pants": "umber",
+  "boots": "black",
+  "shirt": "linen"
+ },
+ "garb": {
+  "robe": {
+   "id": "fire",
+   "color": "#9a2e1e",
+   "trim": "#4a1a12",
+   "pattern": "sigils",
+   "pattern_color": "#ff9a30",
+   "seed": 4,
+   "width": 2,
+   "belt": "#2a1a14",
+   "pattern_tags": [
+    "radiating=#b8482a"
+   ]
+  }
+ },
+ "beard_spec": {
+  "length": "stubble",
+  "ramp": "#b8521c"
+ }
+}
