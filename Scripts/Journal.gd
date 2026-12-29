@@ -20,6 +20,7 @@ signal undone(entry: Dictionary)  # undo() took this action back
 
 const VERSION := 1
 const DIR := "user://replays/"
+const HELD: Array[StringName] = [&"cast", &"cast_at"]  # actions that are one stretch of their own, each change in them ending it (Unit.changed()): a cast's many reads between its changes find each unit's values once (wt16-castp95)
 const NEUTRAL: Array[StringName] = [&"looks_done", &"look_ahead", &"cmd"]  # a side's opening looks: no one's move, they neither seal nor keep a snapshot
 
 var b: Battle
@@ -34,7 +35,8 @@ var _open: Dictionary  # the outermost entry under way
 var _last_end := ""  # the rng's state as the last entry ended: another as the next begins means something drew between them (gap)
 var undone_last := {}  # the entry undo() took back last (what `undone` carried)
 var _undo: Array[Dictionary] = []  # {entry, snap, by: Unit}, oldest first
-var _held := Vector2i.ZERO  # the read stretch the outermost action put by (Unit.suspend()), taken up again as it closes
+var _held := Vector3i.ZERO  # the read stretch the outermost action put by (Unit.suspend()), taken up again as it closes
+var _level: Variant = null  # a HELD action's own stretch (Unit.hold_action()): what release_action() takes as it closes; null: none
 
 
 func _init(battle: Battle) -> void:
@@ -55,6 +57,7 @@ func open(kind: StringName, args: Array) -> Dictionary:
 	depth += 1
 	if depth == 1:
 		_held = Unit.suspend()  # an action changes things: no stretch (AI._act()'s) holds what it found across it
+		_level = Unit.hold_action() if kind in HELD else null
 	var by: Unit = args[0] if not args.is_empty() and args[0] is Unit else null
 	if depth > 1:
 		_note(by, kind, args.slice(1))
@@ -79,6 +82,9 @@ func open(kind: StringName, args: Array) -> Dictionary:
 func close(e: Dictionary, result: Variant = true) -> void:
 	depth -= 1
 	if depth == 0:
+		if _level != null:
+			Unit.release_action(_level)
+			_level = null
 		Unit.resume(_held)
 	if e.is_empty():
 		return

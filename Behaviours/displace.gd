@@ -33,7 +33,7 @@ func reach(c: Cast) -> int:
 
 
 # Whether it would move c's target at all: a foe (or any, not foes_only), another unit, and one its song
-# enraptures if it is Sing's.
+# enraptures if it is Sing's. Foreseen, it predicts (Battle.lured() rolls the song's check only in the cast itself).
 func moves(c: Cast) -> bool:
 	if (foes_only and not c.foe) or not c.target.is_alive() or c.target == c.caster:
 		return false

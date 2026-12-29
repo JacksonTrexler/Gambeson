@@ -72,11 +72,13 @@ func apply_at(c: Cast, cell: Vector2i) -> void:
 		if u == null:
 			break  # no room anywhere: the rest don't come
 		Tether.bind(c, u, external)  # raised_by, Portitis from another plane, and Dazed by all it holds in hand
+		Unit.altered()
 		var keep := float(keeps(c, u))
 		for p in u.ap:  # risen this turn: all spent but what they keep, the first pools first
 			var held := minf(p.amount, keep)
 			keep -= held
 			p.amount = held
+		Unit.altered()
 	overflow(c)
 
 

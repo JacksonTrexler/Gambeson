@@ -20,6 +20,8 @@ signal saved(path: String)
 const DEFAULT_SIZE := Vector2i(32, 32)
 const SIZES := {&"unit": Vector2i(20, 25)}  # a kind's icon size when it has none yet (Units/*.png are figures)
 const HISTORY_ROWS := 40
+const OWNER_KINDS: Array[StringName] = [&"skill", &"effect", &"item", &"unit", &"terrain"]  # the Content kinds that have an icon file (Content.KINDS); the owner picker's chips
+const OWNER_CLASSES := {&"skill": &"Skill", &"effect": &"Effect", &"item": &"Item", &"terrain": &"Terrain"}  # kind -> Catalogue class (unit: Catalogue.units())
 
 static var source := OS.has_feature("editor")  # a run that may write the game's own folders (a test sets it either way)
 static var res_root := "res://"  # where "res://" paths are written (a test points it at a folder of its own: never a shipped icon)
@@ -34,12 +36,16 @@ var canvas: PixelCanvas
 var view: IconView
 var who: Button
 var note: Label
+var top: HBoxContainer  # Pick, Undo, Redo, the note, Save (a forge on a phone held wide lifts it into its tab row)
 var history_list: ItemList
 var undo_button: Button
 var redo_button: Button
 var save_button: Button
 var body: BoxContainer
 var back_button: Button
+var owner_box: VBoxContainer  # embedded in a forge: the kind chips of the owner picker (who is its id button)
+var _pick_kind: StringName = &"skill"  # the kind the chips show, and `who` lists
+var _by_hand := false  # the owner was picked here, so a forge's tab switch (clear()) leaves it
 var _timer: Timer
 var _dirty := false
 
@@ -54,7 +60,7 @@ func _init() -> void:
 	column.offset_right = -4
 	column.offset_bottom = -4
 	add_child(column)
-	var top := HBoxContainer.new()
+	top = HBoxContainer.new()
 	top.name = &"Top"
 	top.add_theme_constant_override(&"separation", 3)
 	back_button = Form.button("Back", back)
@@ -77,6 +83,9 @@ func _init() -> void:
 	save_button.tooltip_text = "Ctrl+S"
 	top.add_child(save_button)
 	column.add_child(top)
+	owner_box = VBoxContainer.new()
+	owner_box.name = &"Owner"
+	column.add_child(owner_box)
 	body = BoxContainer.new()
 	body.name = &"Body"
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -110,15 +119,17 @@ func _init() -> void:
 
 func _ready() -> void:
 	theme = Ui.theme()
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
 	bg.color = Ui.BACKDROP
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	move_child(bg, 0)
 	back_button.visible = not embedded and back_scene != ""
-	who.visible = not embedded
+	if not embedded:  # (in a forge, the forge's Chrome fits this top bar with its own)
+		Chrome.watch(self, func() -> Array: return [get_node(^"Column/Top")])
+	_kind_chips()
 	ForgeKeys.register()
 	resized.connect(_relayout)
 	_relayout()
@@ -131,7 +142,8 @@ func _ready() -> void:
 
 
 func _relayout() -> void:
-	body.vertical = size.y > size.x
+	var room := get_parent_area_size()  # (the space it is given, not its own size: its content's minimum would turn it portrait for good)
+	body.vertical = room.y > room.x
 	canvas.size_flags_vertical = Control.SIZE_FILL if body.vertical else Control.SIZE_EXPAND_FILL  # portrait: the canvas takes what it needs, the strokes the rest
 
 
@@ -207,8 +219,12 @@ static func placeholder(text: String, px := DEFAULT_SIZE) -> Image:
 # the resource unless given. Resumes the draft of the last session on it (unless `fresh`).
 func open(of: StringName, owner_id: String, for_tags: Array = [], for_mark := "", fresh := false) -> void:
 	flush()
+	_by_hand = false
 	kind = of
 	id = owner_id
+	if of in OWNER_KINDS:
+		_pick_kind = of
+	_kind_chips()
 	var res: Resource = Content.find(of, owner_id)
 	tags = for_tags if not for_tags.is_empty() else (Array(res.get("tags")) if res and "tags" in res else [])
 	mark = for_mark if for_mark != "" else (res.call("mark") if res and res.has_method("mark") else owner_id.trim_prefix(Content.PREFIX).capitalize())
@@ -219,16 +235,56 @@ func open(of: StringName, owner_id: String, for_tags: Array = [], for_mark := ""
 	if draft:
 		canvas.resume(draft)
 	who.text = "%s  %s" % [str(of).capitalize(), owner_id.trim_prefix(Content.PREFIX).capitalize()]
+	save_button.disabled = false
 	_dirty = false
 	_changed()
 
 
+# The tab is up on a tab that makes no icon (nothing named yet, or a Look): no owner, so nothing to draw or save, and the last owner's art is not left to be drawn on.
+func clear() -> void:
+	if _by_hand:
+		return
+	flush()
+	kind = &""
+	id = ""
+	canvas.setup(null)
+	who.text = "Pick"
+	save_button.disabled = true
+	_dirty = false
+	_kind_chips()
+	_changed()
+	say("Name it first, or pick one ??")
+
+
+# The owner picker (a forge's Icon tab with nothing named, or to draw another thing's icon): chips of the kinds, then `who` lists that kind's content.
+func _kind_chips() -> void:
+	for c in owner_box.get_children():
+		owner_box.remove_child(c)
+		c.queue_free()
+	var entries: Array[Dictionary] = []
+	for k in OWNER_KINDS:
+		entries.append({label = String(k).capitalize(), on = k == _pick_kind, pick = _kind_picked.bind(k)})
+	Form.chips(owner_box, "Owner ??", entries)
+	owner_box.visible = embedded and (kind == &"" or _by_hand)  # (a forge-given owner is what its tab makes: no picker, no height for it)
+	who.visible = not embedded or owner_box.visible
+
+
+func _kind_picked(k: StringName) -> void:
+	_pick_kind = k
+	_kind_chips()
+	_choose()
+
+
 func _choose() -> void:
-	Picker.open(who, Catalogue.of(&"Skill"), _picked, {scope = &"Icon", current = id})
+	var of: Array = Catalogue.units() if _pick_kind == &"unit" else Catalogue.of(OWNER_CLASSES[_pick_kind])
+	of = of.filter(func(e: Catalogue.Entry) -> bool: return not e.path.begins_with(Drafts.drafts()))  # (a draft has no icon of its own yet)
+	Picker.open(who, of, _picked, {scope = &"Icon", current = id})
 
 
 func _picked(e: Catalogue.Entry) -> void:
-	open(&"skill", (Content.PREFIX if e.path.begins_with("user://") else "") + e.id)
+	open(_pick_kind, (Content.PREFIX if e.path.begins_with("user://") else "") + e.id)
+	_by_hand = true
+	_kind_chips()
 
 
 # The Ops on the canvas (IconOps): the strokes' verbs, as a recipe or an agent says them.
@@ -240,7 +296,7 @@ func ops() -> IconOps:
 
 # Writes the PNG to its path: the path, or "" (no owner, or no icons for the kind).
 func save() -> String:
-	var p := path_for(kind, id)
+	var p := path_for(kind, id) if kind != &"" else ""
 	if p == "" or canvas.image == null:
 		say("No icon to save")
 		return ""

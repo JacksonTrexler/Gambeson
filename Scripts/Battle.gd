@@ -1198,7 +1198,7 @@ func check(a: Unit, stat: Variant, b: Unit, against: Variant, o := {}) -> Check.
 
 # u passed a check it rolled (check(), roll_attack()): its side's passives hear of it (Behaviour.passed(): Harmony).
 func _passed(u: Unit) -> void:
-	if Unit.reading > 0 or u == null or not u.faction:
+	if Unit.planning() or u == null or not u.faction:
 		return
 	for o in members(u.faction):
 		for h in o.hooks():
@@ -1880,10 +1880,12 @@ func afflict_of(caster: Unit, skill: Skill, target: Unit, e: Effect, r: int, ri:
 	var a := CastPlan.Afflict.new()
 	a.effect = e
 	a.turns = e.turns if e.turns else skill.lasts(r, caster)
+	Unit.altered()
 	a.turns += int(req[3]) if a.turns > 0 else 0  # a contingency's + turns (Requirement.turns)
 	a.extra = 1 if a.turns and target.faction == turn else 0
 	a.rank = ri if e.per_rank else r
 	a.scale = strength * (m.statf(maxf(caster.mod(e.by_mod), 0.0), &"stat_impact") if e.by_mod else 1.0) * (1.0 + float(req[4]))  # Rejuvinate's distance, Interdict's str mod, a contingency's strength
+	Unit.altered()
 	return a
 
 
@@ -1956,6 +1958,7 @@ func _apply(p: CastPlan) -> void:
 			var e: Effect = step.effect
 			var a := target.afflict(e, step.turns + step.extra, step.rank)
 			a.total = step.turns
+			Unit.altered()
 			a.fades = skill.fades
 			a.until_move = skill.until_move
 			a.lasting = skill.holds()  # held until it breaks free
@@ -1964,6 +1967,7 @@ func _apply(p: CastPlan) -> void:
 			a.since = turns_begun
 			a.roll = p.saved_against
 			a.scale = step.scale
+			Unit.altered()
 			p.put.append(a)
 			drive(target, e, a)  # shove, fear, entrance
 		elif step is CastPlan.Mend:
@@ -2095,6 +2099,7 @@ func _caught(caster: Unit, skill: Skill, t: Unit, felt := false) -> void:
 	if felt or check(t, &"wisdom", null, Difficulty.dc(Perception.CATCH)).won:
 		if skill.hostile:
 			caster.wrongs[t.faction] = caster.wrongs.get(t.faction, 0) + 1
+			Unit.altered()
 		suspect(t, caster)
 
 
@@ -2267,6 +2272,7 @@ func roll_attack(caster: Unit, target: Unit, c: Check) -> Check.Roll:
 		_dex_dodge(caster, target, hit)
 	if ambushes(caster, target):
 		caster.ambush_rolls += 1  # (a miss spends it too)
+		Unit.altered()
 	caster.rolls_made += 1
 	var v := use_of(caster)
 	hit.use = v.id if v else 0
@@ -2329,7 +2335,7 @@ func _begin_use(caster: Unit, skill: Skill) -> Behaviour.Volley:
 	caster.friction = _friction_next(v)
 	_uses[caster] = v
 	v.first = first_to_act(caster)
-	if Unit.reading == 0:
+	if not Unit.planning():
 		_open(v)
 	return v
 
@@ -2459,6 +2465,7 @@ func _end_use(v: Behaviour.Volley) -> void:
 			_blow(v.caster, t, v.dealt, v.tags)
 	v.caster.friction = 0
 	v.caster.uses_turn += 1  # a skill used this turn (first_use effects stop: Surge)
+	Unit.altered()
 	_uses.erase(v.caster)
 
 
@@ -2765,16 +2772,19 @@ func react_cast(u: Unit, s: Skill, target: Unit, pool := &"move") -> bool:
 	var kept := u.ap
 	var lent := AP.new(held, s.pays_with if s.pays_with else &"skill")
 	u.ap = [lent] as Array[AP]
+	Unit.altered()
 	_reactor = u
 	var done := can_afford(u, s, target) and cast(u, s, target)  # (cast() says no to a target out of reach, nothing spent)
 	_reactor = null
 	u.ap = kept
+	Unit.altered()
 	var spent := held - lent.amount
 	for p in kept:
 		if p.only == pool:
 			var take := minf(p.amount, spent)
 			p.amount -= take
 			spent -= take
+	Unit.altered()
 	return done
 
 
@@ -2809,6 +2819,7 @@ func _open_interrupt() -> void:
 		_interrupt_chain = next[3]
 		_interrupt_ap = AP.new(INTERRUPT_AP, &"skill")
 		u.ap.push_front(_interrupt_ap)  # drawn before any skill-only AP of its own
+		Unit.altered()
 		interrupt_cause = {by = next[6].get("by"), skill = next[6].get("skill"), aimed = next[4] != null} if not next[6].is_empty() else {}
 		interrupt_began.emit(u)
 		if next[4] != null:
@@ -2974,6 +2985,7 @@ func _act_end_interrupt() -> void:
 	u.allowed = {}
 	_interrupt_chain = {}
 	u.ap.erase(_interrupt_ap)
+	Unit.altered()
 	_interrupt_ap = null
 	_interrupt_left = 0
 	interrupt_ended.emit(u)
@@ -3090,10 +3102,13 @@ func _refuse(u: Unit) -> void:
 # with no suspicion of it - taking it for support. A suspicious one won't, but the song works on its
 # suspicion: the skill's check (Skill.check, with suspicion: Sing's wis; skill_check()) takes a stack off.
 # One that isn't convinced, with none to
-# take, the song does nothing to (it may well walk up to hit the caster all the same).
+# take, the song does nothing to (it may well walk up to hit the caster all the same). Planned (Unit.planning():
+# a foresee, the AI weighing), it only predicts: a suspicious one isn't drawn whatever the roll, so none is rolled.
 func lured(caster: Unit, skill: Skill, t: Unit) -> bool:
 	if t.suspects(caster) == 0:
 		return read(t, caster).attitude(t) == &"ally"
+	if Unit.planning():
+		return false
 	var vs := skill_check(caster, skill, t)
 	contested.emit(caster, t, vs.mine.total, vs.theirs.total)
 	if vs.won:
@@ -3112,11 +3127,11 @@ func suspect(o: Unit, t: Variant, n := 1, told_of := false) -> void:
 	var hid := _hidden_from(o, who) if pleased else 0
 	var first := o.suspects(t) == 0
 	var k := o.suspects(t) + n
-	Unit.changed()  # (a read reads it: a turn's stretch finds afresh)
 	if k > 0:
 		o.suspicion[t] = k
 	else:
 		o.suspicion.erase(t)
+	_doubt_changed(o, who)  # (a read reads it: a turn's stretch finds afresh what it reaches)
 	if pleased:
 		_dialysis(o, who, was, hid)
 	var sleuth := roundi(o.stat(&"detective")) if n > 0 and not told_of else 0
@@ -3129,6 +3144,19 @@ func suspect(o: Unit, t: Variant, n := 1, told_of := false) -> void:
 			unmasked.emit(o, t, before)
 	if n > 0 and not told_of and o.faction and not (t is Unit and Faction.friends(o.faction, t.faction)):
 		spread(o, t)
+
+
+# o's suspicion of `who` (or of its tile) moved: in a stretch a change ends (Unit.changed()), what was found of the two goes (their held
+# values: Perception.trick_rank() is held on who per viewer) and the planners' located/tile reads (_located(), _tile_read()) go; the rest
+# stands, so the word spreading through a side (spread(): a read before and after each ally told) is found in one stretch, not one an ally.
+func _doubt_changed(o: Unit, who: Unit) -> void:
+	if Unit.reading <= 0 or Unit.reading > Unit._turn_level:
+		return
+	o.forget()
+	if who:
+		who.forget()
+	_seen_epoch = -1
+	_tiles_epoch = -1
 
 
 # o has grown suspicious of t, an enemy or a tile: it tells each ally within WORD + its cha mod tiles (at least 1)
@@ -3772,6 +3800,7 @@ func _strip(t: Unit, r: int, way: int) -> int:
 		left -= ceili(off / float(e.ease))
 		if a.rank <= 0:
 			t.timed.erase(e)
+			Unit.altered()
 	t.release()
 	t._arrange()  # a level effect may have gone
 	t.refit()  # or Asphyxia
@@ -3903,6 +3932,7 @@ func investigate(u: Unit, skill: Skill, eyes: Array[Unit], against: int) -> void
 			for e in skill.effects:
 				if e in u.timed:
 					u.timed[e].known_to.append(o)
+					Unit.altered()
 		investigated.emit(o, u, skill, total, against, close)
 
 
@@ -4036,6 +4066,13 @@ static func damage_range(u: Unit, s: Skill, t: Unit = null, b: Battle = null) ->
 # foresee_drive()): {lo, hi: more HP off t, notes: a line for each rider, riders, spill, afflicts: for the AI}. The HUD's
 # forecast (HUD._hurt()) and the AI's score (AI.score()) both read it. Empty: nothing more.
 func foresee(u: Unit, s: Skill, t: Unit) -> Dictionary:
+	Unit.begin_read()  # a planning stretch wherever it is asked (the HUD's forecast, a reaction weighed inside a cast): it predicts, rolling nothing (Unit.planning())
+	var out := _foresee_all(u, s, t)
+	Unit.end_read()
+	return out
+
+
+func _foresee_all(u: Unit, s: Skill, t: Unit) -> Dictionary:
 	var taken := _foresee_taken(u, s, t)
 	if taken.is_empty():
 		return _foresee(u, s, t)
@@ -4106,6 +4143,18 @@ func standing(u: Unit, c: Vector2i, f: Callable) -> Variant:
 	var out: Variant = f.call()
 	move(u, home)
 	u.steadied = steadied
+	return out
+
+
+# f weighed, not done (the AI pricing its tiles, an expected walk): a planning stretch (Unit.planning(): a song predicts, a check
+# rolls nothing) that leaves the rng as it found it. What f draws on it (a line's coin flips: contest()) it draws in order, as it
+# would, and all of it is put back, so the real walk or act that follows draws the same. Returns f's value. The one seam for it.
+func planned(f: Callable) -> Variant:
+	Unit.begin_read()
+	var state := rng.state
+	var out: Variant = f.call()
+	rng.state = state
+	Unit.end_read()
 	return out
 
 
@@ -4466,6 +4515,7 @@ func _act_unshackle(u: Unit, how: StringName) -> bool:
 	if done:
 		for e in u.timed.keys().filter(func(x: Effect): return x.stat == "shackled"):
 			u.timed.erase(e)
+			Unit.altered()
 		u.trinket = u.stowed
 		u.stowed = null
 		u.refit()
@@ -4587,6 +4637,36 @@ func _linked_read(o: Unit, target: Variant, shared := 0.0) -> Read:
 # the poorer its charisma (Judgement.shares(): a recon level lost per level of it short, none at all from the very poor), and a Sycophant's
 # report is skewed (Perception.report()): the more capable allies and itself, the less foes, unless o's wisdom sees through it.
 func read(o: Unit, target: Variant) -> Read:
+	var r := _read_held(o, target)
+	if Unit.verify_fx and Unit.reading > 0 and Unit.reading == Unit._action_level:
+		_verify_read(o, target, r)
+	return r
+
+
+# (Tests, verify) A read in a cast's stretch (Unit.hold_action()) against the same read found afresh, the stretch's caches out of it (a
+# stretch of its own, under an epoch of its own); a difference is a change that called neither changed() nor altered() (Unit.fx_stale).
+func _verify_read(o: Unit, target: Variant, held: Read) -> void:
+	var was := [Unit._epoch, Unit.reading, Unit._turn_level]
+	_verify_epoch -= 1
+	Unit._epoch = _verify_epoch
+	Unit.reading = 0
+	Unit._turn_level = 0
+	var fresh := _read_held(o, target)
+	Unit._epoch = was[0]
+	Unit.reading = was[1]
+	Unit._turn_level = was[2]
+	var diff := Read.differ(held, fresh)
+	if diff.is_empty():
+		return
+	Unit.fx_stale += 1
+	if Unit.fx_stale <= 60:
+		print("STALE read %s of %s: %s differ at %s" % [o.name, target.name if target is Unit else str(target), diff, " < ".join(get_stack().slice(2, 8).map(func(f): return "%s:%d" % [f.function, f.line]))])
+
+
+static var _verify_epoch := -1000000  # (verify) epochs of their own for the fresh reads, below any a stretch takes
+
+
+func _read_held(o: Unit, target: Variant) -> Read:
 	Unit.begin_read()  # its effects held still for the read's length (Unit._effects())
 	if target is Unit and target != o and sight and not Faction.friends(o.faction, target.faction):
 		var far := _afar(o, target)  # too far to make out, with nothing hiding it: what that reads as, without the work of Perception.unit()
@@ -4944,7 +5024,7 @@ func _break_free(u: Unit) -> bool:
 # Short by a fraction, net luck can squeeze one more tile in - but never luckily onto ground the
 # unit doesn't know is bad.
 # `expected` gives the walk as `u` sees it coming: ground it can't make out counts as plain, units it
-# can't locate aren't in the way, and the rng is left as it was (so the real walk takes this line).
+# can't locate aren't in the way, and it is planned() (the rng left as it was: the real walk takes this line).
 # Whether u goes ahead with walking to dest: the way it expects to go (walk() `expected`) and what it believes that costs it
 # (CertainDeath.walk_loss()); believed fatal, the wis check (CertainDeath.gate()). The player's walks and the AI's (its orders too) alike.
 func _dares_walk(u: Unit, dest: Vector2i) -> bool:
@@ -4958,8 +5038,11 @@ func _dares_walk(u: Unit, dest: Vector2i) -> bool:
 
 
 func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
+	return planned(_walk.bind(u, dest, true)) if expected else _walk(u, dest, false)
+
+
+func _walk(u: Unit, dest: Vector2i, expected: bool) -> Dictionary:
 	_lure_open()
-	var state := rng.state
 	var ground := func(c: Vector2i) -> Terrain:
 		return terrain(c) if not expected or _tile_read(u, c).net >= 0 else PLAIN
 	var in_way := func(c: Vector2i) -> Unit:
@@ -5003,8 +5086,6 @@ func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
 		blocker = in_way.call(path[-1])
 		path.pop_back()
 		costs.pop_back()
-	if expected:
-		rng.state = state
 	_lure_close()
 	return {line = ln, path = path, costs = costs, blocker = blocker, bag = bag, squeezed = squeezed}
 
@@ -5483,6 +5564,7 @@ func earthwork(u: Unit, r: int) -> Mark:
 	m.name = "Disturbed earth"
 	m.who = &"foes"
 	m.turns = r
+	Unit.altered()
 	m.uses = 0
 	m.wade = EARTHWORK_COST
 	m.tint = Color(0.55, 0.38, 0.2)
@@ -5500,6 +5582,7 @@ func _trigger(u: Unit, c: Vector2i, on: StringName) -> void:
 			var n := e.turns if e.turns else m.effect_turns
 			var a := u.afflict(e, n + (1 if on == &"end" else 0), m.rank)  # one turn is until its turn ends; as it ends, that tick doesn't count
 			a.total = n
+			Unit.altered()
 			a.by = from
 			a.since = turns_begun
 			drive(u, e, a)
@@ -5768,6 +5851,7 @@ func lay_mirage(c: Vector2i, t: Terrain, by: Unit = null, rank := 0, turns := 0)
 	l.faction = by.faction if by else null
 	l.rank = rank if rank > 0 else maxi(t.level, 1)
 	l.turns = turns
+	Unit.altered()
 	return l
 
 
@@ -6084,6 +6168,7 @@ func _mend(u: Unit) -> void:
 	if SICKNESS in u.timed:  # gone if it starts the turn whole; else it takes its toll, never the last HP
 		if u.hp >= u.max_hp:
 			u.timed.erase(SICKNESS)
+			Unit.altered()
 		elif u.hp > 0:  # (it never lifts one Downed)
 			u.hp = maxi(u.hp - maxi(roundi(SICKNESS.amount * u.max_hp), 1), 1)
 	var regen := u.stat(&"regen", u.state_tags())  # regen tagged downed: only while Downed (Bless)
@@ -6123,6 +6208,7 @@ func _regen_source(u: Unit) -> Skill:
 func drive(u: Unit, e: Effect, a: Unit.Applied) -> void:
 	if e.stat == "unshape":
 		u.timed.erase(e)  # nothing stays on
+		Unit.altered()
 		unshape(u, a.by)
 		return
 	var dir: int = DRIVES.get(StringName(e.stat), 0)
@@ -6132,6 +6218,7 @@ func drive(u: Unit, e: Effect, a: Unit.Applied) -> void:
 		displace(u, a.by.cell, dir, roundi(e.amount * (a.rank if e.per_rank else 1) * a.strength(e)), false, [StringName(e.stat)] as Array[StringName], a.by)
 	if e.stat == "shove" and u.timed.get(e) == a:
 		u.timed.erase(e)
+		Unit.altered()
 
 
 # As its side's turn starts, each fear and entrance still on u drives it again - not the turn it was put on,
@@ -6195,6 +6282,7 @@ func lives_left(f: Faction) -> int:
 # effects, nothing it was channeling - until the turn ends (end_turn()).
 func _on_downed(u: Unit) -> void:
 	u.timed.clear()
+	Unit.altered()
 	u.disabled.clear()
 	u.sync_alt_bar()
 	u.disabled_by.clear()
@@ -6323,6 +6411,7 @@ func bring(u: Unit, f: Faction, c: Vector2i, unseen_by: Faction = null) -> Unit:
 	_enlist(f)
 	if f == turn:
 		u.refresh()
+	Unit.altered()  # (one brought in mid-cast, a summon: set up, its bar filled)
 	return u
 
 
@@ -7092,6 +7181,7 @@ func _new_pocket(kind: StringName, by: Unit, skill: Skill, origin: Vector2i) -> 
 	for c in [origin, p.centre]:
 		var m := PortalMark.new()
 		m.turns = p.turns
+		Unit.altered()
 		add_child(m)
 		move_child(m, map.get_index() + 1)
 		m.position = map.map_to_local(c)
@@ -7112,8 +7202,10 @@ func open_rift(by: Unit, skill: Skill, c: Vector2i, held := true) -> bool:
 		by.channel = Unit.Channel.new(skill, c)
 	else:
 		p.turns = rift_turns(r)
+		Unit.altered()
 		for m in p.marks:
 			m.turns = p.turns
+			Unit.altered()
 	if demons not in order:
 		order.append(demons)  # their turns come too
 	var f: Formation = load(RIFT_FORMATION)
@@ -7162,10 +7254,12 @@ func interrupt(u: Unit) -> Array[StringName]:
 		var a: Unit.Applied = u.timed[e]
 		if a.until_move:
 			u.timed.erase(e)
+			Unit.altered()
 			if &"hiding" not in ended:
 				ended.append(&"hiding")
 		elif a.skill and a.skill.behaviour(&"guard"):
 			u.timed.erase(e)
+			Unit.altered()
 	if u.guard:
 		u.guard = false
 		ended.append(&"guard")
@@ -7224,6 +7318,7 @@ func close_rift(by: Unit) -> bool:
 	for p in pockets:
 		if p.by == by and p.kind == &"domain" and p.turns < 0:
 			p.turns = rift_turns(by.mods(s).irank(by.rank(s), &"rank_impact") if s else 1)
+			Unit.altered()
 			for m in p.marks:
 				m.turns = p.turns
 	return true
@@ -7401,9 +7496,11 @@ func _drain(side: Faction) -> void:
 func _let_go(u: Unit, s: Skill) -> void:
 	for e in s.effects:
 		u.timed.erase(e)
+		Unit.altered()
 	for e in u.timed.keys():
 		if u.timed[e].lasting and u.timed[e].skill == s:
 			u.timed.erase(e)  # a grip its behaviour put on (Hitch)
+			Unit.altered()
 
 
 # Forced movement (Behaviours/displace.gd, Kick, Send Off, the shove, fear and entrance effects): t moves up
@@ -7590,11 +7687,13 @@ func mend(t: Unit, hp: int, power: int, per_wound := 0, rounded := 0, tags: Arra
 			t.timed[e].rank -= maxi(power, 1)
 			if t.timed[e].rank <= 0:
 				t.timed.erase(e)
+				Unit.altered()
 			return 0
 	var n := 0
 	for e in t.timed.keys():
 		if e.wound and t.timed[e].rank <= power:
 			t.timed.erase(e)
+			Unit.altered()
 			n += 1
 	t.heal(hp + per_wound * n, true, rounded, tags)
 	return n
@@ -7993,6 +8092,7 @@ func _starkind(u: Unit, ending: bool) -> void:
 	stacks = stacks + 1 if on and u.energy >= u.max_energy else maxi(stacks - 1, 0)
 	if stacks <= 0:
 		u.timed.erase(REFORMING)
+		Unit.altered()
 		return
 	var a := u.afflict(REFORMING, 1, stacks)
 	a.rank = stacks
@@ -8502,6 +8602,7 @@ func _on_died(u: Unit) -> void:
 		units.erase(u.cell)
 		_vacated(u.cell)
 	u.timed.clear()  # nothing ticks for the dead
+	Unit.altered()
 	end_channel(u)
 	neutralize(u, &"killed")
 	_award(u)

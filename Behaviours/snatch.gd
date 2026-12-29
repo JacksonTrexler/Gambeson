@@ -30,8 +30,10 @@ func answered(_b: Battle, held: Unit, e: Effect, _a: Unit.Applied, u: Unit, blow
 	if by != held and not near(held, by, u):
 		return
 	held.timed.erase(e)
+	Unit.altered()
 	if u.timed.has(PLUNDER) and u.timed[PLUNDER].by == held:
 		u.timed.erase(PLUNDER)
+		Unit.altered()
 	held.refit()
 	held._arrange()
 	u.refit()

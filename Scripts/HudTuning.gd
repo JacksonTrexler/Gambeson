@@ -56,6 +56,11 @@ extends Resource
 @export_range(60, 120, 1) var bar_width := 81  # the left bar's column at its narrowest (skill names whole at the design size)
 @export_range(90, 240, 1) var bar_width_max := 160  # ...and the widest the player can drag it
 
+@export_group("Builder chrome on a touchscreen")
+@export var chrome_text_pt := 8.0  # the smallest text (points on the device) in a forge's tab strip and top and bottom bars; the design px follow from the screen's scale (Chrome)
+@export var chrome_tap_pt := 44.0  # the smallest a button there is on a side (points: Apple's tap target)
+@export_range(0.1, 0.6, 0.01) var chrome_share := 0.24  # the most of the screen's height the chrome's rows (the tab strip and top bar are one row held wide, then the bottom bar) may take: where 44 pt would crowd the body they stop at this
+
 @export_group("Walk plan")
 @export_range(0.0, 0.6, 0.05) var dear_darken := 0.25  # how much darker the walk line and the reachable tiles draw where steps stop drawing on dex AP and start on the shared AP, at its dearer rate (the user, 2026-12-23: "movement line color shifts slightly darker, eligible movement tiles when planning get a little darker as well"; the card's MV bar is gone)
 

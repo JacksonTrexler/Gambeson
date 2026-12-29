@@ -272,6 +272,7 @@ func _ready() -> void:
 	if not shell:
 		column.add_child(bottom)
 		Pad.watch(self, func() -> Control: return self)
+		Chrome.watch(self, func() -> Array: return [top, bottom])
 	resized.connect(_relayout)
 	_relayout()
 	ForgeKeys.register()

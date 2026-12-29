@@ -68,6 +68,7 @@ class Cast:
 		var a := target.afflict(e, turns + (1 if target.faction == battle.turn else 0), impact_rank() if e.per_rank else rank)
 		a.total = turns
 		a.scale = strength
+		Unit.altered()
 		a.skill = skill
 		a.by = caster
 		a.since = battle.turns_begun

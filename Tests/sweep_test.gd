@@ -227,6 +227,38 @@ func test_actives() -> void:
 	ok(cast + NOT_CAST.size() == _built.filter(func(s: Skill): return not s.passive).size(), "every built active is cast or named in NOT_CAST")
 
 
+# A foresee predicts (Battle.foresee(): the HUD's forecast, outside any stretch; the AI's planning, in its turn's): every active's,
+# on a foe suspicious of its caster (Sing's draw would roll the song's check on it: Displace.moves(), Battle.lured()), rolls no die
+# (Battle.rng), contests nothing and leaves the foe's suspicion as it was. Only the cast itself rolls (suspicion_test.test_sing_resisted).
+# Nor does a walk weighed (Battle.planned()).
+func test_foresees_roll_nothing() -> void:
+	var contests := [0]
+	b.contested.connect(func(_c, _t, _a, _b): contests[0] += 1)
+	var foreseen := 0
+	for s in _built:
+		if s.passive or _id(s) in NOT_CAST or not s.for_foes():
+			continue
+		_pose(s)
+		v(3).wisdom = 1  # (a song's check on it would be won: a stack off)
+		b.suspect(v(3), v(1), 2)
+		for planning in [false, true]:
+			var held := Unit.hold_turn() if planning else 0
+			var rng := b.rng.state
+			var doubts: Dictionary = v(3).suspicion.duplicate()
+			var heard: int = contests[0]
+			b.foresee(v(1), s, v(3))
+			ok(b.rng.state == rng and v(3).suspicion == doubts and contests[0] == heard,
+					"%s: foreseen %s, it rolls nothing and leaves suspicion be" % [s.name, "in the AI's turn" if planning else "for the forecast"])
+			if planning:
+				Unit.release_turn(held)
+		foreseen += 1
+	ok(foreseen > 50, "foresees swept (%d)" % foreseen)
+	var rng := b.rng.state  # a walk weighed (Battle.planned(): the AI pricing its tiles) draws a line's coin flips and puts them back
+	for c: Vector2i in b.cells_near(v(1).cell, 5):
+		b.walk(v(1), c, true)
+	ok(b.rng.state == rng, "walks weighed to every tile in reach roll nothing for good")
+
+
 # Skills whose behaviour reads state that may be missing (Retrieve: where the item is; Emergency Exit: a
 # forming portal) are cast here with each state absent and present, so a crash on a missing precondition
 # fails the run (the runner counts script errors) and a no-op shows.

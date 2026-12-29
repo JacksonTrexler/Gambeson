@@ -23,12 +23,14 @@ static var back_to := ""  # where the next forge opened goes Back to, if not its
 var current: Builder  # the Builder tab that is up, or was last (a tool tab, the icon editor, is not a Builder: it asks `current` whose icon to draw)
 var donor: Builder  # the builder whose bars every tab shares
 var tabs: TabBar
+var head: HBoxContainer  # the tab strip's row: on a phone held wide it also holds the tab's own top bar, so the chrome is two rows, not three
 var pages: Array[Control] = []  # a tab's page (a Builder, or a tool like the IconBuilder), null until it is first shown
 var lab: Control  # the hosted Sound Lab, while it is open
 var column: VBoxContainer
 var holder: Control  # where the pages sit
 var _away := {}  # where a tool was left from: {tab, prop}
 var _over: Control
+var chrome: Chrome  # fits the tab strip and the two bars for a finger (touch only)
 var share: MenuButton  # the Worldforge's Share menu (Bundle: Export, Import...), on the shared top bar
 
 
@@ -62,14 +64,34 @@ func _ready() -> void:
 	first_tab = clampi(first_tab, 0, maxi(builders.size() - 1, 0))
 	tabs.current_tab = first_tab
 	tabs.tab_changed.connect(_on_tab)
-	column.add_child(tabs)
+	head = HBoxContainer.new()
+	head.name = &"Head"
+	head.add_theme_constant_override(&"separation", 3)
+	head.add_child(tabs)
+	column.add_child(head)
 	holder = Control.new()
 	holder.name = &"Pages"
 	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(holder)
 	Pad.watch(self, func() -> Control: return self)
+	get_viewport().size_changed.connect(_arrange)  # (before the chrome's own: it counts rows after they are made)
+	var controls := get_node_or_null(^"/root/Controls")
+	if controls:
+		controls.changed.connect(_arrange)
+	chrome = Chrome.watch(self, _chrome_bars)
 	if not builders.is_empty():
 		_on_tab(first_tab)
+
+
+# What the chrome fits: the tab strip, the two shared bars, and a tool tab's own top bar (the icon editor's: Undo, Redo, Save).
+func _chrome_bars() -> Array:
+	var bars: Array = [tabs]
+	if donor:
+		bars.append_array([donor.top, donor.bottom])
+	for p in pages:
+		if p and not p is Builder:
+			bars.append(p.get(&"top"))
+	return bars
 
 
 # A tab's word: its script's own (a TAB_NAME const: EffectBuilder's "Status", TerrainBuilder's "Tile"), else its class without "Builder" ("SkillBuilder" -> "Skill").
@@ -109,6 +131,7 @@ func _on_tab(i: int) -> void:
 	else:
 		_bars(false)
 		_open_tool(page)
+	chrome.fit()
 
 
 # A builder's bars are shown (Start from, Name, Save, Add to game; Undo, Redo, Try it); a tool tab has its own, so the shared top bar and the
@@ -120,12 +143,48 @@ func _bars(builder_up: bool) -> void:
 	for b: Control in [donor.undo_button, donor.redo_button, donor.try_button]:
 		b.visible = builder_up
 	donor.note.visible = builder_up
+	_arrange()
+
+
+# On a phone held wide (the mobile scheme, wider than tall) the tab up's top bar joins the tab strip's row: the strip fills a corner and the bar the
+# rest, where a row of their own each would take the height the icon editor's canvas needs (w-forge-landscape-taps, ?975). Anywhere else, and for
+# every other tab, a bar is back where it was made.
+func _arrange(_arg: Variant = null) -> void:
+	if head == null:
+		return
+	var controls := get_node_or_null(^"/root/Controls")
+	var wide: bool = controls != null and controls.scheme == InputScheme.MOBILE and get_viewport_rect().size.x > get_viewport_rect().size.y
+	var up: Control = pages[tabs.current_tab] if tabs.current_tab < pages.size() else null
+	var tops: Array[Control] = []  # the bars that may stand in the head: the shared top, a tool tab's own
+	if donor:
+		tops.append(donor.top)
+	for p in pages:
+		if p and not p is Builder and p.get(&"top"):
+			tops.append(p.get(&"top"))
+	var want: Control = null
+	if wide and up != null:
+		want = (donor.top if donor else null) if up is Builder else up.get(&"top")
+	for bar in tops:
+		if bar == want and bar.get_parent() != head:
+			bar.set_meta(&"head_home", [bar.get_parent(), bar.get_index()])
+			bar.reparent(head, false)
+			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		elif bar != want and bar.get_parent() == head:
+			var home: Array = bar.get_meta(&"head_home")
+			bar.reparent(home[0], false)
+			home[0].move_child(bar, home[1])
+			bar.size_flags_horizontal = Control.SIZE_FILL
+	tabs.clip_tabs = not wide  # (a strip beside a bar keeps all its tabs; alone it fills the row)
+	tabs.size_flags_horizontal = Control.SIZE_FILL if wide else Control.SIZE_EXPAND_FILL
 
 
 # The tool tab comes up on the icon of what the last Builder tab is making (its Builder.icon_owner()).
 func _open_tool(page: Control) -> void:
 	var owner: Dictionary = current.icon_owner() if current else {}
-	if page.has_method(&"open") and not owner.is_empty():
+	if owner.is_empty():
+		if page.has_method(&"clear"):
+			page.call(&"clear")
+	elif page.has_method(&"open"):
 		page.call(&"open", owner.kind, owner.id, owner.tags, owner.mark)
 
 
@@ -145,8 +204,9 @@ func lend(b: Builder) -> void:
 		if forge == Bundle.FORGE:
 			_share_menu(b.top)
 		column.add_child(b.top)
-		column.move_child(b.top, tabs.get_index() + 1)
+		column.move_child(b.top, head.get_index() + 1)
 		column.add_child(b.bottom)
+		chrome.fit()
 	else:
 		b.share(donor)
 

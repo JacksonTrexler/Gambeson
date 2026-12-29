@@ -2,12 +2,12 @@ extends Test
 
 # Full battles on the museum map played by the game AI (Scripts/AI.gd), checking invariants after
 # every unit's turn. Each invariant is one ok() per battle: it fails with the first seed, turn and unit
-# that broke it. 8 seeds by default; `soak` on the runner's command line fights all 30. (The check count
+# that broke it. 8 seeds by default; `soak` on the runner's command line fights 100. (The check count
 # is far lower than when every evaluation was an ok(); the invariants and the battles are the same.)
 
 const MAX_TURNS := 100
 const SEEDS := 8
-const SOAK_SEEDS := 30
+const SOAK_SEEDS := 100
 const REPLAY_TURNS := 5
 const INVARIANTS: Array[String] = ["hp/energy in range", "a walk costs AP", "AP never negative",
 		"on the board iff alive", "board and positions agree", "over exactly when one faction is left",
@@ -117,9 +117,12 @@ func fight(seed: int, max_turns := MAX_TURNS, paced := false) -> Dictionary:
 # Notes into `broke` the first time each invariant fails ("turn N, who").
 func check(broke: Dictionary, turn: int) -> void:
 	for u: Unit in b.get_node("Units").get_children():
-		# Walking is paid in AP alone (MoveTuning), no tile cap: what it has walked this turn took AP off its pools.
+		# Walking is paid in AP alone (MoveTuning), no tile cap: what it has walked this turn took AP off its pools (Unit.walked()'s
+		# own tally, not AP left against full_ap(): that moves with its stats mid-turn, as a Siren leaving water or a Stoneskin's slow;
+		# w-walk-ap-invariant). A forced walk with no move AP left goes unpaid (pay_move()).
 		_note(broke, 0, turn, u.name, u.hp >= 0 and u.hp <= u.max_hp and u.energy >= 0 and u.energy <= u.max_energy)
-		_note(broke, 1, turn, u.name, u.moved < 0.0001 or u.ap_left() < u.full_ap() - 0.0001)
+		_note(broke, 1, turn, u.name, u.moved < 0.0001 or u._walk_ap.reduce(func(a: float, x: float): return a + x, 0.0) > 0.0001
+				or u.ap_for(&"move") < 0.0001)
 		_note(broke, 2, turn, u.name, u.ap.all(func(p: AP): return p.amount >= -0.0001))
 		_note(broke, 3, turn, u.name, u.is_alive() == (b.unit_at(u.cell) == u))
 	for c in b.units:

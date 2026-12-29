@@ -144,3 +144,19 @@ func eyes_doubted() -> bool:
 # Ground it knows is bad (or knows is a trap).
 func known_bad() -> bool:
 	return (worth != null and worth < 0) or trap == true
+
+
+# (Tests, verify: Battle._verify_read()) The fields two reads of the same thing differ in; a Judgement compared by its own fields.
+static func differ(a: Read, b: Read) -> Array[String]:
+	var out: Array[String] = []
+	for p in a.get_property_list():
+		if not (p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE):
+			continue
+		var x: Variant = a.get(p.name)
+		var y: Variant = b.get(p.name)
+		if x is Judgement and y is Judgement:
+			if inst_to_dict(x) != inst_to_dict(y):
+				out.append(p.name)
+		elif typeof(x) != typeof(y) or x != y:
+			out.append(p.name)
+	return out

@@ -44,13 +44,16 @@ static func presets() -> Dictionary:
 
 
 # Saves it as a preset: into Arenas/ where the game's folders can be written (a run from the source), else the player's own
-# (user://arenas). Returns the path, or "" (no name, or nowhere to write).
+# (user://content/arenas). Returns the path, or "" (no name, or nowhere to write).
 func save_preset() -> String:
 	if id() == "":
 		return ""
 	var path := "res://Arenas/%s.tres" % id()
 	if ResourceSaver.save(self, path) == OK:
 		return path
-	DirAccess.make_dir_recursive_absolute("user://arenas")
-	path = "user://arenas/%s.tres" % id()
-	return path if ResourceSaver.save(self, path) == OK else ""
+	DirAccess.make_dir_recursive_absolute(Content.user_dir(&"arena"))
+	path = "%s/%s.tres" % [Content.user_dir(&"arena"), id()]
+	if ResourceSaver.save(self, path) != OK:
+		return ""
+	Content.drop_legacy(&"arena", id())
+	return path

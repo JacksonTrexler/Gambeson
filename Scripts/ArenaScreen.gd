@@ -1,7 +1,7 @@
 class_name ArenaScreen
 extends Control
 
-# The Arena's setup screen (from Entry): edits an ArenaSetup (a copy of a preset), saves it as a preset (Arenas/*.tres, else user://arenas)
+# The Arena's setup screen (from Entry): edits an ArenaSetup (a copy of a preset), saves it as a preset (Arenas/*.tres, else user://content/arenas)
 # and starts the battle. Built in code: the form is the resource's fields, nothing more.
 
 @export_file("*.tscn") var next_scene := Scenario.ARENA_MAP
