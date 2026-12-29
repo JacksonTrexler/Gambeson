@@ -180,7 +180,7 @@ somewhat slower.
   `FolkTreePose.table_keys` (so `FolkTree.play`, `table_schedule`, `FolkRate.auto` and the exports) and by `FolkRuntime.clock` (the timing
   track a unit's sprite plays: its speeds and frame durations), so `animation_finished`, the tree's in-betweens and `host_steps` agree.
   FolkFx emotes (and the dark demo's, and Bioforge's emote preview) step at their fps x the tempo.
-- **Attacks: at most 14 drawings a second** (`draw_rate.attack_most`, a figure's own `attack_most`; only tables timed by attack phases).
+- **Attacks: at most 16 drawings a second (14 until 2026-12-29, Jackson: "try 16?")** (`draw_rate.attack_most`, a figure's own `attack_most`; only tables timed by attack phases).
   First every key and the slow ends' own in-betweens (the wind-up's eased first steps, the settle's way back drawn by its distance) must
   fit: when they would come faster than 14 a second, every key but the strike's is drawn out until they do (`timed()`), so the strike stays
   fast against the wind-up and the settle. Then the in-betweens over 14 a second are taken (`FolkRate.steps(..., most, spare)`), the

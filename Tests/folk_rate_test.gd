@@ -325,7 +325,7 @@ func test_clock_and_tree_agree() -> void:
 	s.free()
 
 
-# An attack: no denser than 14 drawings a second at the default tempo; no key lost; the strike still fast against the slow ends.
+# An attack: no denser than 16 drawings a second at the default tempo; no key lost; the strike still fast against the slow ends.
 func test_attack_density_cap() -> void:
 	var all := true
 	var said: Array = []
@@ -350,12 +350,12 @@ func test_attack_density_cap() -> void:
 			for d: Dictionary in S:
 				if int(d["step"]) == 0:
 					keys[int(d["key"])] = true
-			var good := dense <= 14.0 + 1e-6 and keys.size() == (K["keys"] as Array).size() and not strike.is_empty()
+			var good := dense <= FolkRate.ATTACK_MOST + 1e-6 and keys.size() == (K["keys"] as Array).size() and not strike.is_empty()
 			good = good and _sum(strike) / strike.size() * 2.0 < _sum(slow) / maxf(1, slow.size())  # a strike key under half a slow one
 			all = all and good
 			if an == "attacking":
 				said.append("%s %d in %.2f s (%.1f a second)" % [n.trim_prefix("u-").trim_suffix("-ai"), S.size(), secs, dense])
-	ok(all, "attacks at most 14 drawings a second, every key drawn, strike keys under half a slow key's length (%s)" % ", ".join(PackedStringArray(said)))
+	ok(all, "attacks at most 16 drawings a second, every key drawn, strike keys under half a slow key's length (%s)" % ", ".join(PackedStringArray(said)))
 	var d := FolkRate.steps([0.1, 0.1, 0.1, 0.1], false, 8.0, [3, 3, 3, 1], 20.0, [true, false, false, false])
 	ok(_sum(d) == 8.0 and int(d[0]) == 3 and d.all(func(x: int) -> bool: return x >= 1), "the cap: 8 drawings in 0.4 s, the spared key's in-betweens kept (%s)" % [d])
 	ok(FolkRate.steps([0.1, 0.1], false, 8.0, [4, 1], 1.0) == [1, 1], "a cap below the keys: keys only, none lost")
