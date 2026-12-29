@@ -16,7 +16,7 @@ extends SceneTree
 #                   is not a substring word: segments combine with each other and with words (`ai ui`, `ai quick`)
 #   reverse         files and tests in reverse order: a test that leaks into a later one (resources are
 #                   cached across tests) fails here when it doesn't forward. Run both before merging
-#   soak            the long form of the seeded tests: combat_test fights all 30 seeds, not 8 (about 20 s more)
+#   soak            the long form of the seeded tests: combat_test fights 100 seeds, not 8
 #   <words>         targeted: only tests whose "file.method" contains one of the words
 #                   (hud_test, warlock_test.test_toggle, smite)
 #   verify          every effect cache a stretch keeps (Unit._carry_fx()) is checked against a fresh find; a stale one counts as a failure
