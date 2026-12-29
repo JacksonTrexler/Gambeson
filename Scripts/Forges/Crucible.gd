@@ -77,6 +77,8 @@ func _ready() -> void:
 	_main.add_child(col)
 	var head := HBoxContainer.new()
 	col.add_child(head)
+	Chrome.watch(self, func() -> Array: return [])  # fits what the sweeps below mark, and what comes into them later (the recent drafts)
+	Chrome.sweep(col)  # on a phone Back and the recent drafts have the finger text and tap size (the tiles are already past it)
 	_back = Button.new()
 	_back.name = "Back"
 	_back.text = "Back"
@@ -307,6 +309,7 @@ func _host(f: Dictionary) -> void:
 	out.custom_minimum_size = Vector2(BACK_W, BACK_H)
 	out.pressed.connect(close_lab)
 	row.add_child(out)
+	Chrome.sweep(row)
 	lab = (load(f.scene) as PackedScene).instantiate()
 	lab.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lab.closed.connect(close_lab.bind(true))
