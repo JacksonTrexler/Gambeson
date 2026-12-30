@@ -196,6 +196,7 @@ static func _act(b: Battle, u: Unit, posture: StringName) -> Array[String]:
 	u.remove_meta(&"fixed_aim")
 	u.remove_meta(&"feared")
 	u.remove_meta(&"daunted")
+	u.remove_meta(&"leans")
 	return log
 
 
@@ -2452,7 +2453,7 @@ static func _fresh(u: Unit, s: Skill) -> float:
 # What u's character multiplies s's worth by on t (Disposition.lean()): its tempers' leanings, its spite toward a foe it dislikes or the
 # one it fears most (meta `feared`, set as its turn begins: _disposed()), and a fight it reads as hopeless (meta `daunted`).
 static func _lean(u: Unit, s: Skill, t: Unit = null, r: Read = null) -> float:
-	return Disposition.lean(u, s, t, r, u.get_meta(&"feared", null), u.get_meta(&"daunted", false))
+	return Disposition.lean(u, s, t, r, u.get_meta(&"feared", null), u.get_meta(&"daunted", false), u.get_meta(&"leans", null))
 
 
 # As a full turn begins: whom u fears most (the located foe whose best blow on it it reads largest: Exposure's blows), for a temper that
@@ -2461,7 +2462,9 @@ static func _lean(u: Unit, s: Skill, t: Unit = null, r: Read = null) -> float:
 static func _disposed(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> void:
 	u.remove_meta(&"feared")
 	u.remove_meta(&"daunted")
-	if u.bio and Disposition.spites(u):
+	var leans := Disposition.leanings(u)
+	u.set_meta(&"leans", leans)  # its tempers' leanings, once a turn (_lean() reads them for every skill and foe it weighs)
+	if leans.values().any(func(v: Vector2) -> bool: return absf(v.y) > 0.0001):  # a temper that spites: whom it fears is worth finding
 		var worst := 0.0
 		for t: Unit in reads:
 			var r: Read = reads[t]
@@ -2470,6 +2473,8 @@ static func _disposed(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> void
 				if w > worst:
 					worst = w
 					u.set_meta(&"feared", t)
+	if float(u.hp) > AiTuning.current().hopeless_hp * float(u.max_hp) or u.tempered(&"fanatic"):
+		return  # hale, or a fanatic: never daunted (Disposition.hopeless()), so no reckoning of where it would stand
 	var near := _could_strike(b, u, reads)
 	var target: Unit = null if near else _best_target(u, reads)
 	if Disposition.daunted(b, u, reads, target):

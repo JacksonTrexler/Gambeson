@@ -72,21 +72,33 @@ static func disliked(u: Unit, t: Unit, r: Read = null, feared: Unit = null) -> b
 	return false
 
 
+# u's leanings, once a turn (AI._disposed() keeps them in meta `leans`): group -> Vector2(lean, spite), its tempers' lean_<group> and spite_<group>
+# rows (Bio.modifier()) damped by its composure (AiTuning.composed_damp x composure()). Empty for a unit with no temper.
+static func leanings(u: Unit) -> Dictionary:
+	var out := {}
+	if u == null or u.bio == null or Bio.held(u.bio).is_empty():
+		return out
+	var keep := 1.0 - AiTuning.current().composed_damp * composure(u)
+	for g: StringName in GROUPS:
+		var v := Vector2(Bio.modifier(u.bio, StringName("lean_" + g), u), Bio.modifier(u.bio, StringName("spite_" + g), u)) * keep
+		if not v.is_zero_approx():
+			out[g] = v
+	return out
+
+
 # What u's character multiplies s's worth by, used on t: 1 for a unit with no temper that leans (and none daunted); never below LEAST.
-# `daunted`: u reads the fight as hopeless and isn't one to press on regardless (daunted()).
-static func lean(u: Unit, s: Skill, t: Unit = null, r: Read = null, feared: Unit = null, daunted := false) -> float:
+# `daunted`: u reads the fight as hopeless and isn't one to press on regardless (daunted()). `leans`: leanings(u), when the caller holds them.
+static func lean(u: Unit, s: Skill, t: Unit = null, r: Read = null, feared: Unit = null, daunted := false, leans: Variant = null) -> float:
 	if u == null or s == null:
 		return 1.0
 	var gs := groups(s)
 	var k := 1.0
-	if u.bio and not Bio.held(u.bio).is_empty():
+	var table: Dictionary = leans if leans is Dictionary else leanings(u)
+	if not table.is_empty():
 		var spite := t != null and t != u and s.for_foes() and disliked(u, t, r, feared)
-		var sum := 0.0
 		for g: StringName in gs:
-			sum += Bio.modifier(u.bio, StringName("lean_" + g), u)
-			if spite:
-				sum += Bio.modifier(u.bio, StringName("spite_" + g), u)
-		k += sum * (1.0 - AiTuning.current().composed_damp * composure(u))
+			if table.has(g):
+				k += table[g].x + (table[g].y if spite else 0.0)
 	if daunted:
 		var tune := AiTuning.current()
 		if &"blow" in gs:
@@ -118,12 +130,12 @@ static func faith(u: Unit) -> float:
 static func hopeless(b: Battle, u: Unit, reads: Dictionary[Unit, Read], target: Unit = null) -> bool:
 	if b == null or u == null or not u.is_alive():
 		return false
+	var tune := AiTuning.current()
+	if float(u.hp) > tune.hopeless_hp * float(u.max_hp):
+		return false  # still hale: a fight, not a lost cause (asked first: the cheapest test)
 	var known := Exposure.foes(b, u, reads)
 	if known.is_empty():
 		return false
-	var tune := AiTuning.current()
-	if float(u.hp) > tune.hopeless_hp * float(u.max_hp):
-		return false  # still hale: a fight, not a lost cause
 	var at: Vector2i = u.cell if target == null or not reads.has(target) else reads[target].cell
 	var there := Exposure.at(known, at, 1)
 	if float(there.damage) * (1.0 + CertainDeath.bias(u)) < tune.hopeless * maxf(float(u.hp), 1.0):
