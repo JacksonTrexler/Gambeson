@@ -257,6 +257,28 @@ func test_foresees_roll_nothing() -> void:
 	for c: Vector2i in b.cells_near(v(1).cell, 5):
 		b.walk(v(1), c, true)
 	ok(b.rng.state == rng, "walks weighed to every tile in reach roll nothing for good")
+	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3), v(4): Vector2i(5, 4)})  # an AI turn's reading of the fight (AI._disposed(): whom it fears, whether it is daunted) and its choice (AI._pick())
+	var wits := [v(1).intelligence, v(1).wisdom, v(1).dexterity]
+	v(1).intelligence = 10  # (not composed: Disposition.composure())
+	v(1).wisdom = 10
+	v(1).dexterity = 16  # (a dex to dodge with: a foe's blow on it is priced with the Evade it would plan, whose lines flip coins: Battle.dodge_stakes())
+	v(1).refresh()
+	v(1).hp = 1  # (alone at 1 HP beside two foes: hopeless, so Disposition.daunted() reckons the blows it would take: Exposure)
+	var reads: Dictionary[Unit, Read] = {v(3): b.read(v(1), v(3)), v(4): b.read(v(1), v(4))}
+	for t: Unit in reads:
+		reads[t].skills.assign([load("res://Skills/strike.tres")])  # (it knows their blows: AI._blow() prices each one's hit on it)
+	rng = b.rng.state
+	AI._disposed(b, v(1), reads)
+	ok(v(1).get_meta(&"daunted", false), "(the reading reached the daunted reckoning)")
+	AI._pick(b, v(1), reads)
+	ok(b.rng.state == rng, "an AI turn's reading of the fight and its choice roll nothing")
+	for k in [&"feared", &"daunted", &"leans"]:
+		v(1).remove_meta(k)
+	v(1).intelligence = wits[0]
+	v(1).wisdom = wits[1]
+	v(1).dexterity = wits[2]
+	v(1).refresh()
+	v(1).hp = v(1).max_hp
 
 
 # Skills whose behaviour reads state that may be missing (Retrieve: where the item is; Emergency Exit: a

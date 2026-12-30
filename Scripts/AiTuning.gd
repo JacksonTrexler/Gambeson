@@ -53,6 +53,7 @@ extends Resource
 @export var hopeless_allies := 3  # tiles: allies this near count against the foes that could reach it (a hopeless fight is one it is outnumbered in)
 @export var daunted_blows := 0.4  # a daunted unit weighs a plain blow (one that hinders nothing) this much as usual
 @export var daunted_support := 1.0  # ...and a support or escape skill this much more
+@export var fall_back_tiles := 12  # the tiles a daunted unit weighs backing off to: the furthest from its foes in its reach (AI._retreat() cap; every tile was ~80 ms an M3 turn)
 
 static var _current: AiTuning
 
