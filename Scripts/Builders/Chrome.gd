@@ -218,7 +218,7 @@ static func _one_text(c: Control, touch: bool, font: int) -> float:
 
 static func _size(c: Control, item: StringName, touch: bool, font: int) -> float:
 	var key := StringName(String(FONT) + "_" + item)
-	if not c.has_meta(key):
+	if not c.has_meta(key) or (not c.has_theme_font_size_override(item) and not c.get_meta(key)[1]):  # (no override of ours standing: read the size afresh, the theme's scale moves with the window)
 		if not c.is_inside_tree():  # (its theme is not resolved yet: it reads the engine's size, not its own; a fit when it is in the tree does it)
 			return 1.0
 		c.set_meta(key, [c.get_theme_font_size(item), c.has_theme_font_size_override(item)])  # its size, and whether it is its own override
