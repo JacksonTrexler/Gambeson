@@ -18,7 +18,7 @@
 
 **Disabled** (condition)  A skill slot switched off for some turns. A cursed one quivers.
 
-**Exhaustion** (condition)  Using skills wears a unit out. The first use of a skill is nearly free; it bites from the 2nd use of the same skill, the 3rd skill of one kind (martial, specialist, magical) in a row, or the 4th different skill in a turn: from there each such use adds half that skill's AP and cost to its next, before that a tenth (and no cost under half a point). A turn's end takes one use off each; resting (not holding a channel) takes off the con mod more, or below 1 a part of one: 1 / (1 - con mod). Int skills wear harder: Burnout.
+**Exhaustion** (condition)  Using skills wears a unit out. The first use of a skill is nearly free; it bites from the 2nd use of the same skill, the 3rd skill of one kind (martial, specialist, magical) in a row, or the 4th different skill in a turn: from there each such use adds half that skill's AP and cost to its next, before that a tenth (and no cost under half a point). A turn's end takes one use off each; resting (not holding a channel) takes off the con mod more, or below 1 a part of one: 1 / (1 - con mod). Past the bite a worn skill also does less: a tenth less damage, healing and effect strength a unit of wear from its own repeats, its skill set (half) and the stat it scales on (half), never under half. Int skills wear harder: Burnout.
 
 **Downed** (condition)  Down but not out, on its last life: at 0 HP or below it lingers for a few of its side's turns. Healed above 0 it is saved. It dies when its HP passes its limit below 0, or its rounds run out.
 
