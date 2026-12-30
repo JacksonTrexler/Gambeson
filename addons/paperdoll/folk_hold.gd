@@ -648,8 +648,13 @@ static func held_px(fig: Dictionary, pose: Dictionary, h: String, fr: Dictionary
 	var it := item_in(fig, h)
 	var lift := int(pose.get("palm_lift_" + s, 0))
 	if it != "" and palm_item(it) and pose.get("palm_" + s, false):
+		var rise := 0  # a light orb rides above the palm (its float and bob, FolkLightOrb): the face kept clear of where it floats too
+		if FolkLightOrb.element_of(it) != "":
+			var B: Array = FolkLightOrb.R().get("bob", [0])
+			rise = int(FolkLightOrb.R().get("float", 1)) + (int(B.max()) if not B.is_empty() else 0)
 		for q: Vector2i in on_palm(_offs_px(it, item_turn(fig, h, fr)), true):
-			out[hm + q + Vector2i(0, lift)] = true
+			for up in rise + 1:
+				out[hm + q + Vector2i(0, lift - up)] = true
 	elif it != "" and not pose.get("palm_" + s, false):  # held up in the hand (a symbol): the whole item at its grip
 		for q: Vector2i in _offs_px(it, item_turn(fig, h, fr)):
 			out[hm + q] = true
