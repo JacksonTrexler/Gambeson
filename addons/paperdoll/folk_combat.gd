@@ -459,6 +459,8 @@ static func before_grip(fig: Dictionary, p: Dictionary, sub: Dictionary, anim: S
 		p = set_pose(fig, p, String(sub["set"]))
 	if sub.get("settle") is Dictionary:  # an attack's settle key (phased())
 		p = settled(p, sub["settle"])
+	if sub.get("lay") is Array:  # pose layers over the key (FolkLayers: a guard's impact, a stagger's steps ...)
+		p = FolkLayers.applied(p, sub["lay"])
 	return stance(fig, p, anim, "main")
 
 

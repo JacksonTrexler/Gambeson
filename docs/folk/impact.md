@@ -1,0 +1,67 @@
+# Guard impact: one animation tuned by numbers, made of reusable pose layers ??
+
+Jackson, 2026-12-30: "for guards want to see varying level of impact reaction / transitions: from standing, from movement / no impact,
+little impact, medium impact, large impact / small stagger, medium stagger, large stagger / ideally not unique animations but parametrized
+singular animation / animation component" and "use composition of what is being made, what parts can be reused later as components for
+other animations?"
+
+- Code: `addons/paperdoll/folk_layers.gd` (`FolkLayers`, the reusable part), `addons/paperdoll/folk_impact.gd` (`FolkImpact`, the guard
+  impact built from it). Data: `Assets/rigs/folk.d/91-impact.json` (`combat.layers`, `combat.impact`).
+- Hooks: `FolkCombat.before_grip` lays a sub-frame's `lay` over its key; `FolkTreePose.table_keys` builds a `guard_hit@...` name;
+  `FolkMoves.tables` adds `guard_hit` at its everyday numbers; `Unit.hit` / `Unit.guard_hit` play it for a blow into a raised guard;
+  `FolkHold.staff` leaves a staff alone on a key marked `staff_free`. The Tavern's Guard hit button with its Impact, Stagger and From
+  pickers.
+- Tests: `Tests/folk_impact_test.gd`. Samples: `Util/folk_impact_samples.py` (r17-guard-hit.gif, r17-guard-hit-kinds.gif,
+  r17-guard-hit-keys.png).
+
+## One animation, four numbers
+
+`guard_hit@<impact>,<stagger>,<stand|move>[,<walk key>]` (a `/` works for the comma). `guard_hit` alone is a medium impact, no stagger,
+standing.
+
+| number | values | what it changes |
+|---|---|---|
+| impact | 0 no, 1 little, 2 medium, 3 large | the jolt's strength at contact (lean back, head tipped up, a pixel's skid at most, the guard arm pressed in); 0 is a clean block: a tense and a squint |
+| stagger | 0 none, 1 small, 2 medium, 3 large | steps back (0 to 3), their length, the arms flung out for balance and the guard dropping (medium and large), then the steps back into place |
+| from | stand, move | standing starts and ends on the guard's hold; moving starts on the walk's drawing where the blow lands, catches the guard with the feet planted, and takes the walk up again at the end |
+| walk key | 0 to 7 | the walk's drawing a moving unit was on |
+
+Every key is the unit's **own guard hold**: the guard it plays for what its hands hold (shield, weapon, bare arms, or a staff's or
+two-hander's own guard). So the guard impact works for every style and weapon set without a drawing of its own. The keys, in order:
+
+`lead` (the hold, or the walk's drawing) → `catch` (moving only) → `contact` → `recoil` → per stagger step `lift`, `plant` → `regain` →
+per return step `return_lift`, `return_plant` → `settle` (hair, curls and hem past the hold and back) → `release` (moving only: the walk).
+Their timing is `combat.impact.stages`, as the attacks' and moves' stages: phase, length in keys, ease, the fewest drawings.
+
+## The reusable part: pose layers
+
+A layer is a small named piece of motion laid over **any** key pose, scaled by a strength. A sub-frame's `lay`
+(`[[name, strength], ...]`) lays them in order, before the grip solve and the holds, so a shield, a two-handed grip or an orb's palm stay
+right. They are data, `combat.layers`:
+
+- `add`: numbers (lean, x, roll, w, air) and limbs ([upper, fore] for al, ar, ll, lr; head [dx, dy]) added, times the strength
+- `set`: keys put in place (squint, mouth, hair) once the strength reaches their `at`
+- `ops`: `lift_front` (the front leg swung back: a step back), `lift_back` (the back leg swung forward: a step forward), `swap_legs`
+  (the stance turned over: a foot planted on the other side)
+
+| layer | what | other animations it fits |
+|---|---|---|
+| `jolt` | pushed back by a blow: lean back, head tipped up, guard arm pressed in, squint, mouth open when hard, hair thrown | hurt, being shoved, hit by a spell, a shield bash taken, an explosion nearby |
+| `give` | the arms giving under a weight | parry, catching something heavy, a held block, carrying |
+| `tense` | bracing for it: a squint, mouth shut, a lean in | waiting for a hit, aiming, lifting, fear |
+| `brace` | knees bent, body low into the ground | landing, absorbing a jump or a fall, a stance, pushing |
+| `flail` | arms flung out for balance, mouth open | slipping, a knockback, landing off balance, a near fall from a ledge, drunk |
+| `drop` | the guard or the arms falling | exhaustion, a broken guard, being stunned, giving up, a disarm |
+| `step_back`, `step_fore`, `plant` | one step either way, the stance turned over | knockback, a retreat, stepping in to strike, a shuffle, a recoil after a heavy swing, dodging |
+
+A new animation can be made of these the same way `FolkImpact.table` makes the guard impact: pick a base key (a hold, an idle, a walk's
+drawing), then list keys of `[stage, x, layers]`. A hurt with a stagger, a knockback or a landing on uneven ground are each a short list,
+not new drawings. The `x` of a key is its place along the ground (the `_x` layer), and `_staff_free` keeps a staff as the key holds it.
+
+## In the game
+
+`Unit.hit`: a blow into a raised guard (Shields Up!, the `guard` tag) plays the guard impact on the attacker's strike drawing, even when
+the guard took all of it. `FolkImpact.levels` picks the numbers from the blow before the guard as a share of the unit's max HP
+(`combat.impact.levels`: impact at 4, 12 and 25 percent, none when nothing got through and it was light; stagger at 15, 25 and 40
+percent, a bigger attacker a step more and a smaller one a step less). A unit walking when it's hit plays it from its walk. The numbers
+are many, so a unit's timing track gains each one the first time it plays it (`FolkImpact.ensure`).

@@ -141,6 +141,8 @@ static func tables(out: Dictionary, fig: Dictionary, held: StringName) -> void:
 		var pick := choose(fig, base)
 		if pick != "" and out.has(pick):
 			out[base] = out[pick]
+	if out.has("guard") and not out.has(FolkImpact.NAME):  # the guard impact at its everyday numbers (any others: FolkImpact.ensure)
+		out[FolkImpact.NAME] = FolkImpact.table(fig, out, FolkImpact.NAME)
 
 
 # The ground row a figure stands on (its idle's first drawing's lowest row), for the tests and samples.

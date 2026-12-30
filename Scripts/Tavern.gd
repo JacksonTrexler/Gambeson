@@ -17,7 +17,12 @@ const ANIMS := [["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["attacking"
 		["dodge", "Dodge"], ["hurt", "Hurt"], ["ready", "Ready"], ["jump_attack", "Leap"],
 		# the moves every style plays (docs/folk/moves.md); guard and cover by what the hands hold
 		["jump", "Jump"], ["guard", "Guard"], ["duck", "Duck"], ["duck_roll", "Roll"], ["duck_cover", "Cover"], ["sneak", "Sneak"],
-		["sneak_attack", "Backstab"], ["backflip", "Flip"], ["pirouette", "Pirouette"], ["twirl", "Twirl"]]
+		["sneak_attack", "Backstab"], ["backflip", "Flip"], ["pirouette", "Pirouette"], ["twirl", "Twirl"],
+		# the guard impact (docs/folk/impact.md): one animation tuned by the Impact, Stagger and From pickers below
+		["guard_hit", "Guard hit"]]
+const HIT_IMPACT := ["None", "Little", "Medium", "Large"]
+const HIT_STAGGER := ["No stagger", "Small", "Medium", "Large"]
+const HIT_FROM := [["stand", "Standing"], ["move", "Moving"]]
 const ZOOMS := [2, 4]  # the preview's magnification, from the least to the most (fitted to the screen: _fit)
 const SIDE := 64  # the slot list's width
 const RIGHT_MIN := 190  # the grid and colours need at least this much beside the figure
@@ -51,6 +56,7 @@ var who := 0  # the roster entry being dressed; -1 a dev figure (no roster entry
 var rig := "humanoid"
 var category := ""  # the slot whose grid shows
 var anim := "idle"
+var hit := [2, 0, "stand"]  # the guard impact's numbers (impact, stagger, from) the Guard hit button plays
 var zoom := 2  # the preview's magnification now
 var saved := {}  # the look as last saved (Reset goes back to it)
 var _frames: Array[ImageTexture] = []
@@ -171,6 +177,21 @@ func _build() -> void:
 			anim = a[0]
 			_show())
 		plays.add_child(b)
+	var hits := HBoxContainer.new()  # the guard impact's numbers
+	left.add_child(hits)
+	for w: Array in [["Impact", HIT_IMPACT, 0], ["Stagger", HIT_STAGGER, 1], ["From", HIT_FROM.map(func(x: Array) -> String: return x[1]), 2]]:
+		var ob := OptionButton.new()
+		ob.tooltip_text = String(w[0])
+		ob.theme_type_variation = &"SmallButton"
+		for t: String in w[1]:
+			ob.add_item(t)
+		var slot := int(w[2])
+		ob.select(hit[slot] if slot < 2 else 0)
+		ob.item_selected.connect(func(i: int) -> void:
+			hit[slot] = i if slot < 2 else String(HIT_FROM[i][0])
+			if anim == "guard_hit":
+				_show())
+		hits.add_child(ob)
 	var bodies := HBoxContainer.new()
 	left.add_child(bodies)
 	var bl := Label.new()
@@ -1031,7 +1052,7 @@ func _show() -> void:
 		if sig != _live_sig:
 			_live_sig = sig
 			live.build(spec)
-		live.play(anim, LIVE_FPS)
+		live.play(FolkImpact.name_of(int(hit[0]), int(hit[1]), String(hit[2])) if anim == "guard_hit" else anim, LIVE_FPS)
 		live.visible = true
 		_place_live()
 		preview.texture = null

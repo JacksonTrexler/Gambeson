@@ -1,0 +1,289 @@
+{
+ "_impact": "guard impact reactions as one animation tuned by numbers, built from reusable pose layers (FolkLayers, FolkImpact; docs/folk/impact.md; AI-authored ??). Jackson, 2026-12-30: 'for guards want to see varying level of impact reaction / transitions: from standing, from movement / no impact, little impact, medium impact, large impact / small stagger, medium stagger, large stagger / ideally not unique animations but parametrized singular animation / animation component' and 'use composition of what is being made, what parts can be reused later as components for other animations?'",
+ "combat": {
+  "layers": {
+   "_note": "pose layers (FolkLayers.applied): a sub-frame's lay [[name, strength], ...] lays each over its key pose in order. add: numbers and [a, b] limbs added, times the strength; set: put in place when the strength is at least its at (default 0.5); ops: lift_front (the leg whose thigh is further forward lifted and swung back, add the given [thigh, shin]), lift_back (the leg further back swung forward), swap_legs (the two legs exchanged: a step's foot planted on the other side).",
+   "jolt": {
+    "add": {
+     "lean": -11,
+     "x": -1,
+     "roll": 12,
+     "al": [
+      -10,
+      16
+     ],
+     "ar": [
+      -3,
+      4
+     ],
+     "head": [
+      -1,
+      0
+     ]
+    },
+    "set": {
+     "squint": 1,
+     "mouth": "open",
+     "hair": [
+      "right",
+      2
+     ]
+    },
+    "at": {
+     "squint": 0.2,
+     "mouth": 0.65,
+     "hair": 0.3
+    }
+   },
+   "give": {
+    "add": {
+     "al": [
+      -8,
+      14
+     ],
+     "ar": [
+      -2,
+      4
+     ]
+    }
+   },
+   "tense": {
+    "add": {
+     "lean": 1
+    },
+    "set": {
+     "squint": 1,
+     "mouth": "closed"
+    },
+    "at": {
+     "squint": 0.0,
+     "mouth": 0.0
+    }
+   },
+   "brace": {
+    "add": {
+     "ll": [
+      6,
+      -10
+     ],
+     "lr": [
+      8,
+      -12
+     ],
+     "lean": 2
+    }
+   },
+   "flail": {
+    "add": {
+     "al": [
+      40,
+      -50
+     ],
+     "ar": [
+      50,
+      -45
+     ],
+     "lean": -2
+    },
+    "set": {
+     "mouth": "open",
+     "hair": [
+      "up",
+      2
+     ]
+    },
+    "at": {
+     "mouth": 0.5,
+     "hair": 0.5
+    }
+   },
+   "drop": {
+    "add": {
+     "al": [
+      -30,
+      -35
+     ],
+     "ar": [
+      -20,
+      -30
+     ],
+     "w": 20
+    }
+   },
+   "step_back": {
+    "ops": [
+     [
+      "lift_front",
+      [
+       -52,
+       -50
+      ]
+     ]
+    ]
+   },
+   "step_fore": {
+    "ops": [
+     [
+      "lift_back",
+      [
+       46,
+       -48
+      ]
+     ]
+    ]
+   },
+   "plant": {
+    "ops": [
+     [
+      "swap_legs"
+     ]
+    ]
+   }
+  },
+  "impact": {
+   "_note": "the guard impact (FolkImpact.table): played as guard_hit or guard_hit@<impact>,<stagger>,<stand|move>[,<walk key>]: impact 0 none (the guard takes it clean: a tense), 1 little, 2 medium, 3 large (the jolt's strength); stagger 0 none, 1 small, 2 medium, 3 large (steps back, then the steps back into place); from a guard held standing or from a walk (the guard caught from that walk's key, the walk taken up again at the end). Each key is the guard's own hold with layers over it, timed by stages.",
+   "jolt": [
+    0.0,
+    0.35,
+    0.7,
+    1.0
+   ],
+   "recoil": 0.55,
+   "tense": [
+    1.0,
+    0.4,
+    0.0,
+    0.0
+   ],
+   "stagger": {
+    "steps": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "stride": [
+     0,
+     2,
+     2.5,
+     3
+    ],
+    "flail": [
+     0,
+     0,
+     0.45,
+     1.0
+    ],
+    "drop": [
+     0,
+     0,
+     0.3,
+     0.75
+    ],
+    "jolt": [
+     0,
+     0.35,
+     0.45,
+     0.6
+    ],
+    "return_steps": [
+     0,
+     1,
+     1,
+     2
+    ]
+   },
+   "move": {
+    "carry": 1,
+    "brace": 0.7
+   },
+   "stages": {
+    "lead": {
+     "phase": "in",
+     "dur": 0.8,
+     "ease": "in",
+     "draw": 1
+    },
+    "catch": {
+     "phase": "quick",
+     "dur": 0.6
+    },
+    "contact": {
+     "phase": "quick",
+     "dur": 0.5
+    },
+    "recoil": {
+     "phase": "out",
+     "dur": 0.9,
+     "ease": "out",
+     "draw": 2
+    },
+    "lift": {
+     "phase": "out",
+     "dur": 0.6,
+     "ease": "inout",
+     "draw": 1
+    },
+    "plant": {
+     "phase": "out",
+     "dur": 0.5,
+     "ease": "out",
+     "draw": 1
+    },
+    "regain": {
+     "phase": "out",
+     "dur": 1.2,
+     "ease": "inout",
+     "draw": 2
+    },
+    "return_lift": {
+     "phase": "out",
+     "dur": 0.9,
+     "ease": "inout",
+     "draw": 1
+    },
+    "return_plant": {
+     "phase": "out",
+     "dur": 0.8,
+     "ease": "out",
+     "draw": 1
+    },
+    "settle": {
+     "phase": "settle",
+     "dur": 0.6,
+     "ease": "out",
+     "draw": 2
+    },
+    "release": {
+     "phase": "settle",
+     "dur": 1.0,
+     "ease": "inout",
+     "draw": 2
+    }
+   },
+   "settle": {
+    "hair": [
+     "right",
+     1
+    ],
+    "sway": 1,
+    "hem": 1
+   },
+   "length": 2.6,
+   "levels": {
+    "_note": "how hard a guarded blow lands, as a share of the guarding unit's max HP (FolkImpact.levels; Unit.hit): impact by the blow before the guard cut it (raw), none when the guard took it all and it was under the first step; stagger by the raw share, a bigger attacker (size) one step more, a smaller one step less",
+    "impact": [
+     0.04,
+     0.12,
+     0.25
+    ],
+    "stagger": [
+     0.15,
+     0.25,
+     0.4
+    ],
+    "size_step": 1
+   }
+  }
+ }
+}

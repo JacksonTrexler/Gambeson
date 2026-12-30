@@ -3028,13 +3028,16 @@ func hit(raw: float, tags: Array[StringName], by: Unit = null, rounds := 0) -> i
 		hold_illusory(roundi(taken * clampf(blow.illusory, 0.0, 1.0)), blow.rounds, by)
 		if blow.get("aware", false) and illusory > 0:
 			illusory_aware = true
-	if taken > 0:
+	var guarded := &"guard" in mine and folk_tree != null  # into its raised guard: the guard impact, tuned by how hard it lands (guard_hit)
+	if taken > 0 or guarded:
+		var show := func() -> void:
+			if is_instance_valid(self) and is_alive():
+				if not (guarded and guard_hit(raw, taken, by)):
+					animate(&"hit")
 		if by and by != self and is_instance_valid(by) and by.strikes_live():  # shown on the attacker's strike drawing
-			by.on_strike(func() -> void:
-				if is_instance_valid(self) and is_alive():
-					animate(&"hit"))
+			by.on_strike(show)
 		else:
-			animate(&"hit")
+			show.call()
 	if by and by != self and taken > 0:
 		by.wrongs[faction] = by.wrongs.get(faction, 0) + 1
 		altered()
@@ -6386,6 +6389,21 @@ func animate(state := &"waiting", blow := {}) -> StringName:
 	if not blow.is_empty():
 		_strike_in(anim)
 	return anim
+
+
+# ---- the guard impact (docs/folk/impact.md) ----
+# A blow into its raised guard plays the guard impact tuned by how hard it lands: impact and stagger from the blow before the guard as a
+# share of its max HP and the size between them (FolkImpact.levels), from its walk when it is moving (the walk's drawing it is on).
+# Returns whether it played one (only a folk unit on the live tree does).
+func guard_hit(raw: float, taken: int, by: Unit = null) -> bool:
+	if folk_tree == null or sprite == null or not FolkRuntime.is_clock(sprite.sprite_frames):
+		return false
+	var lv := FolkImpact.levels(raw / maxf(1.0, float(max_hp)), taken, (by.size - size) if by and is_instance_valid(by) else 0)
+	var moving := String(sprite.animation).begins_with("walk") and sprite.is_playing()
+	var n := FolkImpact.name_of(lv.x, lv.y, "move" if moving else "stand", sprite.frame if moving else 0)
+	FolkImpact.ensure(sprite.sprite_frames, folk_tree.host_tables, folk_tree.fig, n)
+	sprite.play(StringName(n))
+	return true
 
 
 # ---- its blows land on its strike drawing (docs/folk/runtime.md "Tempo") ----

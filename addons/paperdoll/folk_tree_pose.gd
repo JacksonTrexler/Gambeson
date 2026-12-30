@@ -1436,8 +1436,10 @@ static func table_keys(fig: Dictionary, name: String, tables := {}) -> Dictionar
 		chain.append(n)
 	chain += ["waiting", "idle", "default"]
 	var a: Dictionary = {}
+	if FolkImpact.is_name(name):  # the guard impact, tuned by its numbers (folk_impact.gd)
+		a = FolkImpact.table(fig, T, name)
 	for x: String in chain:
-		if T.has(x):
+		if a.is_empty() and T.has(x):
 			a = T[x]
 			break
 	var subs: Array = a.get("frames", [{"a": "idle", "k": 0}])

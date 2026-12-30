@@ -478,7 +478,7 @@ static func staff(fig: Dictionary, pose: Dictionary, anim: String, k: int) -> Di
 	var hand := staff_hand(fig)
 	if S.is_empty() or hand == "" or not listed(S.get("anims", []), anim, bool(S.get("variants", true))):
 		return pose
-	if pose.get("two", false) or pose.get("plant") or pose.get("planted", false) or FolkCombat.floats(fig):  # (a stride's bounce still plants)
+	if pose.get("two", false) or pose.get("plant") or pose.get("planted", false) or pose.get("staff_free", false) or FolkCombat.floats(fig):  # (a stride's bounce still plants; staff_free: a reaction keeps the staff as its key holds it, FolkImpact)
 		return pose
 	var key := "al" if hand == "hand_l" else "ar"
 	if hand == "hand_l" and pose.get("own_hand", false):
