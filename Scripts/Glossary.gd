@@ -224,6 +224,9 @@ const TERMS := {
 	&"insolent": ["Insolent", &"target", "A temper: it underestimates other units, allies and foes alike: their stats and their armor read short, so it takes on a blow it should not and misjudges what comes back."],
 	&"arrogant": ["Arrogant", &"target", "A temper: it overestimates itself, so the blows it plans read as stronger than they are."],
 	&"cool": ["Cool", &"target", "A temper: it gains less unease (more the higher its rank), but is slower to put out fires: it weighs its reactive behaviours (heeding threats, mending an ally in trouble, grudges) less."],
+	&"pious": ["Pious", &"target", "A temper: it leans on its faith - it weighs a prayer more, and prays even where its god has little to act on."],
+	&"spiteful": ["Spiteful", &"target", "A temper: it hinders and curses whom it dislikes or fears (a foe whose side struck its own, one it holds a grudge against, the foe whose blows it dreads) rather than trading blows with them."],
+	&"fanatic": ["Fanatic", &"target", "A temper: it presses on when the fight looks hopeless, where others fall back to support and escape, leans on its faith, and strikes hardest at whom it dislikes."],
 	&"bleeding_heart": ["Bleeding heart", &"target", "A temper: it sees its allies as more wounded than they are, and so leans toward mending and guarding them."],
 
 	&"general": ["General", &"target", "A unit that leads an army: its general. An army draws its general from the units carrying this tag, and one that suits it by its other tags."],

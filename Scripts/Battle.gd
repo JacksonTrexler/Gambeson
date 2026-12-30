@@ -65,6 +65,7 @@ signal burned(u: Unit, hp: int, why: String)  # u took fire from a flame, a burn
 signal perfect(u: Unit)  # 36 Strike hits in a row: u healed PERFECT_HEAL
 signal chanted(u: Unit, rank: int)  # u waited its turn out and chanted (Chant)
 signal balked(u: Unit)  # u failed its wis check to act toward a death it believes in (CertainDeath.dares()): nothing happened, nothing was paid
+signal unconvinced(u: Unit, leader: Unit, s: Skill, convinced: bool)  # u read an order to use s as a bad idea (Hunch.doubts()) and leader tried to convince it (Command.convince()); convinced false: it was not, and the order was wasted
 signal leveled(caster: Unit, target: Unit, levels: int)  # Level Down took levels off target (0: none)
 signal shaped(u: Unit, form: StringName, element: StringName)  # u took a beast's form (Beastshape), or its own back (form "")
 signal disciplined(u: Unit, burned: int)  # u burned AP into an attack (Discipline)

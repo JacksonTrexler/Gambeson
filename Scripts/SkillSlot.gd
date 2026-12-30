@@ -14,6 +14,8 @@ const ON := Color("#3fbf4f")
 const CLOVER := Color("#5fd068")  # the clover slot a lucky unit gets (Unit.clover()); brighter than Specialist green
 # Typed slots (Unit.granted_slots()): dull red, purple and green. Skill trees colour their roots the same.
 const TYPES := {&"martial": Color("#b0574f"), &"magical": Color("#8d6bc9"), &"specialist": Color("#6b9a5e")}
+const HUNCH := Color("#7fd8c8")  # a hunch its unit has that now is the moment for its skill (Hunch.GOOD): a soft rim, and its preferred target ringed in the same (Overlay)
+const HUSHED := 0.55  # the brightness a skill its unit reads as a bad idea now keeps (Hunch.BAD): muted, still usable
 const LENT := Color("#8fb8d8")  # the pale blue ring of a skill an item lends (Unit.lent_by()), apart from the gold diamond of a worn emblem
 const NO_LUCK := "The clover slot only works while this unit is lucky"
 const MUTED_TEXT := Ui.MUTED  # an always-on passive's name and numeral (muted()): nothing to select (the user, 2026-11-20)
@@ -65,6 +67,7 @@ var badge := 0  # a count in a circle in the square's top right (set_badge(): ch
 var sense := 2  # how much of the skill the player's side makes out (HUD.skill_sense()): 2 all, 1 its name, 0 nothing
 var impact := {}  # stat -> the share of what the skill does that stat brings, as the player's side foresees it (Hue.impact()): a fill in that stat's hue (set_hue())
 var scores := {}  # ...and the scores it foresees them by (Judgement.card().stats): a higher score, a stronger hue (Hue.level())
+var hunch := &""  # what its unit makes of its situational skill now, as its leader hears it (Hunch: good, bad, or nothing; HUD._hunch_slot())
 var states: Array[StringName] = []  # what is on the skill (Hue.skill_states(): boosted, cursed): its fill and stripe take each state's look (Hue.paint())
 var _dragging := false
 var _marquee: MarqueeLabel
@@ -377,6 +380,7 @@ func _draw_row() -> void:
 		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -2), at + Vector2(2, 0), at + Vector2(0, 2), at + Vector2(-2, 0)]), Color(GOLD, 0.85))
 	if switching:
 		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), Color(GOLD, 0.35 + 0.25 * sin(Time.get_ticks_msec() / 220.0)), false, 1.0)
+	_hunch_rim()
 	if armed:
 		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), GOLD, false, 1.0)
 	elif _rim and _glow() > 0.0:
@@ -497,6 +501,7 @@ func _draw_square() -> void:
 		draw_colored_polygon(PackedVector2Array([md + Vector2(0, -2), md + Vector2(2, 0), md + Vector2(0, 2), md + Vector2(-2, 0)]), Color(GOLD, 0.85))
 	if switching:
 		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), Color(GOLD, 0.35 + 0.25 * sin(Time.get_ticks_msec() / 220.0)), false, 1.0)
+	_hunch_rim()
 	if armed:
 		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), GOLD, false, 1.0)
 	elif _rim and _glow() > 0.0:
@@ -529,7 +534,7 @@ func brightness() -> float:
 	if off > 0 or sealed or (bonus_why != "" and skill != null):
 		return 0.25
 	var steady := skill != null and skill.passive and not skill.toggle and not trait_slot
-	return 1.0 if works and (steady or (usable and (on or not skill.passive))) else 0.45
+	return (1.0 if works and (steady or (usable and (on or not skill.passive))) else 0.45) * (HUSHED if hunch == Hunch.BAD else 1.0)
 
 
 # Its icon when it is coloured art; a placeholder (white letters Util/icon.py draws: the name's own initials) stays off the bar, the
@@ -563,6 +568,19 @@ func rank_mark() -> String:
 # Whether the slot shows the on/off dot: a toggled passive only.
 func shows_switch() -> bool:
 	return skill != null and skill.passive and skill.toggle
+
+
+# What its unit makes of its skill now (Hunch.GOOD, Hunch.BAD, &"" nothing): a soft rim, or muted.
+func set_hunch(v: StringName) -> void:
+	if v != hunch:
+		hunch = v
+		queue_redraw()
+
+
+# The soft rim of a skill its unit sees an opening for (Hunch.GOOD): a slow breath, under an armed or lit rim.
+func _hunch_rim() -> void:
+	if hunch == Hunch.GOOD and not armed:
+		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), Color(HUNCH, 0.45 + 0.15 * sin(Time.get_ticks_msec() / 400.0)), false, 1.0)
 
 
 func set_exhausted(n: float) -> void:

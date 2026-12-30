@@ -190,6 +190,9 @@ const COLOR := {
 	&"arrogant": Color("#c76a9a"),
 	&"bleeding_heart": Color("#d05a6a"),
 	&"cool": Color("#6ab0d0"),
+	&"pious": Color("#e8d28a"),
+	&"spiteful": Color("#9a5ab8"),
+	&"fanatic": Color("#d8643a"),
 
 	&"camp": Color("#c89a62"),
 	&"lattice": Color("#9ad0e8"),

@@ -138,11 +138,21 @@ func dares(u: Unit, key: Variant) -> bool:
 	if row.keys.has(key):
 		return row.keys[key]
 	var t := RiskTuning.current()
-	var passed := battle.check(u, t.check_stat, null, Difficulty.dc(t.difficulty), {role = &"defensive"}).won
+	var passed := battle.check(u, t.check_stat, null, Difficulty.dc(t.difficulty), {role = &"defensive", bonus = ordered(u)}).won
 	row.keys[key] = passed
 	if not passed:
 		battle.balked.emit(u)
 	return passed
+
+
+# What an order adds to u's check to act toward a death it believes in (the user, 2026-12-28: "you cant tell most units to take a leap of faith to
+# death if they don't see the vision / have high trust"): carrying out a leader's order now (Command.carrying), its trust in that leader and their
+# bond (Command.trust(), bond()) less HunchTuning.leap; 0 acting on its own.
+func ordered(u: Unit) -> int:
+	for c: Command in battle.commands:
+		if c.carrying == u and u != c.leader:
+			return c.trust(u) + c.bond(c.via(u) if c.via(u) else c.leader, u) - HunchTuning.current().leap
+	return 0
 
 
 # The gate before an action whose estimated cost to u is lo..hi HP: true to go ahead (not believed fatal, or it dared).

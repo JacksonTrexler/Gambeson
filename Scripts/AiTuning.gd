@@ -43,6 +43,17 @@ extends Resource
 @export var zone_lane := 0.5  # the share of a turn in a zone it counts for a foe whose approach lane (its line to the caster's side) crosses it (AI._lay())
 @export var zone_foes := 3  # the nearest foes whose approach lanes AI._lay() aims along: its candidate tiles (cost: a footprint for each lane tile in reach)
 
+@export_group("Disposition")  # how a unit's character bends what it chooses (Disposition; the user, 2026-12-28): guesses until tuned
+@export var composed_mods := 4.0  # int + wis mods that make a unit fully composed (Disposition.composure())
+@export var composed_unease := 3.0  # unease that takes its composure away entirely
+@export var composed_damp := 0.75  # the share of its temper's lean a fully composed unit sets aside (it plays to win)
+@export var composed := 0.75  # composure at which a unit is never daunted by a hopeless fight (Disposition.daunted())
+@export var hopeless := 1.0  # a fight is hopeless when the blows a unit expects where it would stand meet this share of its HP (Disposition.hopeless())
+@export var hopeless_hp := 0.5  # ...and only once it is down to this share of its max HP: a hale unit fights on
+@export var hopeless_allies := 3  # tiles: allies this near count against the foes that could reach it (a hopeless fight is one it is outnumbered in)
+@export var daunted_blows := 0.4  # a daunted unit weighs a plain blow (one that hinders nothing) this much as usual
+@export var daunted_support := 1.0  # ...and a support or escape skill this much more
+
 static var _current: AiTuning
 
 

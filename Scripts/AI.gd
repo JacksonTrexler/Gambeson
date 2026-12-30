@@ -194,6 +194,9 @@ static func _act(b: Battle, u: Unit, posture: StringName) -> Array[String]:
 	_phase("")
 	u.set_meta(&"calm_hp", u.hp)  # what it ended its turn on: less next turn, it was hurt (_calm())
 	u.remove_meta(&"fixed_aim")
+	u.remove_meta(&"feared")
+	u.remove_meta(&"daunted")
+	u.remove_meta(&"leans")
 	return log
 
 
@@ -214,6 +217,7 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 			u.set_meta(&"intent", guess)  # what it guesses its leader would go for, followed or opposed: _hunted() pulls to it too
 		if u.mod(&"intelligence") > 0 and Anticipation.depth(u) > 0:
 			u.set_meta(&"heroics", Social.heroics(u, Social.success(u, Anticipation.foes(b, u, reads))))  # a clever unit's heroics shrink as it reads the odds down
+		_disposed(b, u, reads)  # its character: whom it fears, whether the fight daunts it (Disposition)
 		await Pace.breathe()
 	_phase("escape")
 	if b.held_by(u):
@@ -331,7 +335,14 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 	_phase("strike1")
 	var struck := _strike(b, u, reads, log, false, 0.0, false)  # (blows first: the walk that brings one in reach isn't spent on laying ground)
 	await Pace.breathe()
-	if not struck and temper != &"stoic" and not stood:  # the stoic hold, striking only what comes into reach
+	var daunted: bool = posture == &"" and u.get_meta(&"daunted", false)
+	if daunted and not rooted and not struck:  # a fight it reads as hopeless: it walks no closer, and backs off where it can (Disposition.daunted())
+		_phase("egress")
+		var was := u.cell
+		_keep_away(b, u, reads, log)
+		if u.cell != was:
+			b.first_time(u, &"falls_back")
+	elif not struck and temper != &"stoic" and not stood:  # the stoic hold, striking only what comes into reach
 		_phase("approach")
 		var target := _best_target(u, reads)
 		if target and _emboldened(u, reads) and not rooted:
@@ -410,6 +421,9 @@ static func _radiate(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 		for bh: Behaviour in s.behaviours:
 			var more := bh.foresee(c)
 			value += float(more.get("worth", 0.0))
+		if &"divine" in Disposition.groups(s):
+			value += Disposition.faith(u)  # a pious unit leans on its faith: a prayer is worth more to it than what its god would act on
+		value *= _lean(u, s, u)
 		var fund: Variant = u.funding(s)
 		var net := value - ((0.0 if spare else u.ap_cost(s, fund) * AP) + u.cost_from(s, fund) * POINT) - _wear(u, s)
 		if not spare and net <= best_net and net + u.ap_cost(s, fund) * AP > 0.0:
@@ -2051,6 +2065,7 @@ static func _pick(b: Battle, u: Unit, reads: Dictionary[Unit, Read], attacks_onl
 			v = _smitten(u, s, r, v)
 			v = _hungry(b, u, s, r, t, v)
 			if v > 0.0:
+				v *= _lean(u, s, t, r)  # its character: what it leans on, whom it spites, a fight it reads as hopeless (Disposition.lean())
 				v *= 1.0 - _foiled(b, u, s, t, reads)  # what its foes' reactions would likely take off it
 				v = maxf(v - _reprisal(b, u, s, t, reads), v * (1.0 - FOILED))  # and what they would cost it
 				v = maxf(v - _wear(u, s, b, t, r), v * (1.0 - WORN))  # and what its own wear adds to the price
@@ -2106,7 +2121,7 @@ static func _blast(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array
 				var own := b.foresee(u, s, u)
 				var d := minf((float(own.get("lo", 0)) + float(own.get("hi", 0))) / 2.0, float(u.hp))
 				v -= tune.friendly_fire * (d + (KILL if d >= u.hp else 0.0)) if d > 0.0 else 0.0
-			v *= tune.area_odds
+			v *= tune.area_odds * _lean(u, s, t, r)  # (its character: Disposition.lean())
 			if v > 0.0:
 				v = maxf(v - _wear(u, s, b, t, r), v * (1.0 - WORN))
 			if v > best_v:
@@ -2217,6 +2232,7 @@ static func _lay(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[S
 				if cover.has(m.cell):
 					ours += turns
 			var v := float(info.worth) * ((theirs - tune.friendly_fire * ours) if s.hostile else (ours - theirs)) * tune.area_odds
+			v *= _lean(u, s)  # its character (Disposition.lean())
 			if v > 0.0:
 				v = maxf(v - _wear(u, s), v * (1.0 - WORN))
 			if v > best_v:
@@ -2432,6 +2448,37 @@ static func _relief(b: Battle, u: Unit, s: Skill, t: Unit, r: Read) -> float:
 # to take it off, so these weigh it as a share): of two skills that do alike, the fresher is picked.
 static func _fresh(u: Unit, s: Skill) -> float:
 	return maxf(1.0 / maxf(u.exhaustion.rate(s), 1.0), 1.0 - WORN)
+
+
+# What u's character multiplies s's worth by on t (Disposition.lean()): its tempers' leanings, its spite toward a foe it dislikes or the
+# one it fears most (meta `feared`, set as its turn begins: _disposed()), and a fight it reads as hopeless (meta `daunted`).
+static func _lean(u: Unit, s: Skill, t: Unit = null, r: Read = null) -> float:
+	return Disposition.lean(u, s, t, r, u.get_meta(&"feared", null), u.get_meta(&"daunted", false), u.get_meta(&"leans", null))
+
+
+# As a full turn begins: whom u fears most (the located foe whose best blow on it it reads largest: Exposure's blows), for a temper that
+# spites them (TemperTuning.modifiers spite_*), and whether it is daunted (Disposition.daunted(): beside the foe it would go for, or where
+# it stands with one in reach). Set as metas _lean() reads; cleared as its turn ends (_act()).
+static func _disposed(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> void:
+	u.remove_meta(&"feared")
+	u.remove_meta(&"daunted")
+	var leans := Disposition.leanings(u)
+	u.set_meta(&"leans", leans)  # its tempers' leanings, once a turn (_lean() reads them for every skill and foe it weighs)
+	if leans.values().any(func(v: Vector2) -> bool: return absf(v.y) > 0.0001):  # a temper that spites: whom it fears is worth finding
+		var worst := 0.0
+		for t: Unit in reads:
+			var r: Read = reads[t]
+			if t.is_alive() and r.located() and _foe(u, r):
+				var w := _blow(b, u, r, t)
+				if w > worst:
+					worst = w
+					u.set_meta(&"feared", t)
+	if float(u.hp) > AiTuning.current().hopeless_hp * float(u.max_hp) or u.tempered(&"fanatic"):
+		return  # hale, or a fanatic: never daunted (Disposition.hopeless()), so no reckoning of where it would stand
+	var near := _could_strike(b, u, reads)
+	var target: Unit = null if near else _best_target(u, reads)
+	if Disposition.daunted(b, u, reads, target):
+		u.set_meta(&"daunted", true)
 
 
 # What s's blow on t would add beyond its damage, from where u stands, in score()'s terms: the riders (Kick's
