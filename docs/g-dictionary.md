@@ -5,6 +5,8 @@ Preferred terms for stubbing and naming (skills, schools, trees, tiles, units, d
 | Term | Meaning | Use instead of |
 |---|---|---|
 | Arcalís | The user's word for anything arcane or magic broadly; a school is e.g. "Mortis Arcalís" | Arcane, Magic, Sorcery (as a school name) |
+| Sangís | One of the user's fancy magic lore names (2026-12-28), beside Arcalís and Lumís; what it names is open (`docs/lore-needs.md`) | |
+| Lumís | One of the user's fancy magic lore names (2026-12-28), beside Arcalís and Sangís; what it names is open (`docs/lore-needs.md`) | |
 | ` ??` suffix | After every name an AI makes up (skills with `ai = true` show "Name ??"), until a person reviews it | an unmarked invented name |
 | `--human` | The tools' flag for a name the user gave: it goes in as written, no ` ??` | |
 | Energy | The default resource every unit has (`Unit.energy`, `max_energy`) | mana/stamina when no reserve is meant |
