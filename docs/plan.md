@@ -387,6 +387,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | wt21: forge tab bodies fit a finger on mobile, Icon tab landscape clean (?978); first load: memory refuted, prewarm takes the scenario's terrains first (?979) | `sweep_test.gd` |
 | — | wt22: forge Preview text and form taps on mobile, Picker popup checked per size (?980); `Scenario.terrains_in` warms a scenario's terrains first, ai_sim tether lines rerun (?981) | `sweep_test.gd` |
 | — | wt23: Icon tab tools and the Crucible fit a finger (?982); Rift ranks IV and V raise the clamp, cold load re-measured unchanged (?983) | `forge_shell_test.gd`, `pockets_test.gd`, `route_test.gd` |
+| — | wt24: `Chrome._size` re-reads a control's font size each fit, icon_builder top bar 5 -> 0 warnings (?984) | `forge_shell_test.gd` |
 | — | Cloud batch follow-ups: sweep reads `Skill.lasts()`, blessing mutations, Help numbers from tuning and a scrolling page list (?909, ?910) | `sweep_test.gd`, `gods_test.gd`, `glossary_test.gd`, `focus_walk_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
