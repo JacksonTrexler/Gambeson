@@ -126,6 +126,35 @@ func test_add_to_game_writes_wires_checks_and_signs() -> void:
 	_clean()
 
 
+# An item's "Drops from": Add to game has item.py loot put it in the table (text edits); the tool itself adds one line to the table, once.
+func test_an_item_drops_through_item_py_loot() -> void:
+	Expanded.debug = true
+	ForgeEditor.root = SCRATCH
+	IconBuilder.res_root = SCRATCH
+	var calls := []
+	ForgeEditor.runner = func(tool: String, args: Array) -> Dictionary:
+		calls.append([tool, args])
+		return {code = 0, out = ""}
+	var shell: ForgeShell = load("res://Scenes/Forges/allforge.tscn").instantiate()
+	shell.back_scene = ""
+	shell.play_scene = ""
+	b.get_parent().add_child(shell)
+	await tree.process_frame
+	var ib: ItemBuilder = shell.current
+	ib.name_box.text_changed.emit("Drop Probe")
+	ib.drops = load("res://Loot/alabaster.tres")
+	var path := ib.add_now()
+	ok(path != "" and calls.any(func(c: Array) -> bool: return c == ["item", ["loot", "drop_probe", "--table", "alabaster:1.0"]]), "Add to game files it through item.py loot, not a resource saver (%s)" % [calls])
+	ForgeEditor.runner = Callable()
+	var r := ForgeEditor.run("item", ["loot", "atlas", "--table", "alabaster:2", "--dry-run"])
+	var text: String = r.out
+	var was := FileAccess.get_file_as_string("res://Loot/alabaster.tres").split("\n")
+	var now := text.substr(text.find("---\n", text.find("would write")) + 4).split("\n")
+	var fresh := Array(now).filter(func(l: String) -> bool: return l != "" and not was.has(l))
+	ok(r.code == 0 and text.contains("would write Loot/alabaster.tres") and fresh.size() == 3, "item.py loot adds an ext_resource, its item and its weight, nothing else (%s)" % [fresh])
+	_clean()
+
+
 func test_an_ai_made_skill_keeps_its_mark_until_its_name_is_edited() -> void:
 	var forge := await _forge()
 	var sb: SkillBuilder = forge.current
