@@ -810,3 +810,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **First load: memory refuted, the prewarm takes the picked scenario's terrains first (wt21-loadmem)**. (?979)
 - [x] **Forge Preview text and form controls fit a finger; ui_check reopens popups per size (wt22-preview)**. (?980)
 - [x] **Warm the terrains a scenario will use, any way it is given; ai_sim tether lines rerun (wt22-warmrt)**. (?981)
+- [x] **Icon tab tools and the Crucible fit a finger on mobile (wt23-othertaps)**. (?982)
+- [x] **Rift ranks IV and V count: RIFT_STEP and RIFT_CAP; cold load re-measured unchanged (wt23-riftload)**. (?983)

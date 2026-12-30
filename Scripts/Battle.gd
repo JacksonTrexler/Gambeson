@@ -7120,9 +7120,13 @@ func clear_line(a: Vector2i, b: Vector2i) -> bool:
 	return true
 
 
-# A Rift's domain's difficulty: 0.5 a rank, up to 1.5.
+const RIFT_STEP := 0.5  # a Rift's domain's difficulty per rank
+const RIFT_CAP := 2.5  # its ceiling: the rank it stops growing at is RIFT_CAP / RIFT_STEP (V, Rift's max_rank)
+
+
+# A Rift's domain's difficulty: RIFT_STEP a rank, up to RIFT_CAP.
 static func rift_difficulty(rank: int) -> float:
-	return clampf(0.5 * rank, 0.5, 1.5)
+	return clampf(RIFT_STEP * rank, RIFT_STEP, RIFT_CAP)
 
 
 # Paints terrain t onto c: a tile of the map's tile set that carries it, made at run time if there's

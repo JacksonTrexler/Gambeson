@@ -347,12 +347,12 @@ func test_rift_look() -> void:
 	v(1).energy = 99
 	learn(v(1), rift, 2)
 	ok(b.cast_at(v(1), rift, Vector2i(3, 3), false) and b.pockets[-1].turns == 3, "Rift II unchanneled: 3 x 1.0 turns")
-	v(1).trinket = emblem(&"rho_up", &"insignia", 3)  # rank 2 -> 4: difficulty 1.5, ceil(4.5) = 5
-	ok("5 turns" in rift.describe(2, v(1)) and "3 turns" in rift.describe(2), "described as held: %s" % rift.describe(2, v(1)))
+	v(1).trinket = emblem(&"rho_up", &"insignia", 3)  # rank 2 -> 4: difficulty 2.0, ceil(6) = 6
+	ok("6 turns" in rift.describe(2, v(1)) and "3 turns" in rift.describe(2), "described as held: %s" % rift.describe(2, v(1)))
 	v(1).energy = 99
 	v(1).refresh()
 	var again := b.cast_at(v(1), rift, Vector2i(2, 4), false)
-	ok(again and b.pockets[-1].turns == 5, "Density: 5 turns (%s, %d pockets, %d)" % [again, b.pockets.size(), b.pockets[-1].turns])
+	ok(again and b.pockets[-1].turns == 6, "Density: 6 turns (%s, %d pockets, %d)" % [again, b.pockets.size(), b.pockets[-1].turns])
 	var look: Skill = sk("alluring").duplicate()  # not a trait: Density trades on a slotted look (docs/plans/w4-density.md)
 	look.tags = look.tags.filter(func(x): return x != &"trait")
 	SkillTerms.forget(look)

@@ -85,6 +85,13 @@ func test_rift_unchanneled() -> void:
 	ok(b.pockets.size() >= 1 and b.pockets[-1].turns == 2, "and so does falling")
 
 
+# Every rank of Rift counts: difficulty and turns grow strictly up to its max_rank (?884: IV and V once clamped flat).
+func test_rift_ranks() -> void:
+	for r in range(2, rift.max_rank + 1):
+		ok(Battle.rift_difficulty(r) > Battle.rift_difficulty(r - 1), "Rift %d is harder than %d" % [r, r - 1])
+		ok(Battle.rift_turns(r) > Battle.rift_turns(r - 1), "Rift %d stays longer than %d" % [r, r - 1])
+
+
 func test_rift_sight() -> void:
 	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(8, 6)})
 	var w := wizard(rift, 3)
