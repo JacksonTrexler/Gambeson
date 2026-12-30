@@ -814,3 +814,4 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Rift ranks IV and V count: RIFT_STEP and RIFT_CAP; cold load re-measured unchanged (wt23-riftload)**. (?983)
 - [x] **Icon top bar text re-reads the theme each fit (wt24-topbar)**. (?984)
 - [x] **Export presets ship the runtime JSON; `item.py loot` and the Allforge "Drops from" picker (wt25-exportloot)**. (?985)
+- [x] **PRs 27 to 29 landed: exhaustion returns, rank standing record, unit judgement (reviewed and fixed)**. (?986)
