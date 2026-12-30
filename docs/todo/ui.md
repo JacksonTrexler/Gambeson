@@ -641,3 +641,9 @@ The user: "UI is a bit too wide on left side." Shots: `scratchpad/shots-w35-poli
 
 984. **Icon top bar text scales with the window (wt24-topbar) - built on judgement, open for review (2026-12-30; closes the ?982 card w-icon-topbar-text; `docs/plans/wt24-topbar.md`).** `Chrome._size` cached a control's font size at its first fit, before the theme scaled with the window (cache 16, theme later 7, so no override was set: taps grew, text did not); it now re-reads the size each fit when no override of Chrome's stands. icon_builder over 8 sizes: 5 -> 0 warnings (2 pre-existing `window` errors); other forge states 75 -> 70. Test: `forge_shell_test.test_the_icon_tools_and_the_crucible_fit_a_finger` extended (a lone IconBuilder whose theme shrinks after first fit). Suite: 19354 checks, 0 failed (1897 tests). Follow-up w-ai-rng-audit queued (`AI._blow` rng draws outside `planned()`).
 - Names to review (?984): none.
+
+
+
+985. **Export filter and item loot (wt25-exportloot) - built on judgement, open for review (2026-12-30; closes the ?880 card w94-export-tags and the ?893 card w97-item-loot; `docs/plans/wt25-exportloot.md`).** Both export presets' `include_filter` lacked runtime JSON incl. `known_tags.json`; added the Assets/content, rigs, tiles, uv, Sounds and Tuning `*.json` globs, verified by reading the preset against Godot's rules, no real export run. New `item.py loot <id> --table T[:w] [--dry-run]` (text edit, idempotent); `ForgeEditor.loot()` calls it; the Allforge item form gets a "Drops from" Loot picker (source runs only). Test: `forge_editor_test.test_an_item_drops_through_item_py_loot`. Suite: 19356 checks, 0 failed (1898 tests). Calls: [T1] weight fixed 1 from the editor; [T1] "Drops from" is a plain label, no ??.
+- Names to review (?985): none.
+- [ ] **A real export run to confirm the JSON ships** (?985): needs export templates.
