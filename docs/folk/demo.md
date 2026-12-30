@@ -42,6 +42,12 @@ from the east; the gaunt death knight watches from the dark above the nest.
 - Tests: `Tests/folk_demo_test.gd`. Quick look at one figure: `godot --headless --path . -s Util/folk_demo_peek.gd -- <fig> <anim> <fps>
   <out.png>`.
 
+**Light orbs (Dec 29).** Jackson: "offhand "weapon" holding magic light / element ball to illuminate "magic lightsource"". The rogue,
+out past every light at the west platform's edge, carries a small radiant light in its off hand (for its second dagger), the wizard a flame
+orb (`FolkDemoDark.ORBS`; docs/folk/magic.md "Light orbs"): each lights its holder, its neighbours and the floor. The rogue walks
+(`WALKS`: two cells east at 2.0 s, back at 5.4 s, in whole pixels, facing the way it goes, then turned back the way it stood), so its
+pool of light moves across the rock. Capture `-- main=r16-demo crops=0` (`r16-demo.gif`, 3x, 24 fps).
+
 ## The Starnest style guide ??
 
 Jackson, Dec 27 (verbatim): "artificial star tiles / circuits are a little bit like boardgame tiles: think green square white plus on it,

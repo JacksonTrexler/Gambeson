@@ -1,0 +1,18 @@
+{
+ "title": "light orb ??",
+ "ai": true,
+ "slot": "offhand",
+ "body": "medium",
+ "materials": {
+  "accessory": [
+   "#ffffff",
+   "#e0fbff",
+   "#a0e0f0",
+   "#5aa0c8"
+  ]
+ },
+ "class": "tome",
+ "rig": "folk",
+ "hold": "present",
+ "light_orb": "light"
+}

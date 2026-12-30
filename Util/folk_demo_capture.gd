@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Captures the Starnest demo (docs/folk/demo.md, Scenes/folk_demo_dark.tscn) as Godot draws it, lights and all. Needs a display (xvfb):
-#   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 480x270 -s Util/folk_demo_capture.gd
+#   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 480x270 -s Util/folk_demo_capture.gd [-- main=r16-demo crops=0]
 # Steps the scene by hand at 24 fps (the trees draw their in-betweens) for one 8 s loop, saves each 480 x 270 frame to /tmp/folk-demo/, then (ffmpeg) the GIF at 3x and
 # close-ups at 4x, nearest-neighbour, and a 3x still, to /mnt/project-files/screenshots/tavern/starnest-*. The GIF is written at exactly
 # 24 fps (ffmpeg keeps each frame's time in centiseconds from its timestamp: delays of 4 and 5 cs, 8.0 s a loop).
@@ -19,6 +19,13 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var main := "starnest-demo"  # user args: main=<name> (the 3x GIF's name), crops=0 (no close-ups or still)
+	var crops := true
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("main="):
+			main = a.substr(5)
+		elif a == "crops=0":
+			crops = false
 	DirAccess.make_dir_recursive_absolute(OUT)
 	DirAccess.make_dir_recursive_absolute(TMP)
 	for f in DirAccess.get_files_at(TMP):
@@ -39,7 +46,10 @@ func _run() -> void:
 			img.resize(480, 270, Image.INTERPOLATE_NEAREST)
 		img.save_png("%s%04d.png" % [TMP, i])
 	print("DEMO frames ", n, " size ", root.get_texture().get_image().get_size())
-	_gif("starnest-demo", "scale=1440:810:flags=neighbor")
+	_gif(main, "scale=1440:810:flags=neighbor")
+	if not crops:
+		quit()
+		return
 	for nm: String in CROPS:
 		var r: Array = CROPS[nm][0]
 		var s := int(CROPS[nm][1])

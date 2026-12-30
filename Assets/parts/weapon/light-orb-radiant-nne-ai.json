@@ -1,0 +1,18 @@
+{
+ "title": "radiant light orb ??",
+ "ai": true,
+ "slot": "offhand",
+ "body": "medium",
+ "materials": {
+  "accessory": [
+   "#fffff0",
+   "#fff0a8",
+   "#f0c850",
+   "#b08a30"
+  ]
+ },
+ "class": "tome",
+ "rig": "folk",
+ "hold": "present",
+ "light_orb": "radiant"
+}

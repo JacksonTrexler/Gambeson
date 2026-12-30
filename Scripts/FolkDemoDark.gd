@@ -70,6 +70,14 @@ const SHOWS := {
 	"damage": {"injury": {"dirt": 2, "blood": 2, "blood_mouth": 1}},
 }
 
+# Light orbs (docs/folk/magic.md "Light orbs"; Jackson, 2026-12-29: "offhand "weapon" holding magic light / element ball to illuminate
+# "magic lightsource""): the rogue, out past every light at the west platform's edge, carries a small radiant light in its off hand, the
+# wizard a flame; each lights its holder, its neighbours and the floor (FolkLightOrb: the orb's own part tags through the rig).
+const ORBS := {"rogue": "radiant", "wizard": "flame"}
+# Who walks where (so a pool of light moves): name -> [[start s, end s, from cell, to cell]] within the LOOP, walking (the walk loop,
+# facing the way it goes) from one cell to the other in whole pixels; between walks it stands where it got to.
+const WALKS := {"rogue": [[2.0, 4.0, Vector2i(1, 6), Vector2i(3, 6)], [5.4, 7.4, Vector2i(3, 6), Vector2i(1, 6)]]}
+
 @export var manual := false  # stepped by hand (advance), as the capture does
 @export var party_seed := 7  # the randomized party's seed
 
@@ -95,7 +103,7 @@ func cast() -> Array:
 		["sleeper", "u-villager-drained-ai", NEST_CELL + Vector2i(1, 1), true, [[0.0, "emote:sleep"]]],
 		["wizard", "u-wizard-classic-ai", Vector2i(1, 3), false, [[1.0, "cast"], [5.5, "cast"]]],
 		["paladin", "u-paladin-ai", Vector2i(3, 4), false, [[3.0, "attack"]]],
-		["rogue", "u-rogue-hooded-ai", Vector2i(1, 6), false, [[0.5, "attack"], [1.3, "attack.combo"], [5.0, "attack"]]],
+		["rogue", "u-rogue-hooded-ai", Vector2i(1, 6), false, [[0.3, "attack"], [1.0, "attack.combo"], [4.5, "attack"]]],
 		["barbarian", "u-barbarian-greataxe-ai", Vector2i(2, 5), false, [[2.0, "attack"], [6.5, "attack.combo"]]],
 		["fighter", "u-fighter-curly-ai", Vector2i(11, 4), true, [[6.0, "attack"]]],
 		["random_1", party[0], Vector2i(13, 3), true, [[1.5, "attack"]]],
@@ -149,6 +157,8 @@ func _ready() -> void:
 		var fig: Dictionary = (UvFigure.json(RUNTIME % c[1]) if c[1] is String else (c[1] as Dictionary)).duplicate(true)
 		var shows: Dictionary = SHOWS.get(tile_of(nm), {})
 		_dress(fig, shows)
+		if ORBS.has(nm):  # a light orb in the off hand (its light from its own part tags)
+			fig["offhand"] = FolkLightOrb.path_of(String(ORBS[nm]))
 		var tr := FolkTree.new()
 		tr.name = nm
 		rig.add_tree(tr)
@@ -174,7 +184,7 @@ func _ready() -> void:
 		var plan: Array = (c[4] as Array).duplicate()
 		if shows.has("emote"):
 			plan.push_front([0.0, "emote:" + String(shows["emote"])])
-		units[nm] = {"tree": tr, "plan": plan, "at": at, "cell": cell}
+		units[nm] = {"tree": tr, "plan": plan, "at": at, "cell": cell, "left": bool(c[3])}
 	front.z_index = int(nest_at.y) + 40  # the nest's near rim over the villager's feet
 	stars.z_index = front.z_index + 1
 	_siphon()
@@ -435,6 +445,7 @@ func advance(dt: float) -> void:
 				else:
 					tr.play(what, FPS)
 					tr.playing = false
+		_walk(nm, before, now, dt)
 		tr.advance(dt * speed_of(nm))
 	for nm: String in _emotes:
 		var e: Dictionary = _emotes[nm]
@@ -456,6 +467,41 @@ func advance(dt: float) -> void:
 	if manual:
 		fx.advance(dt)
 		rig.advance(dt)
+
+
+# A unit's walks (WALKS): starting one plays the walk loop facing the way it goes; while it lasts the unit moves from cell to cell in
+# whole pixels; at its end it stands (idle) where it got to, turned back the way it stood.
+func _walk(nm: String, before: float, now: float, dt: float) -> void:
+	if not WALKS.has(nm):
+		return
+	var u: Dictionary = units[nm]
+	var tr: FolkTree = u["tree"]
+	for w: Array in WALKS[nm]:
+		var a := float(w[0])
+		var b := float(w[1])
+		var started := (before <= a and a < now) or (now < before and (a >= before or a < now))
+		var ended := (before < b and b <= now) or (now < before and (b > before or b <= now))
+		var from := Vector2((w[2] as Vector2i) * T) + FOOT
+		var to := Vector2((w[3] as Vector2i) * T) + FOOT
+		var left := to.x < from.x
+		if started:
+			tr.repeat = true
+			tr.play("walk", FPS)
+			tr.playing = false
+			tr.scale = Vector2(-1, 1) if left else Vector2.ONE
+		if now >= a and now < b:
+			var at := from.lerp(to, (now - a) / (b - a)).floor()
+			u["at"] = at
+			tr.position = at + (Vector2(32, 0) if left else Vector2.ZERO)
+			tr.z_index = int(at.y) + 32
+		if ended:  # (it turns back to the way it stood)
+			tr.repeat = false
+			u["at"] = to
+			var faced: bool = u.get("left", false)
+			tr.scale = Vector2(-1, 1) if faced else Vector2.ONE
+			tr.position = to + (Vector2(32, 0) if faced else Vector2.ZERO)
+			tr.play("idle", FPS)
+			tr.playing = false
 
 
 # An emote (76-faces.json emotes) played on a tree: its steps as pose changes the tree lays over what it plays (as FolkFx does on a unit).
