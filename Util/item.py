@@ -21,7 +21,7 @@ slot: armor, weapon, trinket, consumable or key (Item.slot: a key is held, never
   (Bio tweaks it offers; the tool's check holds them to Bio.BEHAVIOURS and Gods/).
   A tonic (consumable, no book tag): --set instils=bearded puts Properties/bearded.tres on the unit it is used on (Item.instil()).
 --mystery: "LEVEL:text", repeatable: a concealed fact of that depth (Mystery.gd), shown "???" until an Identify of that rank unravels it.
---loot: adds it to Loot/<table>.tres with this weight (default 1).
+--loot: adds it to Loot/<table>.tres with this weight (default 1). `item.py loot <id> --table T[:w]` does it for an item that exists (once).
 An AI-made name gets " ??" (CLAUDE.md); a name the user gave goes in with --human. The icon is drawn by
 icon.py item <id> off the .tres (shape by slot and kind, trim by tag). .claude/skills/new-item has the process.
 """
@@ -148,6 +148,9 @@ def add_to_loot(a, dry):
     path = "Loot/%s.tres" % table
     exists(path) or die("--loot %s: no %s" % (table, path))
     text = read(path)
+    if 'path="res://Items/%s.tres"' % a.id in text:
+        print("%s is already in %s" % (a.id, path))
+        return
     secs = sections(text)
     res = next(s for s in secs if s["kind"] == "resource")
     ids = tres.items(res["props"].get("items", ""))
@@ -161,6 +164,13 @@ def add_to_loot(a, dry):
     line = "weights = Array[float]([%s])" % ", ".join(literal("amount", x) for x in weights + [w or "1"])
     text = re.sub(r"^weights = .*$", line, text, flags=re.M) if re.search(r"^weights = ", text, re.M) else text.rstrip("\n") + "\n" + line + "\n"
     write(path, text, dry)
+
+
+def loot(a):  # an existing item into a loot table, text-anchored (the Allforge's "Drops from" calls this: a resource saver never rewrites a shared Loot file)
+    exists("Items/%s.tres" % a.id) or die("Items/%s.tres: no such item" % a.id)
+    a.loot = a.table
+    add_to_loot(a, a.dry_run)
+    return check() if not a.dry_run else 0
 
 
 def new(a):
@@ -363,9 +373,13 @@ def main():
     l.add_argument("--ids", help="only these items, comma separated")
     l.add_argument("--as", dest="how", choices=("optional",), help="also flag the link: optional (lent for a slot, the wearer slots it or not); unflagged it is free")
     l.add_argument("--dry-run", action="store_true")
+    o = sub.add_parser("loot", help="an existing item into a loot table (Loot/<table>.tres): the Allforge's Drops from")
+    o.add_argument("id", help="Items/<id>.tres")
+    o.add_argument("--table", required=True, help="table[:weight]")
+    o.add_argument("--dry-run", action="store_true")
     sub.add_parser("check", help="every item and loot table sound")
     a = ap.parse_args()
-    sys.exit({"new": new, "check": check, "lend": lend}[a.cmd](a))
+    sys.exit({"new": new, "check": check, "lend": lend, "loot": loot}[a.cmd](a))
 
 
 if __name__ == "__main__":

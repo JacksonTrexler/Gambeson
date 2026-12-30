@@ -812,3 +812,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Warm the terrains a scenario will use, any way it is given; ai_sim tether lines rerun (wt22-warmrt)**. (?981)
 - [x] **Icon tab tools and the Crucible fit a finger on mobile (wt23-othertaps)**. (?982)
 - [x] **Rift ranks IV and V count: RIFT_STEP and RIFT_CAP; cold load re-measured unchanged (wt23-riftload)**. (?983)
+- [x] **Icon top bar text re-reads the theme each fit (wt24-topbar)**. (?984)
+- [x] **Export presets ship the runtime JSON; `item.py loot` and the Allforge "Drops from" picker (wt25-exportloot)**. (?985)
