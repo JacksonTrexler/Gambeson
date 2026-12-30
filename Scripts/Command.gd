@@ -42,6 +42,7 @@ var linked: Unit  # the one ally Telepathy reaches this turn, once ordered throu
 var auto_units: Dictionary[Unit, bool] = {}  # units the player left to their own behaviour (the auto toggle, HUD.toggle_auto()): they act as AI.act() picks, as any unit not player-controlled
 var auto_party := false  # the whole side on auto (the leader too: nothing is ordered)
 var locked: Dictionary[Unit, bool] = {}  # barred from more commands this faction turn, and from acting on its own as it ends: a wasted intent order (HUD.issue_intent), or held (HUD.hold)
+var carrying: Unit  # the ally carrying out an order this moment (HUD sets it around an order's walk or cast): its Certain Death check counts its trust (CertainDeath.dares())
 
 
 func _init(b: Battle, l: Unit) -> void:
@@ -369,6 +370,48 @@ static func basic_strategy(s: Skill) -> Strategy:
 		return null
 	var o: Array = s.behaviour(&"command").options()
 	return o[0] if o.size() == 1 else null
+
+
+# How far u trusts whoever gives it orders here, beyond Command rank (the user, 2026-12-28: "commanded units have limits in general: you cant tell most
+# units to take a leap of faith to death if they don't see the vision / have high trust. That's why companions can be nice: high trust"): a keeper
+# and its pet (HunchTuning.companion), a party member (party), a devoted unit (devoted), and its temper's control modifier (loyal up, defiant down:
+# Bio.modifier control x HunchTuning.temper). The bond's rungs are in rank() already. 0 for the leader itself.
+func trust(u: Unit) -> int:
+	if u == null or u == leader:
+		return 0
+	var tune := HunchTuning.current()
+	var n := 0.0
+	if u.mate() != null and (u.mate() == leader or u.mate() == via(u)):
+		n += tune.companion
+	if u in party:
+		n += tune.party
+	if u.devoted:
+		n += tune.devoted
+	if u.bio:
+		n += Bio.modifier(u.bio, &"control", u) * tune.temper
+	return roundi(n)
+
+
+# u, told to use s on t, reads it as a bad idea (Hunch.doubts()): the leader must convince it - a check of Command rank and trust (d20 + rank(u) +
+# trust(u)) against HunchTuning.dc + u's wis mod (+ sure when it reads its skills sharply). Lost, the order is wasted: u takes no more commands this
+# turn (lock()), and shakes its head (Battle.unconvinced). True to go ahead: it didn't doubt it, or was convinced. Logged (Journal "cmd").
+func convince(u: Unit, s: Skill, t: Unit) -> bool:
+	var e := battle.journal.open(&"cmd", [leader, "convince"] + [u, s, t])
+	var r := _convince(u, s, t)
+	battle.journal.close(e, r)
+	return r
+
+
+func _convince(u: Unit, s: Skill, t: Unit) -> bool:
+	if u == null or u == leader or not Hunch.doubts(battle, u, s, t):
+		return true
+	var tune := HunchTuning.current()
+	var dc := tune.dc + u.mod(&"wisdom") + (tune.sure if Hunch.odds(u) >= tune.most - 0.1 else 0)
+	var won := battle.check(leader, &"", null, dc, {bonus = rank(u) + trust(u)}).won
+	battle.unconvinced.emit(u, leader, s, won)
+	if not won:
+		lock(u)
+	return won
 
 
 # Gives u basic command s at `cell` (attack toward it, hold it, support there, retreat to it): a standing order (Generalship.issue(),

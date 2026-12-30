@@ -11,7 +11,7 @@ extends Resource
 	&"helpful": [&"pro_social", &"reactive"], &"loyal": [&"pro_social"], &"compliant": [&"pro_social"], &"coordinated": [&"pro_social"],
 	&"flirty": [&"pro_social"], &"timid": [&"pro_social", &"reactive"], &"bleeding_heart": [&"pro_social", &"reactive"], &"pragmatic": [&"pro_social"],
 	&"vindictive": [&"anti_social", &"reactive"], &"power_hungry": [&"anti_social"], &"defiant": [&"anti_social"], &"insolent": [&"anti_social"], &"arrogant": [&"anti_social"],
-	&"brave": [&"heroic"], &"aggressive": [&"heroic"],
+	&"brave": [&"heroic"], &"aggressive": [&"heroic"], &"spiteful": [&"anti_social", &"reactive"], &"fanatic": [&"heroic"],
 }
 @export_group("Emotional intelligence (cha and wis)")
 @export var members: Array[StringName] = [&"charisma", &"wisdom"]  # the stats whose mean mod is its emotional intelligence

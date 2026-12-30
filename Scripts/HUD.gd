@@ -114,6 +114,7 @@ var _balked: Unit  # the unit that last balked (Battle.balked): an action it was
 var aspect := {}  # the hovered attack lands on its target's &"rear" or &"flank" (Unit.side_of(), as Battle.hit_tags() reads it): {unit, side}; {} from the front or with no attack
 var show_odds := false  # Alt held: the exact chance to hit, in the tip (only when the target's Defense is known)
 var marked: Array[Unit] = []  # what the armed skill could be used on
+var hunch_marks: Dictionary[Vector2i, bool] = {}  # cells of the units the selected unit's hunches prefer (Hunch.GOOD: _hunch_slot()), ringed in SkillSlot.HUNCH (Overlay)
 var dubious: Dictionary[Vector2i, String] = {}  # tiles where something is only suspected, and the hint
 var sleepers: Array[Unit] = []  # units the player can see are asleep, as of the last refresh
 var traps: Dictionary[Vector2i, bool] = {}  # traps the player's side knows of: true for ones it laid
@@ -453,6 +454,7 @@ func _ready() -> void:
 	battle.bond_shifted.connect(_on_bond_shifted)
 	battle.anxious.connect(_on_anxious)
 	battle.balked.connect(_on_balked)
+	battle.unconvinced.connect(_on_unconvinced)
 	sheet.ties = func(u: Unit) -> Array: return _ties(u)
 	battle.objective_changed.connect(func(): _dirty = true)
 	battle.unmasked.connect(_on_unmasked)
@@ -2809,8 +2811,16 @@ func _walk_to(it: Dictionary, kind: StringName, dest: Vector2i, ready: bool) -> 
 	return it
 
 
-# Does what an intent says (click()).
+# Does what an intent says (click()). An ally carrying out a walk or a use it was told to is marked for its length (Command.carrying: its
+# trust in the leader counts toward a Certain Death check: CertainDeath.ordered()).
 func _run(it: Dictionary) -> void:
+	var u: Unit = it.get("unit")
+	command.carrying = u if u != null and u != command.leader and it.kind in [&"walk", &"use", &"strike_at", &"command_walk"] else null
+	await _run_order(it)
+	command.carrying = null
+
+
+func _run_order(it: Dictionary) -> void:
 	var u: Unit = it.unit
 	var s: Skill = it.skill
 	if it.kind in [&"walk", &"use", &"strike_at", &"command_walk"] and drain(it).get("estimated", false):
@@ -2856,6 +2866,11 @@ func _run(it: Dictionary) -> void:
 				return
 			var target: Variant = it.cell if s.on_tile() else unit_seen(it.cell)
 			var why := why_not(u, s, target)
+			if why == "" and u != command.leader and not command.convince(u, s, unit_seen(it.cell)):  # it reads this as a bad idea and wasn't convinced: a wasted order
+				_say("%s isn't convinced %s is a good idea there - a wasted order" % [_name(u), u.skill_name(s)])
+				_replan()
+				_mark()
+				return
 			var took := false
 			if why == "" or not walked:
 				if s.on_tile():
@@ -3256,6 +3271,18 @@ func _on_anxious(u: Unit, unease: float) -> void:
 
 
 # A unit balked at a death it believes in (Battle.balked: CertainDeath.dares()): a skull floats off it where it is seen; no words.
+# An ally told to use a skill it read as a bad idea (Command.convince()): unconvinced, it shakes its head with its eyes shut (Emotes "no"), and the log says so.
+func _on_unconvinced(u: Unit, leader: Unit, s: Skill, convinced: bool) -> void:
+	if leader != command.leader:
+		return
+	if convinced:
+		_log("%s talks %s round to %s" % [_tag(leader), _tag(u), u.skill_name(s)])
+		return
+	_log("%s won't use %s: it thinks it a bad idea now" % [_tag(u), u.skill_name(s)])
+	if unit_seen(u.cell) == u:
+		overlay.float_emote(u, "no")
+
+
 func _on_balked(u: Unit) -> void:
 	_balked = u
 	if unit_seen(u.cell) == u:
@@ -4837,6 +4864,7 @@ func _refresh_bar() -> void:
 		selected.sync_bar()  # its bar up to date with what it has newly got (auto-equip)
 	_rebuild_bar()
 	var u := selected if selected and hand(selected) else null
+	hunch_marks.clear()  # (refilled by each slot's hunch: _hunch_slot())
 	bar.visible = u != null or not selected  # other sides' skills aren't the player's to see
 	_refresh_traits(u if bar.visible else null)
 	trait_bar.visible = bar.visible
@@ -4872,6 +4900,7 @@ func _refresh_bar() -> void:
 		if locked:
 			slot.tooltip_text += "\n" + _why_locked(u)
 		slot.set_exhausted(u.exhaustion.of(s, _quick_next(u, i, s)) if u and s and sense == 2 and not s.passive else 0.0)  # (the selected slot shows what its re-tap would cost)
+		_hunch_slot(slot, u, s, sense)
 		_hue_slot(slot, u, s, r)
 		slot.set_meta(SlotColumns.RUN, u.span(s).size() if u and s else 1)  # a skill spanning several slots is one tall button: kept in a column
 	bar.update_minimum_size()  # (what they say of themselves changes how it wraps)
@@ -4964,6 +4993,23 @@ func _click_slot(i: int) -> void:
 # A slot's stat fill and states (SkillSlot.set_hue()): how much of what s does u's stats bring, as the player's side foresees it from the
 # scores it makes out (the leader knows its own whole: Judgement.own(); an ally as its read judges it, r.judged; nothing judged, no fill),
 # and what is on the skill (Hue.skill_states()).
+# What u makes of its situational skill s now (Hunch.of()), shown where its leader would hear of it: the leader itself, or an ally it could
+# order, in battle, its skill made out in full. A good moment tints the slot's rim and rings the unit it would use it on (hunch_marks); a bad
+# one mutes it - it still works, and an order to use it makes the leader convince it (Command.convince()). Its tooltip says what it thinks.
+func _hunch_slot(slot: SkillSlot, u: Unit, s: Skill, sense: int) -> void:
+	var h: Hunch.Take = null
+	if u and s and sense == 2 and not s.passive and battle.phase == Battle.Phase.TURNS and (u == command.leader or command.could_order(u)) and Hunch.situational(s):
+		h = Hunch.of(battle, u, s)
+	slot.set_hunch(h.verdict if h else &"")
+	if h == null or h.verdict == &"":
+		return
+	if h.verdict == Hunch.GOOD and h.target and unit_seen(h.target.cell) == h.target:
+		hunch_marks[h.target.cell] = true
+		slot.tooltip_text += "\n%s sees an opening for it on %s" % [_name(u), _name(h.target)]
+	elif h.verdict == Hunch.BAD:
+		slot.tooltip_text += "\n%s thinks it a bad idea now" % _name(u)
+
+
 func _hue_slot(slot: SkillSlot, u: Unit, s: Skill, r: Read) -> void:
 	if u == null or s == null:
 		slot.set_hue({}, {}, [] as Array[StringName])

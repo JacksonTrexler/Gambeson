@@ -16,6 +16,7 @@ const LOOKS := {
 	"anxious": {symbol = "~", turn = 0, col = Color(0.75, 0.8, 0.95)},  # drawn as squiggles (Overlay.float_anxiety); the word is for a reader of emotes
 	"friendly": {symbol = ":)", turn = 90, col = Color(0.5, 0.9, 0.5)},
 	"loving": {symbol = "<3", turn = 0, col = Color(1.0, 0.45, 0.65)},
+	"no": {symbol = "-_-", turn = 0, col = Color(0.8, 0.82, 0.88), shake = true},  # an order it won't take (Command.convince(); the user, 2026-12-28: "unit shakes their head and closes their eyes"): eyes shut, its head shaking
 }
 const FALLBACK := {symbol = "?", turn = 0, col = Color(0.8, 0.8, 0.8)}
 
