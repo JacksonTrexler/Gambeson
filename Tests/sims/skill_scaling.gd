@@ -8,6 +8,10 @@ extends SceneTree
 #   godot --headless --path . -s Tests/sims/skill_scaling.gd -- [ranks=5] [band=0.75] [drift=0.75] [all]
 # `band`: how far (share of the median) a skill's mean standing may sit off 1 before it is proposed a coefficient; `drift`: how far the top rank's standing may
 # differ from rank 1's (also a share). `all` prints every skill's row, not only the proposed ones. Util/nightly.sh adds the PROPOSE lines to summary.md.
+# record=docs/balance/rank-standing.md (the user, 2026-12-28: "keep track of which spells are good / bad at high / low rank | stat scaling, base power and
+# scaling should be curved") also writes the record: for every rated skill, its standing against its kind's median at rank 1 and at its top rank, its
+# stat lift (low to high investment, against the median lift), the shape of its rank curve and its stat curve (each step's gain, last against first:
+# diminishing = curved, even = linear, growing), and a verdict in words. Nightly keeps it current; a person reads it to pick what to tune.
 
 const FIELD_SCRIPT := "res://Tests/sims/field.gd"
 const INVESTMENTS := {&"low": 8, &"mid": 14, &"high": 20}  # every core stat's score
@@ -25,6 +29,7 @@ func _go() -> void:
 	var band := 0.75
 	var drift := 0.75
 	var every := false
+	var record := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("ranks="):
 			ranks = int(a.substr(6))
@@ -34,6 +39,8 @@ func _go() -> void:
 			drift = float(a.substr(6))
 		elif a == "all":
 			every = true
+		elif a.begins_with("record="):
+			record = a.substr(7)
 	var f: Variant = load(FIELD_SCRIPT).new()
 	f.isolate()
 	await f.open(self, 1, 12, 12)
@@ -109,7 +116,93 @@ func _go() -> void:
 	for id in ids:
 		counts[str(id).get_slice(":", 0)] = counts.get(str(id).get_slice(":", 0), 0) + 1
 	print("SCALE summary: %d skill ratings (%s), %d proposed (report only; no knob was changed)" % [ids.size(), ", ".join(counts.keys().map(func(k): return "%d %s" % [counts[k], k])), proposed])
+	if record != "":
+		_record(record, rows, med, ids, ranks)
 	quit()
+
+
+# The record (record=): one table per kind, a row per skill, then the tallies of how its kinds curve. Standing is worth per AP over its kind's median
+# in the same cell (rank, investment): 1 is the median. Stat lift is its worth at high investment over low, at rank 1, against the median's lift there.
+# A curve's shape is its last step's gain over its first (rank: rank 1 to 2 against the top two ranks, at mid investment; stat: low to mid against mid to
+# high, at rank 1): under CURVED it diminishes (curved), over GROWS it grows, between them it is even (linear).
+const CURVED := 0.85
+const GROWS := 1.15
+const STRONG := 1.5  # a standing past this is strong, under 1 / STRONG weak
+
+
+func _record(path: String, rows: Dictionary, med: Dictionary, ids: Array, ranks: int) -> void:
+	var lines: Array[String] = ["# Rank and stat standing (generated: Tests/sims/skill_scaling.gd record=%s; do not edit by hand)" % path, "",
+		"Worth per AP against the median of its kind at the same rank and investment (1 = the median). The user, 2026-12-28: \"keep track of which spells",
+		"are good / bad at high / low rank | stat scaling, base power and scaling should be curved\". Rank curve: the gain from rank 1 to 2 against the gain",
+		"between its top two ranks (mid investment); stat curve: low to mid investment against mid to high (rank 1). Curved: later steps gain less.", "",
+		"Investments: every core stat at %s. Ranks 1 to %d (or the skill's cap)." % [", ".join(INVESTMENTS.keys().map(func(k): return "%s %d" % [k, INVESTMENTS[k]])), ranks], ""]
+	var shapes := {}  # kind -> {rank shape: n} and {stat shape: n}
+	for kind: StringName in KINDS:
+		var mine := ids.filter(func(id): return str(id).get_slice(":", 0) == kind)
+		if mine.is_empty():
+			continue
+		lines.append_array(["## %s" % String(kind).capitalize(), "", "| Skill | Rank 1 | Top rank | Stat lift | Rank curve | Stat curve | Reads as |", "|---|---|---|---|---|---|---|"])
+		var tally: Dictionary = shapes.get_or_add(kind, {&"rank": {}, &"stat": {}})
+		for id in mine:
+			var row: Dictionary = rows[id]
+			var top := 1
+			for k: String in row:
+				top = maxi(top, int(k.split(":")[0]))
+			var st := func(r: int) -> float:  # its mean standing at rank r over the investments it has a worth in
+				var n := 0
+				var sum := 0.0
+				for inv in INVESTMENTS:
+					var k := "%d:%s" % [r, inv]
+					if row.has(k):
+						sum += row[k] / maxf(med["%s:%s" % [kind, k]], 0.0001)
+						n += 1
+				return sum / n if n > 0 else 0.0
+			var lo: float = st.call(1)
+			var hi: float = st.call(top)
+			var lift := 0.0
+			if row.has("1:low") and row.has("1:high") and row["1:low"] > 0.0:
+				var med_lift: float = float(med["%s:1:high" % kind]) / maxf(float(med["%s:1:low" % kind]), 0.0001)
+				lift = (float(row["1:high"]) / float(row["1:low"])) / maxf(med_lift, 0.0001)
+			var rank_shape := _shape(row.get("1:mid", 0.0), row.get("2:mid", 0.0), row.get("%d:mid" % (top - 1), 0.0), row.get("%d:mid" % top, 0.0)) if top >= 3 else "-"
+			var stat_shape := _shape(row.get("1:low", 0.0), row.get("1:mid", 0.0), row.get("1:mid", 0.0), row.get("1:high", 0.0))
+			tally[&"rank"][rank_shape] = tally[&"rank"].get(rank_shape, 0) + 1
+			tally[&"stat"][stat_shape] = tally[&"stat"].get(stat_shape, 0) + 1
+			var says: Array[String] = []
+			if lo >= STRONG:
+				says.append("strong at low rank")
+			elif lo > 0.0 and lo <= 1.0 / STRONG:
+				says.append("weak at low rank")
+			if top > 1 and hi >= STRONG:
+				says.append("strong at high rank")
+			elif top > 1 and hi > 0.0 and hi <= 1.0 / STRONG:
+				says.append("weak at high rank")
+			if lift >= STRONG:
+				says.append("leans hard on stats")
+			elif lift > 0.0 and lift <= 1.0 / STRONG:
+				says.append("barely scales with stats")
+			lines.append("| %s | %.2f | %.2f (%d) | %s | %s | %s | %s |" % [str(id).get_slice(":", 1), lo, hi, top, ("%.2f" % lift) if lift > 0.0 else "-", rank_shape, stat_shape, ", ".join(says) if not says.is_empty() else "middling"])
+		lines.append("")
+	lines.append_array(["## How the kinds curve", "", "| Kind | Rank curve | Stat curve |", "|---|---|---|"])
+	for kind in shapes:
+		var fmt := func(d: Dictionary) -> String: return ", ".join(d.keys().map(func(k): return "%s %d" % [k, d[k]]))
+		lines.append("| %s | %s | %s |" % [String(kind).capitalize(), fmt.call(shapes[kind][&"rank"]), fmt.call(shapes[kind][&"stat"])])
+	var f := FileAccess.open("res://" + path, FileAccess.WRITE)
+	if f == null:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://" + path.get_base_dir()))
+		f = FileAccess.open("res://" + path, FileAccess.WRITE)
+	f.store_string("\n".join(lines) + "\n")
+	f.close()
+	print("SCALE record: %s (%d skill ratings)" % [path, ids.size()])
+
+
+# The shape of a curve from its first step (a to b) and its last (c to d): curved where the last gains less than CURVED of the first, growing past GROWS, else linear.
+static func _shape(a: float, b: float, c: float, d: float) -> String:
+	var first := b - a
+	var last := d - c
+	if a <= 0.0 or b <= 0.0 or absf(first) < 0.0001:
+		return "flat" if absf(last) < 0.0001 else "-"
+	var k := last / first
+	return "curved" if k < CURVED else ("growing" if k > GROWS else "linear")
 
 
 # The kinds s is rated in: a hostile skill that deals damage is damage; one that puts a cc-bearing status on a foe, cc; an ally skill that mends or restores, heal;

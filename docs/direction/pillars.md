@@ -34,6 +34,11 @@ Repo home: `docs/direction/pillars.md`. Keep it under 120 lines. Add a pillar on
 - Every skill scales through a priced channel: rank → impact, rank → range, stat → impact, stat → range.
 - Low and high investment both have to be viable (the F261 wish). The nightly sweep checks that; you don't guess it.
 
+> "one thing ramut and luun agree on: mortal affairs are more interesting if everyone has a chance" (2026-12-28)
+
+- No temper, build or side should be a lost cause by design: a pious cleric that leans on its faith may lose more, but it should still win some (tune toward a chance, not toward zero).
+- A unit plays to win only as far as its wits and composure allow (`Scripts/Disposition.gd`); the rest follow their character.
+
 ## 4. Readable without reading
 
 > "gambeson should be a trpg some playstyles can actualize in without reading. illiterate berserkers can still evaluate what's going on with less finer detail but they only see FX, emotes, the units in front of them, impact etc." (2026-12-13)

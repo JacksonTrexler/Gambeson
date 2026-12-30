@@ -36,7 +36,7 @@ step "import" import.log $GODOT --headless --path . --import  # a pull leaves th
 step "meta sim" meta.log $GODOT --headless --path . -s Tests/sims/meta_sim.gd -- n=${META_N:-40}
 step "soak (30 seeds)" soak.log $GODOT --headless --path . -s Tests/run.gd -- soak combat
 step "busy_fight timing" busy_fight.log $GODOT --headless --path . -s Tests/sims/busy_fight.gd
-step "skill scaling" scaling.log $GODOT --headless --path . -s Tests/sims/skill_scaling.gd  # F261: report only
+step "skill scaling" scaling.log $GODOT --headless --path . -s Tests/sims/skill_scaling.gd -- record=docs/balance/rank-standing.md  # F261: report only; the rank and stat standing record (docs/balance/rank-standing.md) kept current
 # Util/ANALYTICS.md: the open field every night (ANALYTICS_N seeds) plus two of the five map scenarios, rotating by day of year (ANALYTICS_SC_N seeds each):
 # about 100 s a night (open 6 x 6 s, two scenarios 3 seeds each at 4-30 s a seed), each scenario in about two nights of five.
 SCEN=(choke water long fog stars)

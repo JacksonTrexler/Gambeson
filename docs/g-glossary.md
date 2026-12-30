@@ -42,11 +42,15 @@ His nemesis is Luun: a god who takes great joy in the complications and complexi
 
 Rich exploration and exploitation of Gambeson mechanics ought to be a reward in itself, and rewarded *in* itself. [user 2026-12-17]
 
+One thing Ramut and Luun agree on: mortal affairs are more interesting if everyone has a chance. [user 2026-12-28]
+
 ## Ramut
 
 Ramut is a god of vengeance and impulsivity: loves cinematic, engaging combat, and despises meta / cognitive complexity, as well as cheap strategies. Spectating the combat of mortals is his lone source of entertainment, is greatly frustrated when degenerate strategy or cognitive complexity ruins the fun. While filled with hatred, has love for stories snd the deeper lives and dreams of mortals, and wants to see them brought to any conclusion that brings closure and resolution. Suffers from black-and-white thinking. Boons offered by Ramut protect and encourage roleplay components of gambeson. The game is complicated, but enjoying it shouldn’t have to be. [user 2026-12-17]
 
 Luun is his nemesis. [user 2026-12-17]
+
+One thing Ramut and Luun agree on: mortal affairs are more interesting if everyone has a chance. [user 2026-12-28]
 
 ## Garbulon
 
