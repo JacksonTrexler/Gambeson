@@ -119,6 +119,11 @@ offhand".
   [set=0:weapon=...]` (a tall canvas, so the leap and the raised blade aren't cut off), then `python3 Util/folk_jump_gif.py /tmp/jmp
   out.gif 8 "labels|..." keys.png`: `r14-jump.gif`, `r14-jump-keys.png`.
 
+## Moves
+
+The other moves every unit plays (jump, guard, duck, roll, cover, sneak, backstab, backflip, pirouette, twirl), authored through
+Bioforge's verbs and timed by the same phases (with `quick` and `fast` phases of their own): docs/folk/moves.md.
+
 ## Look samples
 
 Jackson, 2026-12-28: "samples for unit looking left, center, right, up, down". `godot --headless --path . -s Util/folk_look_capture.gd --

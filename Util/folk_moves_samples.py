@@ -134,25 +134,25 @@ def keys_png(idx):
 
 def guards_png(idx):
     figs = list(idx.keys())
-    names = ["shield", "weapon", "bare arms", "two-hander"]
+    names = ["shield", "weapon", "bare arms", "two-hander (its own guard)"]
     per = [by_anim(idx[n]) for n in figs]
     c0 = Image.open(idx[figs[0]][0][0]).size
     cw, ch = c0[0] * Z, c0[1] * Z
     LH = 16
     cols = [("guard", "rest"), ("guard", "hold"), ("duck_cover", "hold")]
-    W = 90 + len(cols) * cw
+    W = 150 + len(cols) * cw
     H = LH + len(figs) * ch
     img = Image.new("RGBA", (W, H), BG)
     d = ImageDraw.Draw(img)
     for ci, (m, st) in enumerate(cols):
-        label(d, (90 + ci * cw + 6, 2), {"rest": "standing", "hold": "held"}[st] + " " + LABELS[m] if m != "guard" or st != "rest" else "standing", TEXT)
+        label(d, (150 + ci * cw + 6, 2), {"rest": "standing", "hold": "held"}[st] + " " + LABELS[m] if m != "guard" or st != "rest" else "standing", TEXT)
     for fi in range(len(figs)):
         gy = ground(idx[figs[fi]][0][0])
         label(d, (6, LH + fi * ch + ch // 2 - 6), names[fi] if fi < len(names) else figs[fi], TEXT)
         for ci, (m, st) in enumerate(cols):
             fs = per[fi][m]
             pick = fs[0] if st == "rest" else next((f for f in fs if f[5] == st and f[7] == 0), fs[len(fs) // 2])
-            img.alpha_composite(cell_img(pick[0], Z, gy), (90 + ci * cw, LH + fi * ch))
+            img.alpha_composite(cell_img(pick[0], Z, gy), (150 + ci * cw, LH + fi * ch))
     img.save(OUT + "/r16-guards.png")
     print(OUT + "/r16-guards.png", W, H)
 

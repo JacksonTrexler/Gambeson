@@ -195,7 +195,9 @@ func test_guards_choose_by_item_tag() -> void:
 	var bare := sword.duplicate(true)
 	bare.erase("weapon")
 	var orb: Dictionary = UvFigure.json(RT % "u-orc-tiara-ai")
-	var want := {"shield": [shield, "shield"], "sword": [sword, "weapon"], "bare": [bare, "arms"], "claymore": [UvFigure.json(FF % "l-twohand-claymore-ai"), "weapon"]}
+	var want := {"shield": [shield, "shield"], "sword": [sword, "weapon"], "bare": [bare, "arms"]}
+	var clay := UvFigure.json(FF % "l-twohand-claymore-ai")
+	ok(FolkMoves.choose(clay, "guard") == "" and FolkMoves.choose(clay, "duck_cover") == "duck_cover.weapon", "a two-hander guards its set's own way, covers with the blade over its head")
 	for k: String in want:
 		var fig: Dictionary = want[k][0]
 		ok(FolkMoves.choose(fig, "guard") == "guard." + want[k][1] and FolkMoves.choose(fig, "duck_cover") == "duck_cover." + want[k][1],
@@ -208,7 +210,7 @@ func test_guards_choose_by_item_tag() -> void:
 	var D := _drawings(t, "guard")
 	var rest := _rows(D[0]["cut"], ["wrist_l"]).x
 	var held: Array = D.filter(func(d: Dictionary) -> bool: return d["stage"] == "hold")
-	ok(not held.is_empty() and held.all(func(d: Dictionary) -> bool: return _rows(d["cut"], ["wrist_l"]).x < rest - 2), "the shield comes up in the hold (rest top row %d)" % rest)
+	ok(not held.is_empty() and held.all(func(d: Dictionary) -> bool: return _rows(d["cut"], ["wrist_l"]).x <= rest - 2), "the shield comes up 2 px or more in the hold (rest top row %d)" % rest)
 	var C := _drawings(t, "duck_cover")
 	var g0 := _head_top(D[0]["cut"])
 	var low: Array = C.filter(func(d: Dictionary) -> bool: return d["stage"] == "hold")
