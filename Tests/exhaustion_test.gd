@@ -55,7 +55,7 @@ func test_counts() -> void:
 	ok(same(v(1).ap_cost(crushing, &"energy"), 4.0 * (1.0 + 0.1 / 3)) and v(1).cost_from(crushing, &"energy") == 2, "Crushing Blow after a Strike: a tenth a third more AP, and no cost under half a point")
 	ok(b.cast(v(1), crushing, v(3)) and v(1).energy == 8, "paid at that")
 	ok(same(e.of(kick), 1.0 / 3 + 0.5) and not e.bites(kick), "Crushing Blow counts half on Kick, the other martial skill: still mild")
-	ok(e.note(crushing) == "exhausted x1.33", e.note(crushing))
+	ok(e.note(crushing) == "exhausted x1.33, 15% weaker", "the note: its cost's pressure, and what its repeat and Strike (a strength skill) take off what it does: %s" % e.note(crushing))
 	ok(b.cast(v(1), missile, v(3)) and same(e.of(hex), 1.0) and e.bites(hex), "three different skills in a turn: the 4th (Hex) bites")
 	ok(same(v(1).ap_cost(hex, &"energy"), 6.0) and v(1).cost_from(hex, &"energy") == 3, "Hex as 4th: 4 x 1.5 AP, 2 + 1 Energy")
 	ok(same(v(3).exhaustion.of(strike), 0.0), "each unit keeps its own count")
@@ -86,7 +86,7 @@ func test_burnout() -> void:
 	ok(u.price(hex) == 4 and u.price(hex, mana) == 4, "Hex: 2 + 1.5 -> 4, Mana or not")
 	ok(u.price(sola) == 4 and u.price(sola, mana) == 5, "Sola: 2 + 1.875 -> 4 in Energy; in Mana 2 + 2.8 -> 5")
 	ok(same(u.ap_cost(sola, &"energy"), 3.0 * 1.9375), "its AP harsher too, not by Mana")
-	ok(u.exhaustion.note(sola) == "burnout x1.5" and u.exhaustion.note(hex) == "exhausted x1.5", "and says so")
+	ok(u.exhaustion.note(sola).begins_with("burnout x1.5") and u.exhaustion.note(hex).begins_with("exhausted x1.5"), "and says so: %s, %s" % [u.exhaustion.note(sola), u.exhaustion.note(hex)])
 	u.exhaustion.uses.clear()
 	u.exhaustion.used(hex)
 	ok(same(u.exhaustion.rate(sola), 1.0 + 0.1 * 0.5 * 1.25) and u.price(sola, mana) == 2, "below the bite, mild for it too")
@@ -218,3 +218,36 @@ func test_ai_and_hud() -> void:
 	ok(is_equal_approx(sl.exhausted, 1.0) and not Glossary.plain(sl.tooltip_text).begins_with("Exhausted"), "its slot shows the use counted as a pip, not in words (%s)" % sl.tooltip_text)
 	ok(&"exhaustion" in Glossary.TERMS and "Exhaustion" in Guide.text(&"skills") and "Exhaustion" in Guide.text(&"conditions"), "and the Guide explains it")
 	h.free()
+
+
+# Diminishing returns (Exhaustion.potency(); the user, 2026-12-28): past the bite a worn skill does less, by its own repeats (whole), its
+# skill set's (half) and the stat it scales on (half), never the busyness of unrelated skills, down to FLOOR; Battle's damage reads it,
+# forecast and blow alike, and the use being cast keeps what it was paid at.
+func test_potency() -> void:
+	for s in [crushing, kick, sola, hex]:
+		v(1).learned.append(slot(s)); v(1).sync_bar()
+	worn(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
+	soak(v(3), 100)
+	var e := v(1).exhaustion
+	var fresh: float = Battle.damage_range(v(1), crushing, v(3), b).avg
+	ok(same(e.potency(crushing), 1.0), "fresh: it does all it does")
+	e.used(crushing)
+	e.open = null
+	ok(same(e.pressing(crushing), 1.0) and same(e.potency(crushing), 1.0 - Exhaustion.DULL), "its 2nd use: a tenth weaker (%s)" % e.potency(crushing))
+	ok(Battle.damage_range(v(1), crushing, v(3), b).avg < fresh, "the forecast reads it (%s < %s)" % [Battle.damage_range(v(1), crushing, v(3), b).avg, fresh])
+	ok(same(e.pressing(kick), 0.5) and same(e.potency(kick), 1.0), "Kick, the other martial skill: half a unit, under the bite")
+	ok(same(e.pressing(sola), 0.0) and same(e.potency(sola), 1.0), "an unrelated skill: nothing")
+	ok(e.note(crushing).ends_with("10% weaker"), e.note(crushing))
+	e.used(crushing)
+	ok(same(e.held[crushing], 1.0 - Exhaustion.DULL) and same(e.potency(crushing), 1.0 - Exhaustion.DULL), "the use being cast reads what it was paid at")
+	e.open = null
+	ok(same(e.potency(crushing), 1.0 - 2.0 * Exhaustion.DULL), "...and the next, fresh, two tenths off")
+	e.uses[crushing] = 50.0
+	ok(same(e.potency(crushing), Exhaustion.FLOOR), "never below FLOOR")
+	e.uses.clear()
+	e.used(sola)
+	e.used(sola)
+	e.open = null
+	ok(same(e.potency(sola), 1.0 - 2.0 * Exhaustion.DULL * Burnout.PENALTY), "Burnout's penalty scales it as it scales the cost (%s)" % e.potency(sola))
+	Exhaustion.on = false
+	ok(same(e.potency(sola), 1.0), "switched off: nothing")

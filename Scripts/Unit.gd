@@ -695,7 +695,7 @@ var banner: Node2D  # its trinket's trim (Item.trim()) as a little banner over i
 
 func _init() -> void:
 	exhaustion.ease = func() -> float: return 1.0 + maxf(stat(&"stamina"), 0.0)  # Stamina: its counts / (rank + 1)
-	exhaustion.penalty = func(s: Skill) -> float: return Burnout.penalty(self, s) * wear_penalty() * groomed()  # Burnout: int skills wear harder
+	exhaustion.penalty = func(s: Skill) -> float: return Burnout.penalty(self, s) * wear_penalty() * groomed() * (1.0 - clampf(stat(&"wear_ease"), 0.0, 0.9))  # Burnout: int skills wear harder; wear_ease (Overtime) eases it
 	exhaustion.rank = func(s: Skill) -> int: return rank(s)
 	exhaustion.weight = func(s: Skill) -> float: return skill_stat(&"exhaust", s) if lends(&"exhaust") else 1.0  # Surge: a use counts x its rank
 
@@ -3510,7 +3510,7 @@ func sap_power(n: int) -> void:
 func refit() -> void:
 	var authored := max_energy if starkind() > 0 else max_hp - _hp_bonus
 	var grown := authored + (0 if starkind() > 0 else level_hp())
-	var bonus := roundi(stat(&"max_hp")) - roundi(stat(&"asphyxia") * grown) - int(burnt.get(&"hp", 0))
+	var bonus := roundi(stat(&"max_hp")) - roundi(stat(&"asphyxia") * grown) - roundi(stat(&"hp_cut") * grown) - int(burnt.get(&"hp", 0))  # hp_cut: a share off base and level HP (Overtime)
 	max_hp = maxi(grown + bonus, 1)
 	_hp_bonus = max_hp - authored
 	altered()

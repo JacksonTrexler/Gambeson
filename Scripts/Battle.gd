@@ -1884,7 +1884,7 @@ func afflict_of(caster: Unit, skill: Skill, target: Unit, e: Effect, r: int, ri:
 	a.turns += int(req[3]) if a.turns > 0 else 0  # a contingency's + turns (Requirement.turns)
 	a.extra = 1 if a.turns and target.faction == turn else 0
 	a.rank = ri if e.per_rank else r
-	a.scale = strength * (m.statf(maxf(caster.mod(e.by_mod), 0.0), &"stat_impact") if e.by_mod else 1.0) * (1.0 + float(req[4]))  # Rejuvinate's distance, Interdict's str mod, a contingency's strength
+	a.scale = strength * (m.statf(maxf(caster.mod(e.by_mod), 0.0), &"stat_impact") if e.by_mod else 1.0) * (1.0 + float(req[4])) * caster.exhaustion.potency(skill)  # Rejuvinate's distance, Interdict's str mod, a contingency's strength, overuse (Exhaustion.potency())
 	Unit.altered()
 	return a
 
@@ -1895,6 +1895,9 @@ static func mend_of(caster: Unit, skill: Skill, ri: int, zeal := 0, more := 0, i
 	var h := CastPlan.Mend.new()
 	var raw := skill.heal_raw(caster) if skill.heal_mods else 0.0  # luck's rounding of it, for the number's face (the rest is whole)
 	h.hp = skill.healing(caster) + (zeal if skill.stat() in skill.heal_mods else 0) + more + impact if skill.heal_mods or skill.heal_bonus else 0
+	var keeps := caster.exhaustion.potency(skill)  # overuse: a worn heal mends less (Exhaustion.potency()), never under 1 where it mended
+	if keeps < 1.0 and h.hp > 0:
+		h.hp = maxi(roundi(h.hp * keeps), 1)
 	h.power = skill.clears(ri)
 	h.per_wound = skill.per_wound * ri
 	h.rounded = Luck.rounded(raw, caster.rounded(raw)) if raw != 0.0 else 0
@@ -1930,7 +1933,7 @@ static func blow_of(caster: Unit, skill: Skill, target: Unit, b: Battle, ri: int
 	var betrayal := caster.stat(&"betrayal", tags)  # more damage to a target that trusts it: it never saw it coming (Rake)
 	if betrayal > 0.0 and not (foe and b and target and b._trusts(target, caster)):
 		betrayal = 0.0
-	bl.mult = 1.0 + caster.stat(&"damage", tags) + betrayal + discipline_damage(caster, skill)
+	bl.mult = (1.0 + caster.stat(&"damage", tags) + betrayal + discipline_damage(caster, skill)) * caster.exhaustion.potency(skill)  # overuse: a worn skill does less (Exhaustion.potency())
 	bl.route = &"siphon" if &"siphon" in tags else (&"energy" if &"energy" in tags else (&"direct" if t.direct else &"hit"))
 	bl.carry = skill.carry_of(ri)
 	if b and target and target != caster:  # what passives add to a landing attack and cut from a hit (Behaviour.adds(), spared()): as resolution runs them
@@ -2604,6 +2607,7 @@ func _settle_wear() -> void:
 	var open := _wears
 	_wears = []
 	for w in open:
+		w.caster.exhaustion.open = null  # its cast is over: potency() reads the skill fresh again
 		for x in w.caster.on_passives:  # a passive that kept some of the use off its count signs itself (Deathlust)
 			for h in x.skill.behaviours:
 				var kept := w.uses
