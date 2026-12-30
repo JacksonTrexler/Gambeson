@@ -217,7 +217,7 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 			u.set_meta(&"intent", guess)  # what it guesses its leader would go for, followed or opposed: _hunted() pulls to it too
 		if u.mod(&"intelligence") > 0 and Anticipation.depth(u) > 0:
 			u.set_meta(&"heroics", Social.heroics(u, Social.success(u, Anticipation.foes(b, u, reads))))  # a clever unit's heroics shrink as it reads the odds down
-		_disposed(b, u, reads)  # its character: whom it fears, whether the fight daunts it (Disposition)
+		b.planned(func() -> void: _disposed(b, u, reads))  # its character: whom it fears, whether the fight daunts it (Disposition); weighed, not done: Exposure's reckoning draws nothing on the rng
 		await Pace.breathe()
 	_phase("escape")
 	if b.held_by(u):
