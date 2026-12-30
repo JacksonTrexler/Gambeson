@@ -270,8 +270,17 @@ func test_foresees_roll_nothing() -> void:
 	rng = b.rng.state
 	AI._disposed(b, v(1), reads)
 	ok(v(1).get_meta(&"daunted", false), "(the reading reached the daunted reckoning)")
+	var foes_dex := [v(3).dexterity, v(4).dexterity]
+	v(3).dexterity = 16  # (and they dodge: a blow on a foe is priced with the Evade it would plan, Battle.dodge_stakes(), whose lines flip coins)
+	v(4).dexterity = 16
+	v(3).refresh()
+	v(4).refresh()
 	AI._pick(b, v(1), reads)
 	ok(b.rng.state == rng, "an AI turn's reading of the fight and its choice roll nothing")
+	v(3).dexterity = foes_dex[0]
+	v(4).dexterity = foes_dex[1]
+	v(3).refresh()
+	v(4).refresh()
 	for k in [&"feared", &"daunted", &"leans"]:
 		v(1).remove_meta(k)
 	v(1).intelligence = wits[0]

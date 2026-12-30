@@ -8295,7 +8295,7 @@ func dodge_stakes(u: Unit, s: Skill, t: Unit, eyes: Unit = null) -> Array[float]
 	var ev := evasion_for(t, [t.cell] as Array[Vector2i], DEX_REACH)
 	var caught := 0.0
 	var unable := 1.0
-	if plan_evasion(ev):
+	if planned(func() -> bool: return plan_evasion(ev)):  # a forecast, never the dodge: pricing its tiles' lines flips coins (Battle.planned(): the rng put back)
 		var dc := Difficulty.shifted(EVADE_DIFFICULTY, maxi(u.rank(s), 1), ev.rungs())
 		caught = 1.0 - Battle.odds(t, &"dexterity", null, ceili(dc * 0.75), {role = &"defensive"})  # (evade(): under a quarter off the DC is only half)
 		unable = 0.0
