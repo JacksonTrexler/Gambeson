@@ -1,0 +1,31 @@
+{
+ "kind": "bioforge",
+ "title": "duck and cover with the weapon ??",
+ "ai": true,
+ "say": [
+  "style steady",
+  "weapon none",
+  "move duck_cover.weapon 5 12 once",
+  "frame 1",
+  "stage dip",
+  "pose lean:12 arm_l_upper:20 arm_l_fore:60 arm_r_upper:30 arm_r_fore:70 leg_l_thigh:45 leg_l_shin:-45 leg_r_thigh:60 leg_r_shin:-30 weapon_angle:40 head_x:0 head_y:1",
+  "hair up 2",
+  "frame 2",
+  "stage brace",
+  "pose lean:14 arm_l_upper:80 arm_l_fore:140 arm_r_upper:130 arm_r_fore:160 leg_l_thigh:85 leg_l_shin:-55 leg_r_thigh:100 leg_r_shin:-35 weapon_angle:165 squint:1 head_x:0 head_y:1",
+  "mouth closed",
+  "hair down 1",
+  "frame 3",
+  "stage hold",
+  "pose lean:14 arm_l_upper:80 arm_l_fore:140 arm_r_upper:130 arm_r_fore:160 leg_l_thigh:85 leg_l_shin:-55 leg_r_thigh:100 leg_r_shin:-35 weapon_angle:165 squint:1 head_x:0 head_y:1",
+  "mouth closed",
+  "frame 4",
+  "stage hold",
+  "pose lean:14 arm_l_upper:80 arm_l_fore:140 arm_r_upper:130 arm_r_fore:160 leg_l_thigh:85 leg_l_shin:-55 leg_r_thigh:100 leg_r_shin:-35 weapon_angle:165 squint:1 head_x:0 head_y:1",
+  "mouth closed",
+  "frame 5",
+  "stage up",
+  "pose lean:5 arm_l_upper:0 arm_l_fore:20 arm_r_upper:20 arm_r_fore:45 leg_l_thigh:10 leg_l_shin:-20 leg_r_thigh:30 leg_r_shin:-5 weapon_angle:60",
+  "hair down 1"
+ ]
+}

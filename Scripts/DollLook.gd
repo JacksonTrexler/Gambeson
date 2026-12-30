@@ -128,6 +128,9 @@ static func _holds(u: Unit, skill: Skill, word: String) -> bool:
 		return held(u) != &"unarmed"
 	if word.begins_with("tag:"):
 		return u.has_tag(StringName(word.trim_prefix("tag:")))
+	if word.begins_with("knows:"):  # a skill it knows carries the tag (anims.json moves: a jump skill upgrades its step over a ledge)
+		var t := StringName(word.trim_prefix("knows:"))
+		return u.learned.any(func(sl: Slot) -> bool: return sl != null and sl.skill != null and t in sl.skill.tags)
 	if word.begins_with("bears:"):
 		return not u.afflicted(StringName(word.trim_prefix("bears:"))).is_empty()
 	if word.begins_with("stat:"):
@@ -157,6 +160,25 @@ static func held(u: Unit) -> StringName:
 		if p and p.slot == &"weapon":
 			return StringName(p.info().get("class", "blade"))
 	return &"blade"
+
+
+# What it walks with (anims.json moves.walk): sneak while hidden (a concealment status), else walk (docs/folk/moves.md).
+static func walk_anim(u: Unit) -> StringName:
+	var m := String((PartData.table("anims").get("moves", {}) as Dictionary).get("walk", {}).get("fallback", "walk"))
+	var t: Dictionary = (PartData.table("anims").get("moves", {}) as Dictionary).get("walk", {})
+	for r: Dictionary in t.get("rules", []):
+		if (r.get("when", []) as Array).all(func(w: String) -> bool: return _holds(u, null, w)):
+			return StringName(r["move"])
+	return StringName(m)
+
+
+# The move it plays for a step up or down a ledge (anims.json moves.over): jump when it knows a skill tagged jump, else &"" (it walks).
+static func over_anim(u: Unit) -> StringName:
+	var t: Dictionary = (PartData.table("anims").get("moves", {}) as Dictionary).get("over", {})
+	for r: Dictionary in t.get("rules", []):
+		if (r.get("when", []) as Array).all(func(w: String) -> bool: return _holds(u, null, w)):
+			return StringName(r["move"])
+	return StringName(String(t.get("fallback", "")))
 
 
 # The downed pose it takes (anims.json downed_poses): sword, staff, berserker, performer or unarmed.

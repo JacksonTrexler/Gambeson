@@ -154,6 +154,9 @@ func _bio(opt: Dictionary) -> int:
 		if not path in wrote:
 			wrote.append(path)
 	if wrote.is_empty():
+		if doc.edited.values().any(func(h: Dictionary) -> bool: return bool(h.get("shared", false))):
+			print("bioforge: the overlay already holds these frames (nothing to write)")  # a move's recipe replayed again: idempotent (docs/folk/moves.md)
+			return 0
 		printerr("bioforge: the lines changed no frame, painted nothing and wrote no file")
 		return 1
 	print("added %s%s" % [", ".join(wrote), " (then python3 Util/folk.py bake)" if not edit.is_empty() else ""])

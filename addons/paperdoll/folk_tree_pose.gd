@@ -422,9 +422,101 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		rolled(placed, int(pose["roll"]))
 	if int(pose.get("veil", 0)) > 0 and FolkFacing.enabled:  # the face bowed under its hair (a jump attack's kneel: docs/folk/combat.md)
 		veiled(placed, int(pose["veil"]))
+	if FolkFacing.enabled and pose.get("hair") is Array and int(pose["hair"][1]) > 0:  # hair thrown about (a jump, a flip, a twirl): no lone speck of it
+		_lone_hair(placed)
+	if pose.get("mirror", false) or posmod(int(pose.get("spin", 0)), 4) != 0:  # a spin's back half, a flip's or a roll's quarter turns (docs/folk/moves.md)
+		turned(placed, joints, lights, pose)
 	for i in placed.size():
 		placed[i]["z"] = i
 	return {"layers": placed, "joints": joints, "pose": pose, "lights": lights}
+
+
+# The whole drawing turned as one, by exact pixel moves (no resampling, so nothing jags; docs/folk/moves.md): pose "mirror" flips it left
+# for right about the pelvis's column (a spin's back half: the facing model has no back view, so a turn goes 3/4, profile, the other
+# profile, 3/4 the other way, front), pose "spin" turns it n quarter turns counterclockwise on screen about the pelvis (a backflip 1, 2, 3;
+# a forward roll 3, 2, 1), then sets it back on the lowest row it had (a roll stays on the ground, a flip at its height). Layers, their
+# stamps, the joints and the lights all move together, so the parts stay attached.
+static func turned(placed: Array, joints: Dictionary, lights: Array, pose: Dictionary) -> void:
+	var mir := bool(pose.get("mirror", false))
+	var q := posmod(int(pose.get("spin", 0)), 4)
+	var piv: Vector2i = joints.get("pelvis", joints.get("torso", Vector2i.ZERO))
+	var low0 := _lowest(placed)
+	var f := func(k: Vector2i) -> Vector2i:
+		var d := k - piv
+		if mir:
+			d.x = -d.x
+		for _i in q:
+			d = Vector2i(d.y, -d.x)
+		return piv + d
+	for L: Dictionary in placed:
+		L.erase("tex_of")  # (its texture is another cut's, unturned)
+		for key: String in ["px", "stamp"]:
+			if L.get(key) is Dictionary:
+				var out := {}
+				for k: Variant in L[key]:
+					if k is Vector2i:
+						out[f.call(k)] = L[key][k]
+				L[key] = out
+	for n: String in joints:
+		joints[n] = f.call(joints[n])
+	for l: Dictionary in lights:
+		if l.get("at") is Vector2:
+			l["at"] = Vector2(f.call(Vector2i(roundi((l["at"] as Vector2).x), roundi((l["at"] as Vector2).y))))
+	if q == 0:
+		return
+	var dy := low0 - _lowest(placed)
+	if dy == 0:
+		return
+	for L: Dictionary in placed:
+		for key: String in ["px", "stamp"]:
+			if L.get(key) is Dictionary:
+				var out := {}
+				for k: Variant in L[key]:
+					if k is Vector2i:
+						out[(k as Vector2i) + Vector2i(0, dy)] = L[key][k]
+				L[key] = out
+	for n: String in joints:
+		joints[n] = (joints[n] as Vector2i) + Vector2i(0, dy)
+	for l: Dictionary in lights:
+		if l.get("at") is Vector2:
+			l["at"] = (l["at"] as Vector2) + Vector2(0, dy)
+
+
+# A hair pixel touching nothing else drawn (no 8-neighbour in any layer) is dropped: thrown hair (pose "hair", the jostle) can leave a lone
+# speck past the hair's edge, which reads as dirt and comes apart from the figure (docs/folk/moves.md).
+static func _lone_hair(placed: Array) -> void:
+	var on := {}
+	for L: Dictionary in placed:
+		for k: Variant in L.get("px", {}):
+			on[k] = true
+	for L: Dictionary in placed:
+		if not String(L["name"]).begins_with("hair"):
+			continue
+		var px: Dictionary = L["px"]
+		var lone: Array = []
+		for k: Vector2i in px:
+			var near := false
+			for dy in [-1, 0, 1]:
+				for dx in [-1, 0, 1]:
+					if (dx != 0 or dy != 0) and on.has(k + Vector2i(dx, dy)):
+						near = true
+			if not near:
+				lone.append(k)
+		if not lone.is_empty():
+			var out := px.duplicate()
+			for k: Vector2i in lone:
+				out.erase(k)
+			L["px"] = out
+			L.erase("tex_of")
+
+
+static func _lowest(placed: Array) -> int:
+	var lo := -1048576
+	for L: Dictionary in placed:
+		for k: Variant in L.get("px", {}):
+			if k is Vector2i:
+				lo = maxi(lo, (k as Vector2i).y)
+	return lo
 
 
 # The head tipped by deg degrees (pose "roll": + back, the face up and the crown back; - forward, the chin down), every layer on the head
@@ -1031,6 +1123,8 @@ static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float, s
 		return a
 	if t >= 1.0:
 		return b
+	if bool(a.get("mirror", false)) != bool(b.get("mirror", false)) or posmod(int(a.get("spin", 0)), 4) != posmod(int(b.get("spin", 0)), 4):
+		return a if t < 0.5 else b  # a turn of the whole drawing (turned) has no way between: held, then the next (docs/folk/moves.md)
 	var out := eased(a, b, t)
 	var W := walk(fig, a, b, sa, sb)
 	var Bd := FolkBuild.body_of(fig)

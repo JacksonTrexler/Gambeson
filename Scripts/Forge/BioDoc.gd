@@ -15,9 +15,15 @@ extends RefCounted
 const POSE_KEYS := {"lean": ["lean"], "turn": ["turn"], "shift_x": ["x"], "air": ["air"], "arm_l_upper": ["al", 0], "arm_l_fore": ["al", 1],
 		"arm_r_upper": ["ar", 0], "arm_r_fore": ["ar", 1], "leg_l_thigh": ["ll", 0], "leg_l_shin": ["ll", 1], "leg_r_thigh": ["lr", 0],
 		"leg_r_shin": ["lr", 1], "tilt": ["tilt"], "gaze": ["gaze"], "eyes": ["eyes"], "mouth": ["mouth"], "nose": ["nose"],
-		"weapon_angle": ["w"], "weapon_over": ["over"], "hair": ["hair"], "tags": ["tags"]}
-const UNSET := {"tilt": -1, "gaze": -1, "mouth": "own", "nose": "rest", "hair": null, "tags": null}  # written as no key at all
-const DEFAULT := {"lean": 0.0, "turn": 0, "shift_x": 0.0, "air": 0.0, "eyes": "open", "weapon_over": false}  # what a pose without the key means
+		"weapon_angle": ["w"], "weapon_over": ["over"], "hair": ["hair"], "tags": ["tags"],
+		# a move's keys (docs/folk/moves.md): the head tipped, facing, veiled, its offset on the neck; the whole drawing mirrored or turned; the
+		# frame's stage (its timing), smear ({part: degree} on a fast key), the hands' grip on what they hold
+		"roll": ["roll"], "facing": ["facing"], "veil": ["veil"], "squint": ["squint"], "head_x": ["head", 0], "head_y": ["head", 1],
+		"spin": ["spin"], "mirror": ["mirror"], "stage": ["stage"], "smear": ["smear"], "two": ["two"], "own_hand": ["own_hand"],
+		"palm_off": ["palm_off"], "hold": ["hold"], "back": ["back"]}
+const UNSET := {"tilt": -1, "gaze": -1, "mouth": "own", "nose": "rest", "hair": null, "tags": null, "roll": 0, "veil": 0, "squint": 0,
+		"spin": 0, "mirror": false, "stage": "", "smear": {}, "two": false, "own_hand": false, "palm_off": false, "hold": null}  # written as no key at all
+const DEFAULT := {"lean": 0.0, "turn": 0, "shift_x": 0.0, "air": 0.0, "eyes": "open", "weapon_over": false, "facing": 2, "back": []}  # what a pose without the key means
 const CLEAR := Color(0, 0, 0, 0)
 
 var style := "steady"
@@ -25,6 +31,9 @@ var wset := ""
 var anim := "walk"
 var figure := ""  # a Tavern preset's figure; "": the wanderer
 var poses: Array = []
+var shared := false  # the animation open is a move every style plays (the rig's moves: saved there, not under the style; docs/folk/moves.md)
+var fps := 12.0  # a move's keys a second and whether it loops (a style's animation keeps its own: anim_edit)
+var loop := false
 var frame_k := 0:
 	set(v):
 		frame_k = v
@@ -58,13 +67,16 @@ var dirty := {}
 
 var view: Dictionary:
 	get:
-		return {style = style, wset = wset, anim = anim, figure = figure, poses = poses, frame_k = frame_k}
+		return {style = style, wset = wset, anim = anim, figure = figure, poses = poses, frame_k = frame_k, shared = shared, fps = fps, loop = loop}
 	set(v):
 		style = String(v.get("style", style))
 		wset = String(v.get("wset", wset))
 		anim = String(v.get("anim", anim))
 		figure = String(v.get("figure", figure))
 		poses = v.get("poses", poses)
+		shared = bool(v.get("shared", is_move(style, wset, anim)))
+		fps = float(v.get("fps", fps))
+		loop = bool(v.get("loop", loop))
 		frame_k = int(v.get("frame_k", 0))
 		_held()
 		dirty["view"] = true
@@ -83,7 +95,7 @@ func key() -> String:
 
 
 func _held() -> void:
-	edited[key()] = {style = style, wset = wset, anim = anim, poses = poses}
+	edited[key()] = {style = style, wset = wset, anim = anim, poses = poses, shared = shared, fps = fps, loop = loop}
 
 
 # The frames of anim for style and wset as last left here (unsaved edits kept), else as the rig has them, as full poses; [] if no such animation.
@@ -95,18 +107,40 @@ func frames_for(st: String, ws: String, an: String) -> Array:
 
 
 static func frames_of(st: String, ws: String, an: String) -> Array:
-	var A := UvFolk.armed(UvFolk.anims(st), ws)
+	var A := anims_of(st, ws)
 	if not A.has(an):
 		return []
 	return (A[an]["frames"] as Array).map(func(p: Dictionary) -> Dictionary: return UvFolk.full(st, p))
 
 
+# The animations Bioforge edits for a style and weapon set: the style's (with the set's arms), then the moves every style plays (the rig's
+# moves, docs/folk/moves.md) that the style has none of its own of.
+static func anims_of(st: String, ws: String) -> Dictionary:
+	var A := UvFolk.armed(UvFolk.anims(st), ws)
+	if FolkMoves.R().is_empty():
+		return A
+	A = A.duplicate()
+	for n: String in FolkMoves.names():
+		if not A.has(n):
+			A[n] = FolkMoves.R()[n]
+	return A
+
+
+# Whether animation an of a style is one of the moves (none of the style's own by that name).
+static func is_move(st: String, ws: String, an: String) -> bool:
+	return FolkMoves.is_move(an) and not UvFolk.armed(UvFolk.anims(st), ws).has(an)
+
+
 # The view after opening animation an (idle when the style has no such one): what the style, weapon, anim and figure verbs write.
 func view_for(st: String, ws: String, an: String, fig: String) -> Dictionary:
-	var A := UvFolk.armed(UvFolk.anims(st), ws)
+	var A := anims_of(st, ws)
 	if not A.has(an):
 		an = "idle"
-	return {style = st, wset = ws, anim = an, figure = fig, poses = frames_for(st, ws, an), frame_k = 0}
+	var mv := is_move(st, ws, an)
+	var k := "%s|%s|%s" % [st, ws, an]
+	var f := float(edited[k].fps) if edited.has(k) else float(A[an].get("fps", 12))
+	var lp := bool(edited[k].loop) if edited.has(k) else bool(A[an].get("loop", false))
+	return {style = st, wset = ws, anim = an, figure = fig, poses = frames_for(st, ws, an), frame_k = 0, shared = mv, fps = f, loop = lp}
 
 
 const WANDERER := "res://Assets/uv/folk/figures/a-wanderer-ai.json"
@@ -230,11 +264,30 @@ static func anim_edit(st: String, ws: String, an: String, changes: Dictionary) -
 	return {"styles": {st: {"anims": {an: a}}}}
 
 
+# A move's edit (the rig's moves, docs/folk/moves.md): the whole move, every frame as held, its keys a second and whether it loops, so a
+# move made anew or of another length replaces what the rig had.
+static func move_edit(an: String, frames: Array, f: float, lp: bool) -> Dictionary:
+	var R := UvFolk.R()
+	var was: Dictionary = (R.get("moves", {}) as Dictionary).get(an, {}) if R.get("moves") is Dictionary else {}
+	var a := {"fps": f, "loop": lp, "frames": frames.map(func(p: Dictionary) -> Dictionary: return p.duplicate(true))}
+	if was.has("title"):
+		a["title"] = was["title"]
+	return {"moves": {an: a}}
+
+
 # Every frame held that differs from the rig, as one rig edit ({} when none does).
 func edits() -> Dictionary:
 	var out := {}
 	for k: String in edited:
 		var h: Dictionary = edited[k]
+		if bool(h.get("shared", false)):  # a move: whole, when anything about it differs from the rig's
+			var M: Variant = FolkMoves.R().get(h.anim)
+			var was: Array = frames_of(h.style, h.wset, h.anim) if M is Dictionary else []
+			var same: bool = M is Dictionary and ForgeLog.same(h.poses, was) and is_equal_approx(float(M.get("fps", 12)), float(h.fps)) \
+					and bool(M.get("loop", false)) == bool(h.loop)
+			if not same and not (h.poses as Array).is_empty():
+				out = UvRig.merge(out, move_edit(h.anim, h.poses, h.fps, h.loop))
+			continue
 		var rig := frames_of(h.style, h.wset, h.anim)
 		var changes := {}
 		for i in (h.poses as Array).size():

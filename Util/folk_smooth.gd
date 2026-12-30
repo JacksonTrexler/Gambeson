@@ -95,7 +95,11 @@ static func trace(fig: Dictionary, anim: String, held := &"", fps := FPS) -> Dic
 		t.sync_host()
 		frames.append(_record(t.current, n, 0))  # the loop's first key again: the seam
 	s.free()
-	return {"anim": anim, "loop": loop, "steps": steps, "sched": S, "keys": n, "frames": frames, "paths": paths, "subs": subs}
+	var turns: Array = []  # each key's whole-drawing turn (pose mirror, spin: docs/folk/moves.md): no path runs between two that differ
+	for i in n:
+		var p := UvFolk.pose_of(fig, subs[i])
+		turns.append("%s|%d" % [bool(p.get("mirror", false)), posmod(int(p.get("spin", 0)), 4)])
+	return {"anim": anim, "loop": loop, "steps": steps, "sched": S, "keys": n, "frames": frames, "paths": paths, "subs": subs, "turns": turns}
 
 
 # A live effect (an emote: doze, sleep, intimidate ...) played by FolkFx over a unit standing on its first idle key, as trace() records an
@@ -283,6 +287,10 @@ static func check(tr: Dictionary) -> Dictionary:
 		var ka: int = F[a]["key"]
 		var tag := "%s k%d>%d" % [tr["anim"], ka, F[b]["key"] % int(tr["keys"])]
 		var subs: Array = tr.get("subs", [])
+		var tu: Array = tr.get("turns", [])
+		var kb: int = int(F[b]["key"]) % int(tr["keys"])
+		if ka < tu.size() and kb < tu.size() and tu[ka] != tu[kb]:
+			continue  # the whole drawing turns (a flip's, a roll's quarter, a spin's mirrored half): held, then the next, no path between
 		_move(F.slice(a, b + 1), (tr["paths"] as Dictionary).get(ka, {}), tag, out, seam, subs[ka] if ka < subs.size() else {})
 	var counts := {}
 	for k: String in KINDS:

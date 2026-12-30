@@ -263,9 +263,12 @@ static func _phase_all(out: Dictionary, plays: Array, A: Dictionary, fig: Dictio
 # its last key the settle keys: the weapon arm, the weapon and the lean carried on past it the way the last move went and back (over), the
 # hair, curls and a robe's hem thrown the strike's way and back, eased out into the end pose, held still. The whole lasts length x the
 # keys' own time.
-static func phased(a: Dictionary, A: Dictionary, end: Dictionary, fig := {}) -> Dictionary:
+static func phased(a: Dictionary, A: Dictionary, end: Dictionary, fig := {}, stages := {}) -> Dictionary:
 	var PH: Dictionary = C().get("phase", {})
 	var ST: Dictionary = PH.get("stages", {})
+	if not stages.is_empty():  # a move's own stages over the attacks' (FolkMoves: combat.moves.stages)
+		ST = ST.duplicate()
+		ST.merge(stages, true)
 	var subs: Array = (a.get("frames", []) as Array).duplicate()
 	if subs.is_empty() or PH.is_empty():
 		return a
@@ -753,12 +756,14 @@ static func gleam(px: Dictionary, drawn: Dictionary, ph: int, S: Dictionary) -> 
 static func fast(parts: Dictionary, sub: Dictionary) -> Dictionary:
 	var ph := String(sub.get("phase", ""))
 	var out := parts
-	if ph == "strike" or ph == "launch":
+	if ph == "strike" or ph == "launch" or ph == "fast":
 		var PH: Dictionary = C().get("phase", {})
 		var sm: Array = PH.get("smear", [2, 3])
 		var which := {"main": int(sm[0]) if sm.size() > 0 else 0, "elbow_r": int(sm[1]) if sm.size() > 1 else 0}
 		if ph == "launch":  # a jump's take-off: the body smeared as it springs up, the weapon with it (phase.launch_smear: {part: degree})
 			which = PH.get("launch_smear", {"main": 2})
+		elif ph == "fast":  # a move's fast key (a flip, a twirl's whirl): the parts its frame names (pose "smear", FolkMoves), none else
+			which = sub.get("smears", {}) if sub.get("smears") is Dictionary else {}
 		out = parts.duplicate()
 		for part: String in which:
 			if String(parts.get(part, "")) != "0" and int(which[part]) > 0:  # a part tagged fast_motion=0 never smears

@@ -230,7 +230,8 @@ static func measure(c: Dictionary, rest := {}) -> Dictionary:
 	var sides := hair_sides(c, top)
 	m["hair_sides"] = sides
 	var rs: Variant = rest.get("hair_sides")
-	if rs is Array and int(pose.get("turn", 0)) == int(rest.get("turn", 0)):
+	var whole_turn := bool(pose.get("mirror", false)) or posmod(int(pose.get("spin", 0)), 4) != 0  # (a drawing turned whole, a flip or a spin's far half: its sides aren't the rest's)
+	if rs is Array and int(pose.get("turn", 0)) == int(rest.get("turn", 0)) and not whole_turn:
 		for j in 2:
 			if int(rs[j]) >= 3 and int(sides[j]) == 0:
 				lost = 1

@@ -13,8 +13,11 @@ extends Ops
 const TONES := ["deep", "shadow", "base", "light"]
 const DIRS := ["none", "up", "down", "left", "right"]
 const NUMERIC := ["lean", "turn", "shift_x", "air", "arm_l_upper", "arm_l_fore", "arm_r_upper", "arm_r_fore", "leg_l_thigh", "leg_l_shin",
-		"leg_r_thigh", "leg_r_shin", "tilt", "gaze", "weapon_angle"]
-const WHOLE := {"turn": [-1, 1], "tilt": [-1, 15], "gaze": [-1, 15]}  # joints in whole steps, and their range
+		"leg_r_thigh", "leg_r_shin", "tilt", "gaze", "weapon_angle", "roll", "facing", "veil", "squint", "head_x", "head_y", "spin"]
+const WHOLE := {"turn": [-1, 1], "tilt": [-1, 15], "gaze": [-1, 15], "roll": [-15, 15], "facing": [-4, 4], "veil": [0, 3], "squint": [0, 2],
+		"head_x": [-3, 3], "head_y": [-3, 3], "spin": [0, 3]}  # joints in whole steps, and their range (a move's: docs/folk/moves.md)
+const FLAGS := ["two", "own_hand", "palm_off", "over"]  # grip's on/off words (a move's hands on what they hold: docs/folk/moves.md)
+const GRIPS := ["two", "own_hand", "palm_off", "over", "hold", "back"]
 const RANGE := {"lean": [-45, 45], "shift_x": [-8, 8], "air": [0, 8], "weapon_angle": [-180, 360]}  # the rest: -360 to 360 (the angle fields')
 # A joint as a person names it: the bone that turns at it (bend the knee: the shin).
 const JOINT_WORDS := {"shoulder_l": "arm_l_upper", "elbow_l": "arm_l_fore", "shoulder_r": "arm_r_upper", "elbow_r": "arm_r_fore",
@@ -66,6 +69,14 @@ func verbs() -> Dictionary:
 		&"species": {args = ["species"], title = "Species", doc = "who it is built as, apart from how it moves (own: the figure's)"},
 		&"body": {args = ["key", "value"], key = 1, title = "Body", doc = "a build key: widths in pixels, lengths as times, posture, knees"},
 		&"save": {args = ["what"], title = "Save", doc = "frame: the frame shown into the overlay; anim: the frames open as one of the style's animations"},
+		# a move every style plays (the rig's moves, docs/folk/moves.md): made, timed, smeared and held by these
+		&"move": {args = ["name", "frames", "fps", "loop"], min = 1, each = true, title = "Move", doc = "a move every style plays: open it, or make it anew of n stand frames (fps, loop|once)"},
+		&"pose": {args = ["joint:value"], rest = true, each = true, title = "Pose", doc = "several joints set at once in this frame"},
+		&"copy": {args = ["n"], each = true, title = "Copy", doc = "frame n's pose onto the frame shown"},
+		&"stage": {args = ["stage"], each = true, title = "Stage", doc = "the frame's stage: its timing in the move (none: unset)"},
+		&"smear": {args = ["part", "degree"], key = 1, each = true, title = "Smear", doc = "a part smeared on this fast key, 1-3 (0: not)"},
+		&"grip": {args = ["key", "value"], key = 1, each = true, title = "Grip", doc = "the hands on what they hold: two, own_hand, palm_off, over on|off; hold x,y|none; back ar|al|both|none"},
+		&"mirror": {args = ["on"], min = 0, each = true, title = "Mirror", doc = "the frame drawn mirrored (a spin's back half), on or off"},
 		&"export": {args = ["what", "animation"], min = 1, title = "Export", doc = "anim [name]: an Animation keying a FolkBody's joints; sheet: a PNG sheet of the figure"},
 	}
 
@@ -79,7 +90,7 @@ func words_for(verb: StringName, arg: int, said: Array = []) -> PackedStringArra
 		&"weapon":
 			return PackedStringArray(["none"] + (UvFolk.R().get("weapons", {}) as Dictionary).keys())
 		&"anim":
-			return PackedStringArray(UvFolk.armed(UvFolk.anims(doc().style), doc().wset).keys())
+			return PackedStringArray(BioDoc.anims_of(doc().style, doc().wset).keys())
 		&"figure":
 			return PackedStringArray(["wanderer"] + figures().keys())
 		&"frame":
@@ -136,13 +147,61 @@ func words_for(verb: StringName, arg: int, said: Array = []) -> PackedStringArra
 			return PackedStringArray(["0", "1", "1.1"])
 		&"save":
 			return PackedStringArray(SAVES)
+		&"move":
+			match arg:
+				0:
+					return PackedStringArray(FolkMoves.names()) if not FolkMoves.names().is_empty() else PackedStringArray(["jump"])
+				1:
+					return PackedStringArray(["4", "8", "12"])
+				2:
+					return PackedStringArray(["8", "12", "16"])
+			return PackedStringArray(["once", "loop"])
+		&"pose":
+			var out := PackedStringArray()
+			for j in joint_words():
+				out.append(j + ":0")
+			return out
+		&"copy":
+			return words_for(&"frame", 0)
+		&"stage":
+			return stage_words()
+		&"smear":
+			return PackedStringArray(SMEAR_PARTS) if arg == 0 else PackedStringArray(["0", "1", "2", "3"])
+		&"grip":
+			if arg == 0:
+				return PackedStringArray(GRIPS)
+			match String(said[0]) if not said.is_empty() else "":
+				"hold":
+					return PackedStringArray(["0,0", "2,1", "none"])
+				"back":
+					return PackedStringArray(["ar", "al", "both", "none"])
+			return PackedStringArray(["on", "off"])
+		&"mirror":
+			return PackedStringArray(["on", "off"])
 		&"export":
-			return PackedStringArray(EXPORTS) if arg == 0 else PackedStringArray(UvFolk.armed(UvFolk.anims(doc().style), doc().wset).keys())
+			return PackedStringArray(EXPORTS) if arg == 0 else PackedStringArray(BioDoc.anims_of(doc().style, doc().wset).keys())
 	return PackedStringArray()
 
 
 func joint_words() -> PackedStringArray:
 	return PackedStringArray(NUMERIC + JOINT_WORDS.keys())
+
+
+const SMEAR_PARTS := ["main", "off", "head", "neck", "torso", "pelvis", "elbow_l", "elbow_r", "wrist_l", "wrist_r", "knee_l", "knee_r",
+		"ankle_l", "ankle_r", "shoulder_l", "shoulder_r", "hip_l", "hip_r"]
+
+
+# The stages a frame may take: the moves' and the attacks' (combat.moves.stages, combat.phase.stages), sorted; none unsets.
+static func stage_words() -> PackedStringArray:
+	var C := FolkCombat.C()
+	var all := {}
+	for k: String in ((C.get("phase", {}) as Dictionary).get("stages", {}) as Dictionary):
+		all[k] = true
+	for k: String in ((C.get("moves", {}) as Dictionary).get("stages", {}) as Dictionary):
+		all[k] = true
+	var out: Array = all.keys()
+	out.sort()
+	return PackedStringArray(["none"] + out)
 
 
 func material_keys() -> PackedStringArray:
@@ -243,7 +302,7 @@ func plan(verb: StringName, words: Array) -> Dictionary:
 				return refuse(&"bad_word", verb, 0, w0)
 			return {writes = [["view", d.view_for(d.style, ws, d.anim, d.figure)]], shown = [w0]}
 		&"anim":
-			if not UvFolk.armed(UvFolk.anims(d.style), d.wset).has(w0):
+			if not BioDoc.anims_of(d.style, d.wset).has(w0):
 				return refuse(&"bad_word", verb, 0, w0)
 			return {writes = [["view", d.view_for(d.style, d.wset, w0, d.figure)]], shown = [w0]}
 		&"figure":
@@ -417,6 +476,101 @@ func plan(verb: StringName, words: Array) -> Dictionary:
 			if words.size() > 1 and (w0 != "anim" or not UvFolk.armed(UvFolk.anims(d.style), d.wset).has(str(words[1]).to_lower())):
 				return refuse(&"bad_word", verb, 1, str(words[1]))
 			return {writes = []}
+		&"move":
+			var name := w0.to_snake_case()
+			if name == "" or not name.replace(".", "_").is_valid_identifier():
+				return refuse(&"bad_word", verb, 0, w0)
+			if words.size() < 2:  # open it
+				if not FolkMoves.is_move(name) and not d.edited.has("%s|%s|%s" % [d.style, d.wset, name]):
+					return refuse(&"bad_word", verb, 0, w0)
+				var v := d.view_for(d.style, d.wset, name, d.figure)
+				if not v.shared and not d.edited.has("%s|%s|%s" % [d.style, d.wset, name]):
+					return refuse(&"bad_word", verb, 0, w0)  # a style's own animation: open it with anim
+				v["shared"] = true
+				return {writes = [["view", v]], shown = [name]}
+			var n := str(words[1])
+			if not n.is_valid_int() or int(n) < 1 or int(n) > 32:
+				return refuse(&"bad_word", verb, 1, n)
+			var f := 12.0
+			if words.size() > 2:
+				if not str(words[2]).is_valid_float() or float(words[2]) <= 0.0:
+					return refuse(&"bad_word", verb, 2, str(words[2]))
+				f = float(words[2])
+			var lp := false
+			if words.size() > 3:
+				var lw := str(words[3]).to_lower()
+				if not lw in ["loop", "once"]:
+					return refuse(&"bad_word", verb, 3, lw)
+				lp = lw == "loop"
+			var frames: Array = []
+			for i in int(n):
+				frames.append(UvFolk.full(d.style, {}))
+			return {writes = [["view", {style = d.style, wset = d.wset, anim = name, figure = d.figure, poses = frames, frame_k = 0, shared = true, fps = f, loop = lp}]],
+					shown = [name, n] + ([str(f)] if words.size() > 2 else []) + (["loop" if lp else "once"] if words.size() > 3 else [])}
+		&"pose":
+			var js := []
+			for w: Variant in words:
+				var pr := str(w).split(":")
+				var j := joint_of(pr[0].to_lower()) if pr.size() == 2 else ""
+				if j == "" or not pr[1].is_valid_float():
+					return refuse(&"bad_word", verb, 0, str(w))
+				js.append([j, float(pr[1])])
+			return _pose(js, words)
+		&"copy":
+			if not w0.is_valid_int() or int(w0) < 1 or int(w0) > d.poses.size():
+				return refuse(&"bad_word", verb, 0, w0)
+			if d.poses.is_empty():
+				return {why = &"no_room"}
+			var writes := []
+			for j: String in BioDoc.POSE_KEYS:
+				var v: Variant = d.raw(int(w0) - 1, j)
+				if not ForgeLog.same(v, d.raw(d.frame_k, j)):
+					writes.append(["pose:%d:%s" % [d.frame_k, j], ForgeLog.copy(v)])
+			return {writes = writes, shown = [w0]}
+		&"stage":
+			if not w0 in stage_words() and not w0.is_valid_identifier():
+				return refuse(&"bad_word", verb, 0, w0)
+			return _pose([["stage", "" if w0 == "none" else w0]], [w0])
+		&"smear":
+			if not w0 in SMEAR_PARTS:
+				return refuse(&"bad_word", verb, 0, w0)
+			var dw := str(words[1]) if words.size() > 1 else ""
+			if not dw in ["0", "1", "2", "3"]:
+				return refuse(&"bad_word", verb, 1, dw)
+			var sm: Dictionary = (d.joint(d.frame_k, "smear") as Dictionary).duplicate() if d.joint(d.frame_k, "smear") is Dictionary else {}
+			if int(dw) == 0:
+				sm.erase(w0)
+			else:
+				sm[w0] = int(dw)
+			return _pose([["smear", sm]], words)
+		&"grip":
+			if not w0 in GRIPS:
+				return refuse(&"bad_word", verb, 0, w0)
+			var vw := str(words[1]).to_lower() if words.size() > 1 else ""
+			if w0 in FLAGS:
+				var on: Variant = _on(words, 1)
+				if on == null:
+					return refuse(&"bad_word", verb, 1, vw)
+				return _pose([["weapon_over" if w0 == "over" else w0, bool(on)]], [w0, "on" if on else "off"])
+			if w0 == "hold":
+				if vw == "none":
+					return _pose([["hold", null]], words)
+				var t := Vector2i(-99, -99)
+				var pr := vw.split(",")
+				if pr.size() == 2 and pr[0].is_valid_int() and pr[1].is_valid_int():
+					t = Vector2i(int(pr[0]), int(pr[1]))
+				if t.x == -99:
+					return refuse(&"bad_word", verb, 1, vw)
+				return _pose([["hold", [t.x, t.y]]], words)
+			var backs := {"ar": ["ar"], "al": ["al"], "both": ["ar", "al"], "none": []}
+			if not backs.has(vw):
+				return refuse(&"bad_word", verb, 1, vw)
+			return _pose([["back", backs[vw]]], words)
+		&"mirror":
+			var on: Variant = _on(words, 0)
+			if on == null:
+				return refuse(&"bad_word", verb, 0, w0)
+			return _pose([["mirror", bool(on)]], ["on" if on else "off"])
 		&"piece":
 			var id := w0.to_snake_case().replace("_", "-")
 			if id == "" or not id.is_valid_filename():

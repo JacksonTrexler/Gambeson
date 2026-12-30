@@ -209,7 +209,7 @@ func test_skill_tags_pick_the_action() -> void:
 	var u := v(1)
 	var strike: Skill = load("res://Skills/strike.tres")
 	var wind: Skill = load("res://Skills/second_wind.tres")
-	ok(DollLook.action(u, strike) == &"attacking" and DollLook.action(u, load("res://Skills/hop.tres")) == &"alert" and DollLook.action(u, wind) == &"cast", "strike attacks, a jump starts up, a self-buff with no rule casts (the fallback)")
+	ok(DollLook.action(u, strike) == &"attacking" and DollLook.action(u, load("res://Skills/hop.tres")) == &"jump" and DollLook.action(u, wind) == &"cast", "strike attacks, a jump jumps (a figure without it plays alert: fallbacks), a self-buff with no rule casts (the fallback)")
 	var was := u.role
 	u.role = load("res://Roles/berserker.tres")
 	ok(DollLook.action(u, wind) == &"roar" and DollLook.action(u, strike) == &"attacking", "a berserker's buff roars; its strike still strikes")

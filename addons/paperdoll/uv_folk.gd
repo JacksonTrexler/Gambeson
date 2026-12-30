@@ -25,7 +25,7 @@ static var GLEAM: Array = FolkTables.colors("skin.gleam")
 # a combat style's action (anims.json uv styles) -> the folk animation that plays it
 const ACT := {"thrust": "thrust", "slash": "attack", "slam": "slam", "brandish": "flourish", "triumph": "triumph", "guard": "guard",
 		"off-keel": "hurt"}
-const MOVES := ["walk", "run", "ready"]  # loops with frames that lead in from standing (_in) and back to it (_out)
+const MOVES := ["walk", "run", "ready", "sneak"]  # loops with frames that lead in from standing (_in) and back to it (_out)
 
 static var _rects := {}
 static var _skins := {}  # body and pose (as text) -> skin(): a look's tags or dye changing, or another unit of the same body, skins nothing anew
@@ -1048,7 +1048,7 @@ static func played(style: String, wset: String) -> Dictionary:
 		_played_rig = Rg
 	var key := style + "|" + wset
 	if not _played.has(key):
-		_played[key] = FolkCombat.with_jump(FolkCombat.with_combos(FolkIdiom.with_routines(armed(anims(style), wset), style)), wset)  # each attack's follow-up, the jump attack (docs/folk/combat.md)
+		_played[key] = FolkMoves.with_moves(FolkCombat.with_jump(FolkCombat.with_combos(FolkIdiom.with_routines(armed(anims(style), wset), style)), wset), wset)  # each attack's follow-up, the jump attack (docs/folk/combat.md), the moves (docs/folk/moves.md)
 	return _played[key]
 
 
@@ -1095,6 +1095,7 @@ static func tables(fig: Dictionary, held: StringName) -> Dictionary:
 		if (n in plays or n.contains(".") or n in ["attack", "thrust", "slam"]) and not out[n].get("loop", false):
 			out[n + "!"] = UvDoll._flourished(out[n], uv.get("flourish", {}))
 	FolkCombat.tables(out, fig, held)  # combos and the tags' flourishes (docs/folk/combat.md)
+	FolkMoves.tables(out, fig, held)  # the moves timed in phases, guard and duck_cover by what the hands hold (docs/folk/moves.md)
 	if out.has("idle"):
 		out["default"] = {"fps": 5.0, "loop": false, "frames": [out["idle"]["frames"][0]]}
 	return out

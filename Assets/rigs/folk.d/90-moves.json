@@ -1,0 +1,230 @@
+{
+ "_moves": "the moves' composition (FolkMoves, docs/folk/moves.md; AI-authored ??). The key poses are Bioforge's (the rig's moves, written into 50-bioforge.json by docs/recipes/folk-moves/*.json replayed through its verbs); this file times them (stages: phase, dur in keys, ease to the next key, the fewest drawings; quick keys come faster than any draw rate and smear nothing, fast ones smear the parts their frame names), picks guard and duck_cover by what the hands hold (choose: off:<tag>, main:<tag>, main, off), lets the near arm pose itself in every key (own_hand) and puts both hands on a weapon held in two. Jackson, 2026-12-29: 'using bioforge animation system, bootstrap animation data for unsmeared jump / - martial / Athletic flex skill Jump: upgrade move / guard /w shield, weapon, arms / smeared backflip / pirouette / duck and roll / duck / duck and cover (block with shield, weapon, or arms while crouched) / sneak (crouch walk) / sneak attack (backstab with 1h out of crouch) / smeared twirl' ??",
+ "combat": {
+  "moves": {
+   "own_hand": true,
+   "one_sets": [
+    "bow"
+   ],
+   "choose": {
+    "guard": [
+     [
+      [
+       "off:shield"
+      ],
+      "guard.shield"
+     ],
+     [
+      [
+       "main:staff"
+      ],
+      "own"
+     ],
+     [
+      [
+       "main:focus"
+      ],
+      "own"
+     ],
+     [
+      [
+       "main"
+      ],
+      "guard.weapon"
+     ],
+     [
+      [
+       "off"
+      ],
+      "guard.weapon"
+     ],
+     [
+      [],
+      "guard.arms"
+     ]
+    ],
+    "duck_cover": [
+     [
+      [
+       "off:shield"
+      ],
+      "duck_cover.shield"
+     ],
+     [
+      [
+       "main"
+      ],
+      "duck_cover.weapon"
+     ],
+     [
+      [],
+      "duck_cover.arms"
+     ]
+    ]
+   },
+   "stages": {
+    "ready": {
+     "phase": "in",
+     "dur": 1.0,
+     "ease": "out",
+     "draw": 1
+    },
+    "crouch": {
+     "phase": "in",
+     "dur": 1.3,
+     "ease": "in",
+     "draw": 2
+    },
+    "coil": {
+     "phase": "in",
+     "dur": 1.1,
+     "ease": "in",
+     "draw": 2
+    },
+    "spring": {
+     "phase": "quick",
+     "dur": 0.5
+    },
+    "rise": {
+     "phase": "in",
+     "dur": 0.9,
+     "ease": "out",
+     "draw": 2
+    },
+    "peak": {
+     "phase": "in",
+     "dur": 1.0,
+     "ease": "inout",
+     "draw": 1
+    },
+    "fall": {
+     "phase": "in",
+     "dur": 0.8,
+     "ease": "in",
+     "draw": 1
+    },
+    "touch": {
+     "phase": "quick",
+     "dur": 0.5
+    },
+    "land": {
+     "phase": "out",
+     "dur": 0.9,
+     "ease": "out",
+     "draw": 2
+    },
+    "absorb": {
+     "phase": "out",
+     "dur": 1.0,
+     "ease": "inout",
+     "draw": 2
+    },
+    "recover": {
+     "phase": "out",
+     "dur": 1.2,
+     "ease": "inout",
+     "draw": 2
+    },
+    "flip": {
+     "phase": "fast",
+     "dur": 0.45
+    },
+    "tuck": {
+     "phase": "fast",
+     "dur": 0.45
+    },
+    "spin": {
+     "phase": "fast",
+     "dur": 0.5
+    },
+    "whirl": {
+     "phase": "fast",
+     "dur": 0.4
+    },
+    "roll": {
+     "phase": "quick",
+     "dur": 0.55
+    },
+    "dive": {
+     "phase": "quick",
+     "dur": 0.5
+    },
+    "turn": {
+     "phase": "in",
+     "dur": 1.0,
+     "ease": "inout",
+     "draw": 1
+    },
+    "turn_quick": {
+     "phase": "quick",
+     "dur": 0.6
+    },
+    "pose": {
+     "phase": "out",
+     "dur": 1.6,
+     "ease": "inout",
+     "draw": 2
+    },
+    "raise": {
+     "phase": "in",
+     "dur": 1.0,
+     "ease": "out",
+     "draw": 2
+    },
+    "brace": {
+     "phase": "quick",
+     "dur": 0.6
+    },
+    "hold": {
+     "phase": "out",
+     "dur": 2.6,
+     "ease": "inout",
+     "draw": 2
+    },
+    "lower": {
+     "phase": "out",
+     "dur": 1.2,
+     "ease": "inout",
+     "draw": 2
+    },
+    "dip": {
+     "phase": "quick",
+     "dur": 0.6
+    },
+    "low": {
+     "phase": "out",
+     "dur": 1.4,
+     "ease": "inout",
+     "draw": 1
+    },
+    "up": {
+     "phase": "out",
+     "dur": 1.1,
+     "ease": "out",
+     "draw": 2
+    },
+    "lurk": {
+     "phase": "in",
+     "dur": 1.2,
+     "ease": "inout",
+     "draw": 1
+    },
+    "lunge": {
+     "phase": "in",
+     "dur": 0.8,
+     "ease": "in",
+     "draw": 1
+    },
+    "withdraw": {
+     "phase": "out",
+     "dur": 1.0,
+     "ease": "out",
+     "draw": 2
+    }
+   },
+   "rest": {
+    "sneak_attack": "sneak"
+   }
+  }
+ }
+}

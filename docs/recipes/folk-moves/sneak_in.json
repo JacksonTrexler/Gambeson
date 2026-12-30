@@ -1,0 +1,16 @@
+{
+ "kind": "bioforge",
+ "title": "into the sneak ??",
+ "ai": true,
+ "say": [
+  "style steady",
+  "weapon none",
+  "move sneak_in 2 8 once",
+  "frame 1",
+  "stage crouch",
+  "pose lean:12 arm_l_upper:-10 arm_l_fore:25 arm_r_upper:15 arm_r_fore:45 leg_l_thigh:10 leg_l_shin:-40 leg_r_thigh:50 leg_r_shin:-10 weapon_angle:50",
+  "frame 2",
+  "stage lurk",
+  "pose lean:26 arm_l_upper:-5 arm_l_fore:45 arm_r_upper:10 arm_r_fore:50 leg_l_thigh:15 leg_l_shin:-75 leg_r_thigh:80 leg_r_shin:-15 weapon_angle:30 squint:1 head_x:0 head_y:1"
+ ]
+}

@@ -241,7 +241,7 @@ const TEMPO_SETTING := "gambeson/folk/tempo"
 const TEMPO_DEFAULT := 0.75
 const TEMPO_MIN := 0.1
 const TEMPO_MAX := 4.0
-const QUICK := ["strike", "launch"]  # the phases the density cap never draws out: a blow's strike, a jump's take-off (docs/folk/combat.md)
+const QUICK := ["strike", "launch", "fast", "quick"]  # the phases the density cap never draws out: a blow's strike, a jump's take-off (docs/folk/combat.md), a move's fast keys smeared or not (docs/folk/moves.md)
 const ATTACK_MOST := 16.0  # an attack's drawings a second at most (draw_rate.attack_most): its in-betweens thinned, its slow phases eased out for its keys
 
 

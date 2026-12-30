@@ -211,7 +211,21 @@
    "attacking"],
   "jump_attack": [
    "heavy",
-   "attacking"]},
+   "attacking"],
+  "jump": ["alert", "cast", "attacking"],
+  "guard": ["cast", "attacking"],
+  "sneak_attack": ["agile", "attacking"],
+  "duck": ["hit", "waiting"],
+  "duck_roll": ["duck", "hit", "waiting"],
+  "duck_cover": ["guard", "duck", "waiting"],
+  "backflip": ["cast", "attacking"],
+  "pirouette": ["cast", "attacking"],
+  "twirl": ["cast", "attacking"],
+  "sneak": ["walk", "waiting"]},
+ "moves": {
+  "_note": "the moves a folk unit walks with (docs/folk/moves.md; DollLook.walk_anim, DollLook.over_anim, Overlay.walk): walk, the first rule whose words hold (words as in actions; knows:<tag> a skill it knows carries the tag): a hidden unit (a concealment status) sneaks; over, the move it plays for a step up or down a ledge (Battle.heights differ) when a rule holds. A skill tagged jump (Hop today; the Athlete tree's martial/athletic flex skill Jump once it is made) upgrades that step to the jump.",
+  "walk": {"rules": [{"when": ["stat:concealment"], "move": "sneak"}], "fallback": "walk"},
+  "over": {"rules": [{"when": ["knows:jump"], "move": "jump"}], "fallback": ""}},
  "uv": {
   "_note": "UV figures (UvDoll, docs/sprite-components.md section 10): each animation is frames of a drawn base (bases: one drawing each, every outfit, dye and body wears it), each frame moved by sub-frame offsets: dx, dy the figure; head [dx, dy] the head layers on the neck (a bob); look one of UvFigure.LOOK (the 8-way 1 px tilt); grip more 22.5 degree turns of the held weapon (counterclockwise on screen: 13 points a rest-nne blade forward); weapon over. Names are the tables unit_states and actions name (idle, walk, attack, hurt, cast...). A sub-frame's f may name a frame of its base (\"lunge\"); eyes (open, half, closed) swaps the eye layer; gleam marks the weapon's tip (the flourish). w69: styles, attacks, flourish, downed, twitchy below.",
   "bases": {
@@ -369,7 +383,16 @@
     "action": "jump_attack"},
    {
     "when": ["jump"],
-    "action": "alert"},
+    "action": "jump"},
+   {
+    "when": ["ambush", "offensive"],
+    "action": "sneak_attack"},
+   {
+    "when": ["guard"],
+    "action": "guard"},
+   {
+    "when": ["evade", "!offensive"],
+    "action": "duck"},
    {
     "when": ["gossip"],
     "action": "laugh"},

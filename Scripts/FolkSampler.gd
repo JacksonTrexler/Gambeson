@@ -25,6 +25,7 @@ const DYES := ["shirt", "pants", "boots", "armor", "armor2", "armor3", "accessor
 @export var columns := 6
 @export var rows := 3
 var anims: Array[StringName] = [&"walk", &"run", &"attack"]  # one per row
+@export var moves := false  # each cell plays one of the moves every style plays instead (docs/folk/moves.md: jump, guard, flip ...)
 var units: Array = []  # [{fig, sprite, label}]
 
 
@@ -98,6 +99,8 @@ func build() -> void:
 			node.position = Vector2(4 + c * (cw - 18), 2 + r * ch)
 			add_child(node)
 			var a: StringName = anims[r % anims.size()]
+			if moves and not FolkMoves.played_names().is_empty():
+				a = StringName(String(FolkMoves.played_names()[(r * columns + c) % FolkMoves.played_names().size()]))
 			var spr: Node2D
 			if FolkRuntime.live():  # its live part tree on its own clock (in-betweens at whole-pixel steps), nothing baked
 				var t := FolkTree.new()

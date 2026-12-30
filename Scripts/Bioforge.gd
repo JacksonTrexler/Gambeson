@@ -73,6 +73,7 @@ var tempo_value := FolkRate.TEMPO_DEFAULT
 var hair_pick: OptionButton
 var wind_pick: OptionButton
 var stage_label: Label
+var moves_ui: BioforgeMoves  # a move every style plays and its keys (Scripts/BioforgeMoves.gd, docs/folk/moves.md)
 var body_ui: BioforgeBody  # species, build, frame tags and motion, build from idioms (Scripts/BioforgeBody.gd)
 var mat_pick: OptionButton
 var mat_row: HFlowContainer
@@ -146,8 +147,8 @@ func _build() -> void:
 	_picker(left, "Figure", fig_names, func(v: String) -> void: say("figure " + v))
 	var sets := PackedStringArray([""] + (UvFolk.R().get("weapons", {}) as Dictionary).keys())
 	set_pick = _picker(left, "Weapon", sets, func(v: String) -> void: say("weapon " + (v if v != "" else "none")))
-	anim_pick = _picker(left, "Animation", PackedStringArray(UvFolk.anims(style).keys()), func(v: String) -> void: say("anim " + v))
-	anim_pick.select(maxi(0, PackedStringArray(UvFolk.anims(style).keys()).find(anim)))
+	anim_pick = _picker(left, "Animation", PackedStringArray(BioDoc.anims_of(style, wset).keys()), func(v: String) -> void: say("anim " + v))  # (the moves too: docs/folk/moves.md)
+	anim_pick.select(maxi(0, PackedStringArray(BioDoc.anims_of(style, wset).keys()).find(anim)))
 	frame_row = HFlowContainer.new()  # 8 frames wrap to a second row
 	frame_row.name = "Frames"
 	left.add_child(frame_row)
@@ -282,6 +283,7 @@ func _build() -> void:
 	status.theme_type_variation = &"Muted"
 	right.add_child(status)
 	body_ui = BioforgeBody.new(self, left, right)
+	moves_ui = BioforgeMoves.new(self, left, right)
 	_build_paint(tabs)
 	_wire_focus(tabs, back)
 
@@ -453,6 +455,8 @@ func _flush() -> void:
 		_sync_pickers()
 	if d.has("view") or d.has("frame") or d.has("pose"):
 		_show(frame_k)
+		if moves_ui:
+			moves_ui.refresh()
 	if d.has("body") and body.doll:  # species, build: the body redraws from them
 		doc.apply_body(body.doll)
 		if body_ui:
@@ -505,7 +509,7 @@ func _sync_pickers() -> void:
 				o.select(i)
 	if anim_pick:
 		anim_pick.clear()
-		for n: String in UvFolk.armed(UvFolk.anims(style), wset).keys():
+		for n: String in BioDoc.anims_of(style, wset).keys():
 			anim_pick.add_item(n)
 			anim_pick.set_item_metadata(anim_pick.item_count - 1, n)
 			if n == anim:
@@ -645,7 +649,7 @@ func _file(o: Array) -> void:
 # recipe goes beside the builders' drafts (RECIPE): `god build bioforge --recipe <it>` makes the same edits again.
 func save_frame() -> void:
 	_end_live()
-	var edit := BioDoc.anim_edit(style, wset, anim, {frame_k: (poses[frame_k] as Dictionary).duplicate(true)})
+	var edit := BioDoc.move_edit(anim, poses, doc.fps, doc.loop) if doc.shared else BioDoc.anim_edit(style, wset, anim, {frame_k: (poses[frame_k] as Dictionary).duplicate(true)})  # a move: the whole move (docs/folk/moves.md)
 	if travels:
 		save_rig_edit(edit, overlay_path)
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(RECIPE.get_base_dir()))
