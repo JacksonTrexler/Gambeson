@@ -390,6 +390,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | wt24: `Chrome._size` re-reads a control's font size each fit, icon_builder top bar 5 -> 0 warnings (?984) | `forge_shell_test.gd` |
 | — | wt25: both export presets include the runtime JSON globs (?985); `item.py loot` and ForgeEditor.loot, the item form "Drops from" picker (?985) | `forge_editor_test.gd` |
 | — | PRs 27 to 29 reviewed, fixed and landed: exhaustion diminishing returns and Overtime, rank/stat standing and lore needs, unit judgement and Disposition (?986) | `astral_test.gd`, `sweep_test.gd` |
+| — | wt27: `Battle.dodge_stakes` plans through `planned()`, so AI scoring and the HUD forecast draw no rng (?987) | `sweep_test.gd` |
 | — | Cloud batch follow-ups: sweep reads `Skill.lasts()`, blessing mutations, Help numbers from tuning and a scrolling page list (?909, ?910) | `sweep_test.gd`, `gods_test.gd`, `glossary_test.gd`, `focus_walk_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
