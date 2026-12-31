@@ -878,6 +878,39 @@ static func _height(B: Dictionary) -> float:
 	return float(B["leg"][0]) + float(B["leg"][1]) + float(B["torso"][0]) + float(B["neck"][0])
 
 
+# A shield's drawing (offsets from the grip -> colour) seen another way (Jackson, 2026-12-31: "shields should tilt / even show side profile
+# or back for guard breaks"), made from its own face so any shield has them: "side" edge-on (each row's outermost colour, a rim two
+# pixels wide on the grip's column), "back" turned round (mirrored, the face's inside in its darkest tone darkened, a strap across the
+# grip's row), anything else as it is.
+static func shield_view(px: Dictionary, view: String) -> Dictionary:
+	if px.is_empty() or not view in ["side", "back"]:
+		return px
+	var rows := {}
+	for k: Vector2i in px:
+		if not rows.has(k.y):
+			rows[k.y] = []
+		(rows[k.y] as Array).append(k.x)
+	var out := {}
+	if view == "side":
+		for y: int in rows:
+			var xs: Array = rows[y]
+			xs.sort()
+			out[Vector2i(-1, y)] = px[Vector2i(int(xs[0]), y)]
+			out[Vector2i(0, y)] = (px[Vector2i(int(xs[-1]), y)] as Color).darkened(0.25)
+		return out
+	var dark: Color = Color(1, 1, 1)
+	for c: Color in px.values():
+		if c.get_luminance() < dark.get_luminance():
+			dark = c
+	for k: Vector2i in px:
+		var m := Vector2i(-k.x, k.y)
+		var edge := false
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			edge = edge or not px.has(k + d)
+		out[m] = px[k] if edge else (Color(0.23, 0.17, 0.11) if absi(k.y) <= 0 else dark.darkened(0.15))
+	return out
+
+
 # The off hand's item as a layer on the near wrist, drawn as FolkGrip.offhand draws it: at its turn (FolkItems.off_turn), over the body
 # with the near hand's fingers round its handle (a shield covers the hand); under everything (only where nothing is drawn) while the near
 # arm is behind. layers: the body and head layers (for the fingers); placed: the layers so far, added to.
@@ -886,8 +919,12 @@ static func _offhand(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector
 		return
 	var page := String((FolkGrip.side(fig["offhand"]).get("pages", {}) as Dictionary).get(String(pose.get("book", "")), ""))  # an open tome's page
 	var key := "offhand:" + page if page != "" else "offhand"
+	var vt := int(pose.get("off_turn", 0))  # a shield knocked about (a guard break) or let hang (a relaxed hold): turned, edge-on or its back
+	var vw := String(pose.get("off_view", "")) if FolkItems.has(String(fig["offhand"]), "shield") else ""
+	if vt != 0 or vw != "":
+		key += "@%d%s" % [vt, vw]
 	if not ctx.has(key):
-		ctx[key] = UvFigure.weapon(page if page != "" else String(fig["offhand"]), FolkItems.off_turn(fig), ctx["chosen"])[0]
+		ctx[key] = shield_view(UvFigure.weapon(page if page != "" else String(fig["offhand"]), posmod(FolkItems.off_turn(fig) + vt, 16), ctx["chosen"])[0], vw)
 	var at := o + Vector2i(int(fr["hand_l"][0]), int(fr["hand_l"][1]))
 	if FolkGrip.allowed(fig).size() == 2:
 		at += PartData.v2(FolkGrip.side(fig["offhand"]).get("nudge_half", [0, 0]))

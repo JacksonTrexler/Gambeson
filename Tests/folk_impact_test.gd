@@ -328,3 +328,48 @@ func test_magic_barrier_and_the_wild_guard_break() -> void:
 	var h0 := UvFolk.pose_of(f2, gb[0])
 	var reel := UvFolk.pose_of(f2, gb.filter(func(x: Dictionary) -> bool: return String(x.get("istage", "")) == "reel")[0])
 	ok(float(reel["al"][0]) > float(h0["al"][0]) + 60.0, "the guard break flings the guarding arm up and back (upper arm %d to %d)" % [int(h0["al"][0]), int(reel["al"][0])])
+
+
+# Round 20 (Jackson, 2026-12-31): "shields should tilt / even show side profile or back for guard breaks, and be held in an unguarded or
+# relaxed position (parametrize / optional) while recovering by default".
+func test_shield_views_and_relaxed_recovery() -> void:
+	var face := {Vector2i(-2, -1): Color(0.4, 0.4, 0.45), Vector2i(-1, -1): Color(0.5, 0.35, 0.2), Vector2i(0, -1): Color(0.5, 0.35, 0.2), Vector2i(1, -1): Color(0.4, 0.4, 0.45),
+		Vector2i(-2, 0): Color(0.4, 0.4, 0.45), Vector2i(-1, 0): Color(0.45, 0.3, 0.18), Vector2i(0, 0): Color(0.7, 0.7, 0.75), Vector2i(1, 0): Color(0.4, 0.4, 0.45),
+		Vector2i(-2, 1): Color(0.4, 0.4, 0.45), Vector2i(-1, 1): Color(0.5, 0.35, 0.2), Vector2i(0, 1): Color(0.5, 0.35, 0.2), Vector2i(1, 1): Color(0.4, 0.4, 0.45)}
+	var side := FolkTreePose.shield_view(face, "side")
+	var xs := {}
+	for k: Vector2i in side:
+		xs[k.x] = true
+	ok(xs.size() == 2 and side.size() == 6, "edge-on: two pixels wide, every row kept (%d px)" % side.size())
+	var back := FolkTreePose.shield_view(face, "back")
+	ok(back.size() == face.size() and back.has(Vector2i(2, 0)) and not back.has(Vector2i(-2, 0)) and back[Vector2i(0, 0)] != face[Vector2i(0, 0)], "its back: mirrored, the boss gone under a strap, as many pixels")
+	ok(FolkTreePose.shield_view(face, "") == face, "any other view as it is")
+	var fig := _held(UvFigure.json(RT % "u-fighter-curly-ai"))
+	var T := _T(fig)
+	var gb: Array = FolkBreak.table(fig, T, "guard_break")["frames"]
+	var views: Array = []
+	for sub: Dictionary in gb:
+		var p := UvFolk.pose_of(fig, sub)
+		views.append([int(p.get("off_turn", 0)), String(p.get("off_view", ""))])
+	ok(views[1][0] != 0 and views[2][1] == "back" and views[3][1] == "side", "the guard break knocks the shield askew, flings it round to its back, brings it down edge-on (%s)" % [views.slice(0, 4)])
+	ok(FolkBreak.recover_hold(fig) == "relaxed", "a guard break recovers relaxed by default")
+	var gu: Array = FolkBreak.table(fig, T, "get_up")["frames"]
+	var p1 := UvFolk.pose_of(fig, gu[1])
+	ok(String(p1.get("off_view", "")) == "side" and float(p1["al"][0]) < 20.0, "relaxed: the shield hangs at the side edge-on while it gets up")
+	ok(String(UvFolk.pose_of(fig, gu[-1]).get("off_view", "")) == "", "back on its idle, the shield faces front again")
+	var g2 := fig.duplicate(true)
+	g2["recover_hold"] = "guarded"
+	var gu2: Array = FolkBreak.table(g2, _T(g2), "get_up")["frames"]
+	ok(String(UvFolk.pose_of(g2, gu2[1]).get("off_view", "")) == "", "a unit set to recover guarded keeps its guard as the downed pose holds it")
+	var t := FolkTree.new()
+	t.build(fig)
+	t.play("guard_break")
+	var whole := true
+	for i in t.frame_count():
+		t._i = i
+		t._pose_frame(t._frames[i])
+		for L: Dictionary in t.current["layers"]:
+			if String(L["name"]) == "offhand" and (L["px"] as Dictionary).is_empty():
+				whole = false
+	t.free()
+	ok(whole, "the shield is drawn in every drawing of the guard break, whichever way it shows")

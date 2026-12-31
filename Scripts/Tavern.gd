@@ -60,6 +60,7 @@ var category := ""  # the slot whose grid shows
 var anim := "idle"
 var hit := [2, 0, "stand"]  # the guard impact's numbers (impact, stagger, from) the Guard hit button plays
 var ward := false  # the preview guards with an open hand behind a magic barrier (the figure's guard "ward": docs/folk/impact.md)
+var guarded_recovery := false  # the preview keeps its guard up while it recovers from a guard break (the figure's recover_hold "guarded")
 var zoom := 2  # the preview's magnification now
 var saved := {}  # the look as last saved (Reset goes back to it)
 var _frames: Array[ImageTexture] = []
@@ -195,6 +196,8 @@ func _build() -> void:
 			if anim == "guard_hit":
 				_show())
 		hits.add_child(ob)
+	var hits2 := HBoxContainer.new()  # (a row of its own: the Tavern fits a 480 px wide screen)
+	left.add_child(hits2)
 	var ward_b := CheckButton.new()
 	ward_b.text = "Barrier"
 	ward_b.tooltip_text = "Guard with an open hand behind a magic barrier"
@@ -203,7 +206,16 @@ func _build() -> void:
 		ward = on
 		_live_sig = ""
 		_show())
-	hits.add_child(ward_b)
+	hits2.add_child(ward_b)
+	var rec_b := CheckButton.new()
+	rec_b.text = "Guard up"
+	rec_b.tooltip_text = "Keep the guard up while getting up from a guard break (off: the guard let go, a shield hanging at the side)"
+	rec_b.theme_type_variation = &"SmallButton"
+	rec_b.toggled.connect(func(on: bool) -> void:
+		guarded_recovery = on
+		_live_sig = ""
+		_show())
+	hits2.add_child(rec_b)
 	var bodies := HBoxContainer.new()
 	left.add_child(bodies)
 	var bl := Label.new()
@@ -1062,7 +1074,9 @@ func _show() -> void:
 	if live and UvFolk.is_folk(spec) and FolkRuntime.live():
 		if ward:
 			spec["guard"] = "ward"
-		var sig := doll.signature() + ("|ward" if ward else "")
+		if guarded_recovery:
+			spec["recover_hold"] = "guarded"
+		var sig := doll.signature() + ("|ward" if ward else "") + ("|guarded" if guarded_recovery else "")
 		if sig != _live_sig:
 			_live_sig = sig
 			live.build(spec)

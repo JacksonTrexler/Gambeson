@@ -296,6 +296,57 @@
     "at": {
      "energy": 0.3
     }
+   },
+   "shield_tilt": {
+    "set": {
+     "off_turn": -2
+    },
+    "at": {
+     "off_turn": 0.3
+    },
+    "_note": "a shield knocked askew (FolkTreePose.shield_view: off_turn in 16ths of a turn)"
+   },
+   "shield_back": {
+    "set": {
+     "off_turn": 3,
+     "off_view": "back"
+    },
+    "at": {
+     "off_turn": 0.3,
+     "off_view": 0.3
+    },
+    "_note": "a shield flung round, its back to the viewer"
+   },
+   "shield_side": {
+    "set": {
+     "off_view": "side",
+     "off_turn": 0
+    },
+    "at": {
+     "off_view": 0.3,
+     "off_turn": 0.3
+    },
+    "_note": "a shield edge-on"
+   },
+   "relaxed": {
+    "set": {
+     "al": [
+      -8,
+      12
+     ],
+     "off_turn": 2,
+     "off_view": "side",
+     "palm_off": true,
+     "own_hand": true
+    },
+    "at": {
+     "al": 0.3,
+     "off_turn": 0.3,
+     "off_view": 0.3,
+     "palm_off": 0.3,
+     "own_hand": 0.3
+    },
+    "_note": "the guard let go: the near arm hanging, a shield lowered beside the leg, edge-on (recovering)"
    }
   },
   "impact": {
@@ -544,7 +595,11 @@
      "draw": 2
     }
    },
-   "length": 2.4
+   "length": 2.4,
+   "recover": {
+    "_note": "how a unit holds its guard while it recovers from a guard break (the kneel and the get-up): relaxed (the guard let go, a shield hanging edge-on at its side) or guarded (the guard kept up as the downed pose holds it). A figure's own recover_hold wins. Jackson, 2026-12-31: 'be held in an unguarded or relaxed position (parametrize / optional) while recovering by default'",
+    "hold": "relaxed"
+   }
   }
  }
 }

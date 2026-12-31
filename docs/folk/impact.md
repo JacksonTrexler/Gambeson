@@ -116,3 +116,19 @@ would like to see guarding hand / weapon fly up and back: as if unit lost contro
   flares as a blow lands (`ward_flare`) and shatters on a guard break (`ward_shatter`), gone through the fall and the kneel.
 
 Samples: `Util/folk_r19_samples.py` (r19-hair.gif, r19-shields.gif, r19-barrier.gif, r19-guard-break.gif).
+
+## Round 20: shields that turn in a guard break, a relaxed recovery
+
+Jackson, 2026-12-31: "shields should tilt / even show side profile or back for guard breaks, and be held in an unguarded or relaxed
+position (parametrize / optional) while recovering by default".
+
+- **Shield views** (`FolkTreePose.shield_view`, pose `off_turn` in 16ths of a turn and `off_view`): any shield's drawing turned, seen
+  edge-on (`side`: each row's outermost colour, two pixels wide) or from behind (`back`: mirrored, the face's inside darkened, a strap
+  across the grip's row), all made from the shield's own face, so every shield has them with no new art. The guard break's keys: the
+  contact knocks it askew (`shield_tilt`), the reel flings it round to show its back (`shield_back`), the buckle brings it down edge-on
+  (`shield_side`).
+- **Recovery hold** (`combat.break.recover.hold`, default `relaxed`; a figure's own `recover_hold` wins; the Tavern's Guard up switch): relaxed lets
+  the guard go through the fall, the kneel and the get-up (`relaxed`: the near arm hanging, a shield lowered edge-on beside the leg),
+  back to the idle's own hold at the end; `guarded` keeps the guard as the downed pose holds it.
+
+Samples: r20-shield-break.gif, r20-shield-break-keys.png.

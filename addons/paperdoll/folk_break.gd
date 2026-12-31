@@ -51,6 +51,14 @@ static func strike_of(T: Dictionary, fig: Dictionary) -> Dictionary:
 	return {"a": String(m.get("a", "")), "k": int(m.get("k", 0))}
 
 
+# How the unit holds its guard while it recovers (the kneel, the get-up): the figure's own recover_hold, else combat.break.recover.hold
+# ("relaxed" by default, or "guarded").
+static func recover_hold(fig: Dictionary) -> String:
+	if fig.get("recover_hold"):
+		return String(fig["recover_hold"])
+	return String((C().get("recover", {}) as Dictionary).get("hold", "relaxed"))
+
+
 static func table(fig: Dictionary, T: Dictionary, n: String) -> Dictionary:
 	var kind := n.get_slice("@", 0)
 	var w := n.get_slice("@", 1).replace("/", ",").split(",") if n.contains("@") else PackedStringArray()
@@ -62,6 +70,7 @@ static func table(fig: Dictionary, T: Dictionary, n: String) -> Dictionary:
 	var idle := {"a": "idle", "k": 0}
 	var wsubs: Array = (T.get("walk", {}) as Dictionary).get("frames", [])
 	var K: Array = []  # [stage, base sub, lay]
+	var relax: Array = [["relaxed", 1.0]] if recover_hold(fig) == "relaxed" else []  # recovering: the guard let go (combat.break.recover)
 	match kind:
 		"guard_break":
 			if mv and not wsubs.is_empty():
@@ -71,11 +80,11 @@ static func table(fig: Dictionary, T: Dictionary, n: String) -> Dictionary:
 			else:
 				K.append(["lead", hold, []])
 			var shatter: Array = [["ward_shatter", 1.0]] if FolkImpact.warded(fig) else []  # a ward's barrier shatters
-			K.append(["contact", hold, [["jolt", 1.0], ["knock", 0.7]] + shatter])
-			K.append(["reel", hold, [["jolt", 0.8], ["knock", 1.15], ["flail", 0.5], ["_no_energy", 1.0]]])  # the guard flung up and back, out of control
-			K.append(["buckle", hold, [["jolt", 0.4], ["knock", 0.45], ["buckle", 0.8], ["drop", 0.8], ["_no_energy", 1.0]]])
-			K.append(["fall", fall, []])
-			K.append(["kneel", kneel, []])
+			K.append(["contact", hold, [["jolt", 1.0], ["knock", 0.7], ["shield_tilt", 1.0]] + shatter])  # the shield knocked askew
+			K.append(["reel", hold, [["jolt", 0.8], ["knock", 1.15], ["flail", 0.5], ["_no_energy", 1.0], ["shield_back", 1.0]]])  # the guard flung up and back, out of control, the shield's back showing
+			K.append(["buckle", hold, [["jolt", 0.4], ["knock", 0.45], ["buckle", 0.8], ["drop", 0.8], ["_no_energy", 1.0], ["shield_side", 1.0]]])  # coming down edge-on
+			K.append(["fall", fall, relax])
+			K.append(["kneel", kneel, relax])
 		"parried":
 			var st := strike_of(T, fig)
 			K.append(["lead", st, []])
@@ -86,20 +95,20 @@ static func table(fig: Dictionary, T: Dictionary, n: String) -> Dictionary:
 			K.append(["fall", fall, []])
 			K.append(["kneel", kneel, []])
 		"knelt":
-			K.append(["breathe", kneel, [["breathe", 0.0]]])
-			K.append(["breathe", kneel, [["breathe", 1.0]]])
+			K.append(["breathe", kneel, [["breathe", 0.0]] + relax])
+			K.append(["breathe", kneel, [["breathe", 1.0]] + relax])
 		"get_up":
-			K.append(["lead", kneel, []])
-			K.append(["push", kneel, [["push_up", 1.0]]])
-			K.append(["rise", idle, [["buckle", 0.6], ["push_up", 0.6]]])
-			K.append(["stand", idle, [["brace", 0.3], ["push_up", 0.15]]])
+			K.append(["lead", kneel, relax])
+			K.append(["push", kneel, [["push_up", 1.0]] + relax])
+			K.append(["rise", idle, [["buckle", 0.6], ["push_up", 0.6]] + relax])
+			K.append(["stand", idle, [["brace", 0.3], ["push_up", 0.15]] + relax])
 			K.append(["settle", idle, []])
 	var ST: Dictionary = C().get("stages", {})
 	var frames: Array = []
 	for kk: Array in K:
 		var g := (kk[1] as Dictionary).duplicate(true)
 		if String(kk[0]) in ["fall", "kneel"]:
-			g.erase("lay")  # (the downed keys: the hold's own layers, a ward's barrier, left behind)
+			g.erase("lay")  # (the downed keys: the hold's own layers, a ward's barrier, left behind; the recovery's own come next)
 		var Q: Dictionary = ST.get(String(kk[0]), {})
 		g["dur"] = float(Q.get("dur", 1.0)) * float(C().get("length", 1.0))
 		for k: String in ["ease", "draw", "phase"]:
