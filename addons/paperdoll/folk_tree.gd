@@ -43,6 +43,9 @@ var fx_next := {}  # the effect's next step, and how far toward it it has come (
 var fx_f := 0.0
 var table := {}  # play(): the animation playing, as FolkTreePose.table_keys gives it
 var _poses := {}  # follow(): a sub-frame (as text) -> its key pose (UvFolk.pose_of), once a look
+var _lead: Variant = null  # the hair the animation before ended on, carried into this one's first key (FolkHair.follow's lead) till it moves on
+var _lead_an := ""  # follow(): the host animation last shown
+var _shown_hair: Variant = null  # follow(): the hair of the key pose last shown
 var _sig := ""  # the figure as text: trees of one look share their cuts (_shared)
 var fast_parts := {}  # fast_motion: tag part -> its degree (FolkRuntime.tagged), from the figure's part_tags
 var ghost_parts := {}  # after_image: tag part -> "count:fade"
@@ -386,7 +389,8 @@ func injure(keys: Dictionary) -> void:
 # at its own time and the in-betweens filling the time between (key priority, FolkTreePose.table_schedule), the animation as long as its
 # keys. Any name a unit plays (UvFolk.tables: "attacking", "attack!", "staff.cast", a style's own) or its stem (FolkTreePose.table_keys).
 func play(a: String, rate := -1.0) -> void:
-	table = FolkTreePose.table_keys(fig, a)
+	var lead: Variant = (_frames[_i][0] as Dictionary).get("hair") if _i < _frames.size() else null  # the hair settles across the seam
+	table = FolkTreePose.table_keys(fig, a, {}, lead)
 	anim = a
 	if rate < 0.0:
 		rate = draw_rate(a)
@@ -578,6 +582,11 @@ func sync_host() -> void:
 		visible = false
 		return
 	var i := clampi(host.frame, 0, fr.size() - 1)
+	if an != _lead_an:  # a new animation: its first key carries on the hair the last one ended on (FolkHair.follow's lead)
+		_lead = _shown_hair if _lead_an != "" else null
+		_lead_an = an
+	elif i > 0:
+		_lead = null
 	var steps := 1
 	var step := 0
 	var j := -1
@@ -601,7 +610,7 @@ func sync_host() -> void:
 			if q == null:
 				p = null
 			elif q != p:
-				var k := JSON.stringify([fr[i], fr[j] if step > 0 else {}, step, steps, fx, fx_next, fx_f, held, injury], "", true)
+				var k := JSON.stringify([fr[i], fr[j] if step > 0 else {}, step, steps, fx, fx_next, fx_f, held, injury, p.get("hair")], "", true)
 				if not _inbs.has(k):
 					if not _budget_ok(_waited):
 						p = null
@@ -616,6 +625,7 @@ func sync_host() -> void:
 		var shown := p != null and _put(_merged(p, sub), sub, true)
 		if shown:
 			_host_key = key
+			_shown_hair = (p as Dictionary).get("hair")
 			_waited = 0
 			_denied = ""
 			_fb = ""
@@ -663,7 +673,7 @@ func _host_pose(fr: Array, i: int, j: int, step: int, steps: int, change: Dictio
 # FolkTreePose.inbetween of two key poses, once a look (the joints' whole-pixel solve is the costly part of a frame that's drawn already).
 # budget: a cold solve waits on the frame's budget (null: not now).
 func _inbetween(si: Dictionary, sj: Dictionary, p: Dictionary, q: Dictionary, step: int, steps: int, change := {}, budget := false) -> Variant:
-	var k := JSON.stringify([si, sj, step, steps, change], "", true)
+	var k := JSON.stringify([si, sj, step, steps, change, p.get("hair")], "", true)  # (a first key's hair carries a lead)
 	if not _inbs.has(k):
 		if budget and not _budget_ok(_waited):
 			return null
@@ -677,14 +687,14 @@ func _inbetween(si: Dictionary, sj: Dictionary, p: Dictionary, q: Dictionary, st
 
 func _key_pose(sub: Dictionary, an := "", i := -1) -> Dictionary:
 	if an != "" and i >= 0 and FolkDepth.on():  # a key of the host's animation: its depth choices settled along that animation's keys
-		var ak := "@" + an
+		var ak := "@" + an + ("|%s" % [_lead] if _lead != null else "")
 		if not _poses.has(ak):
 			var fr: Array = (host_tables.get(an, {}) as Dictionary).get("frames", [])
 			var ps: Array = []
 			for f: Dictionary in fr:
 				ps.append(UvFolk.pose_of(fig, f))
 			FolkDepth.settle(fig, ps, bool((host_tables.get(an, {}) as Dictionary).get("loop", false)))
-			FolkHair.follow(fig, ps, fr, bool((host_tables.get(an, {}) as Dictionary).get("loop", false)))  # the hair along the keys (folk_hair.gd)
+			FolkHair.follow(fig, ps, fr, bool((host_tables.get(an, {}) as Dictionary).get("loop", false)), _lead)  # the hair along the keys (folk_hair.gd)
 			_poses[ak] = ps
 		var P: Array = _poses[ak]
 		if i < P.size():

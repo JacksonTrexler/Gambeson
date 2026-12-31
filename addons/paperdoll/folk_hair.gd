@@ -670,13 +670,16 @@ static func sway_curls(px: Dictionary, pose: Dictionary, side: Dictionary) -> Di
 # - a key moving TRAIL_V or faster (its idioms' velocity: a run) keeps its hair trailing behind it (TRAIL_DEG) where the key throws it
 #   up or down: a footfall bounces it, never drops the trail;
 # - follow-through: a key still right after a key that threw it FOLLOW_FROM or more keeps that throw FOLLOW_FADE degrees weaker, so the
-#   hair settles over a key instead of snapping back (a landing, a hit, a stop). loop: the last key runs into the first.
+#   hair settles over a key instead of snapping back (a landing, a hit, a stop). loop: the last key runs into the first; lead: the hair
+#   the animation before ended on (FolkTree chains them: a stop into the idle), which runs into the first key instead, and a first key
+#   whose own throw is LEAD_OVER degrees or less (an idle's breathing bob) gives way to it, so the hair settles across the seam too.
 # Its curls and a robe's hem follow the hair (sway_amount, FolkTreePose.hem_of). The baked frames don't (they match Util/folk.py).
 const TRAIL_V := 1.0
 const TRAIL_DEG := 1
 const FOLLOW_FROM := 2
 const FOLLOW_FADE := 1
-static func follow(fig: Dictionary, poses: Array, subs: Array, loop: bool) -> void:
+const LEAD_OVER := 1
+static func follow(fig: Dictionary, poses: Array, subs: Array, loop: bool, lead: Variant = null) -> void:
 	var n := poses.size()
 	var I := FolkIdiom.idioms()
 	var trails := FolkBuild.weights_of(fig).is_empty()
@@ -711,21 +714,28 @@ static func follow(fig: Dictionary, poses: Array, subs: Array, loop: bool) -> vo
 				var q := p.duplicate()
 				q["hair"] = ["left" if dx > 0 else "right", TRAIL_DEG]
 				poses[i] = q
-	if n < 2:
+	if n == 0:
 		return
 	var src: Array = poses.map(func(p: Dictionary) -> Variant: return p.get("hair"))
 	for i in n:
-		if i == 0 and not loop:
-			continue
-		var own: Variant = src[i]
-		if own is Array and (own as Array).size() >= 2 and int(own[1]) > 0:
-			continue
-		var prev: Variant = src[(i - 1 + n) % n]
-		if not (prev is Array and (prev as Array).size() >= 2 and int(prev[1]) >= FOLLOW_FROM):
-			continue
-		var q: Dictionary = (poses[i] as Dictionary).duplicate()
-		q["hair"] = [String(prev[0]), int(prev[1]) - FOLLOW_FADE]
-		poses[i] = q
+		if i == 0 and lead != null:
+			poses[0] = follow_through(poses[0], lead, LEAD_OVER)
+		elif n >= 2 and (i > 0 or loop):
+			poses[i] = follow_through(poses[i], src[(i - 1 + n) % n])
+
+
+# A key pose after a key that threw the hair prev: a throw of FOLLOW_FROM or more carries on FOLLOW_FADE degrees weaker into a key whose
+# own throw is over degrees or less (0: a still key); else the pose as it is.
+static func follow_through(p: Dictionary, prev: Variant, over := 0) -> Dictionary:
+	if not (prev is Array and (prev as Array).size() >= 2 and int(prev[1]) >= FOLLOW_FROM):
+		return p
+	var own: Variant = p.get("hair")
+	var d := int(prev[1]) - FOLLOW_FADE
+	if own is Array and (own as Array).size() >= 2 and int(own[1]) > mini(over, d):
+		return p
+	var q := p.duplicate()
+	q["hair"] = [String(prev[0]), d]
+	return q
 
 
 # Hair thrown (throw: (pixels, [dir, degree]) -> pixels, a jostle or a dangle) held together: the throw's degree, then less, until the

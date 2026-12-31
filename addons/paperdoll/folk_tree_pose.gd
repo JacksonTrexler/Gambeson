@@ -1443,8 +1443,8 @@ static func _chain_joints(Bd: Dictionary, pose: Dictionary) -> Dictionary:
 
 # The key poses of any animation a unit plays (UvFolk.tables: a unit state such as "attacking", a flourished "attack!", an action
 # "staff.cast", or a style's own animation), each [pose, sub] with its sub-frame (look, eyes, grip, gleam ...). An unknown name falls
-# back as DollLook.resolve does (its stem, then idle).
-static func table_keys(fig: Dictionary, name: String, tables := {}) -> Dictionary:
+# back as DollLook.resolve does (its stem, then idle). lead: the hair the animation before ended on (FolkHair.follow).
+static func table_keys(fig: Dictionary, name: String, tables := {}, lead: Variant = null) -> Dictionary:
 	var T: Dictionary = tables if not tables.is_empty() else UvFolk.tables(fig, StringName(String(fig.get("held", ""))))
 	var n := name
 	var chain: Array = [n]
@@ -1467,7 +1467,7 @@ static func table_keys(fig: Dictionary, name: String, tables := {}) -> Dictionar
 	for sub: Dictionary in subs:
 		ps.append(UvFolk.pose_of(fig, sub))
 	FolkDepth.settle(fig, ps, bool(a.get("loop", false)))  # each arm's depth along the keys, with hysteresis (folk_depth.gd)
-	FolkHair.follow(fig, ps, subs, bool(a.get("loop", false)))  # the hair along the keys: trailing the motion, settling after a throw (folk_hair.gd)
+	FolkHair.follow(fig, ps, subs, bool(a.get("loop", false)), lead)  # the hair along the keys: trailing the motion, settling after a throw (folk_hair.gd)
 	for i in subs.size():
 		out.append([ps[i], subs[i]])
 	var TT := FolkRate.timed(fig, name, {"fps": a.get("fps", 8), "loop": a.get("loop", false), "frames": subs})  # the tempo, an attack's density (docs/folk/runtime.md "Tempo")
