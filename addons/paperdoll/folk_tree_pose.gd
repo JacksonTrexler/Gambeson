@@ -519,7 +519,7 @@ const HAIR_ISLAND := 8
 static func _hair_islands(placed: Array) -> void:
 	var own := {}  # px -> [layer index, is hair]
 	for i in placed.size():
-		var hair := String(placed[i]["name"]).begins_with("hair")
+		var hair := String(placed[i]["name"]).begins_with("hair") and String(placed[i]["name"]) != "hair_core"  # (the core: the skull's own shape, kept)
 		for k: Variant in placed[i].get("px", {}):
 			if not own.has(k) or not hair:
 				own[k] = [i, hair]
@@ -548,7 +548,7 @@ static func _hair_islands(placed: Array) -> void:
 	if drop.is_empty():
 		return
 	for L: Dictionary in placed:
-		if not String(L["name"]).begins_with("hair"):
+		if not String(L["name"]).begins_with("hair") or String(L["name"]) == "hair_core":
 			continue
 		var px: Dictionary = L["px"]
 		var hit := false
