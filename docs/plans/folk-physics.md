@@ -81,7 +81,7 @@ stiff hair): no change. Detached-pixel scan: 15 specks before and after (the cre
 
 - Tests/folk_hair_test.gd test_follow_through_along_keys (new rule; a-wanderer, no species): run_out thrown forward then less, the run trailing on every key, a
   still key after a 2-throw keeping 1, hem_of. Mutations: FOLLOW_FADE 0, TRAIL_V 2.0, HEM_TRAIL_AT 3 each fail it (checked).
-- Folk tests: `-- folk` 2969 checks, 0 failed after the test fix (280 tests).
+- Folk tests: `-- folk` 2969 checks, 0 failed (280 tests). Full suite: 20852 checks, 0 failed (2076 tests).
 
 ## Next
 
