@@ -4,7 +4,7 @@ of the same seq and figs (one on the old branch, one on this):
 
     godot --headless --path . -s Util/folk_jump_capture.gd -- out=<dir> top=12 side=14 figs=<fighter>,<firewizard>,<barbarian>,<halfling> \
         seq=walk,walk_out,run,run_out,jump,backflip,pirouette,duck_roll,twirl,guard_hit@3/3/stand,guard_hit@2/1/move/4,hurt,attacking,idle
-    python3 Util/folk_physics_samples.py <before dir> <after dir> <out dir>
+    python3 Util/folk_physics_samples.py <before dir> <after dir> <out dir> [r2]   # r2: the review round's builds (SHEETS2)
 
 Each <name>.png: the picked drawings of one figure, before above, after below, cropped to the figure; <name>.gif the same playing at
 their own lengths of time, before left, after right."""
@@ -29,10 +29,19 @@ SHEETS = {
     "twirl-robe": (1, "twirl:3-10", [8, 4, 44, 40], 4),
     "walk-fighter": (0, "walk", [14, 8, 34, 36], 5),
 }
+# round 2 (review): figs=<fighter>,<firewizard>,<villager-drained>,<death-knight>,<wizard-classic>,<rogue-hooded>,<halfling>,<orc-tiara>,
+# <orc-cleric-symbol>,figures/m-armor-knight,<rogue-symbol-wand>; seq as above with guard_hit@1/2/stand,guard_hit@2/2/move/4 after the
+# other two guard hits
+SHEETS2 = {
+    "r2-orc-hair-run-guard": (8, "run:0-3,guard_hit@2/1/move/4:3-6,guard_hit@1/2/stand:6-9", [12, 4, 40, 36], 4),
+    "r2-knight-plates-hurt": (9, "run:6-7,run_out,hurt:0-3", [12, 4, 40, 40], 4),
+    "r2-backflip-robe": (1, "backflip:4-9", [6, 0, 48, 44], 4),
+    "r2-halfling-hurt": (6, "hurt:0-5", [12, 6, 40, 38], 4),
+}
 
 
 def frames(idx, fi, spec):
-    files = idx[list(idx)[fi]]
+    files = next(v for k, v in idx.items() if k.startswith("%d-" % fi))  # by the capture's figure number (its index keys come sorted)
     out = []
     for part in spec.split(","):
         an, _, rg = part.partition(":")
@@ -92,6 +101,6 @@ def sheet(name, fi, spec, box, z, ia, ib):
 
 
 ia, ib = json.load(open(A + "/index.json")), json.load(open(B + "/index.json"))
-for nm, (fi, spec, box, z) in SHEETS.items():
+for nm, (fi, spec, box, z) in (SHEETS2 if len(sys.argv) > 4 and sys.argv[4] == "r2" else SHEETS).items():
     sheet(nm, fi, spec, box, z, ia, ib)
     print(nm)

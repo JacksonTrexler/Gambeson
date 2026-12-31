@@ -57,6 +57,23 @@ curls and hem already were); folk.json frame tables, FolkBuild and Util/folk_bod
 - Not changed: the settle's re-throw after a still recover (jump 14: down 2, then up 1) is the attacks' tested settle bounce
   (folk_attack_phase_test.test_settle_bounce_then_still); a fade by still keys killed the attacks' settle, so it was put back.
 
+## Round 2 (review)
+
+- R1 smooth hair (orc cleric, rogue symbol-wand): a throw tore a 2 px tuft off the head (also the base's dash above the orc's head in the
+  walk/run: same cause). `FolkHair.held_together(px, j, throw, anchor)`: the throw's degree, then less, until the thrown hair with its
+  core has no more 8-connected pieces than the still hair; wraps the three live hair throws in FolkFacing.build (the face jostle, the
+  loose layers' dangle anchored on the core, the plain hair jostle). Orc cleric: 82 drawings with a 1-4 px island before, 0 after; the
+  fighter's curls lose a few loose tips (jump 24: a curl that hung off by itself). A first try (dropping <= 3 px hair islands in
+  _lone_hair) also ate the curly fighter's designed curl tips in the idle, so it was dropped.
+- R2 backflip: no hem from the hair while the drawing is turned a quarter (pose spin), as turned() re-seats it (robe 43-45, hooded
+  rogue 45-47 now match the base).
+- R3 plate skirt: `FolkGarb.STIFF_TAGS` ["metallic", "rigid"]: a skirt piece with a material so tagged (component_tags) sets
+  ctx skirt_stiff, and dressed_pose gives its pose hem 0 (an authored hem still swings it). Great-helm knight: identical to the base.
+- R4 halfling hurt: trail only fills bodies with no species/weight (a weighted body already answers inertia in FolkBuild.responded),
+  so its hurt is the base's again (left 2, right 1, left 1, then still).
+- Not done: D6 brim speck (a helm layer, not hair); the species bodies' stop -> idle seam.
+- Samples: r2-orc-hair-run-guard, r2-knight-plates-hurt, r2-backflip-robe, r2-halfling-hurt (`... r2`).
+
 ## Calls
 
 - [T1] *Follow-through = one shared key pass plus idiom motion data, not per-move keys: the moves' key poses are Bioforge recipes
@@ -67,7 +84,8 @@ curls and hem already were); folk.json frame tables, FolkBuild and Util/folk_bod
   the authored hurts already did.*
 - [T2][taste] The hem follows the hair at 2 degrees only (1 px): a robe never moves more than the hair throws it.
 - [T2][taste] Kept the attack/move settle bounce as designed, though after a landing it re-throws the hair (D3 residue).
-- [T0] TRAIL_V 1.0, TRAIL_DEG 1, FOLLOW_FROM 2, FOLLOW_FADE 1, HEM_TRAIL 1, HEM_TRAIL_AT 2; trail: stop right 1, start_walk left 1,
+- [T1] *A tuft is held on by clamping the throw (less swing), not by dropping pixels: the curly hair's designed loose tips stay.*
+- [T0] STIFF_TAGS metallic, rigid. TRAIL_V 1.0, TRAIL_DEG 1, FOLLOW_FROM 2, FOLLOW_FADE 1, HEM_TRAIL 1, HEM_TRAIL_AT 2; trail: stop right 1, start_walk left 1,
   recoil right 2, stagger right 1.
 
 ## Samples (step 3)
@@ -81,7 +99,7 @@ stiff hair): no change. Detached-pixel scan: 15 specks before and after (the cre
 
 - Tests/folk_hair_test.gd test_follow_through_along_keys (new rule; a-wanderer, no species): run_out thrown forward then less, the run trailing on every key, a
   still key after a 2-throw keeping 1, hem_of. Mutations: FOLLOW_FADE 0, TRAIL_V 2.0, HEM_TRAIL_AT 3 each fail it (checked).
-- Folk tests: `-- folk` 2969 checks, 0 failed (280 tests). Full suite: 20852 checks, 0 failed (2076 tests).
+- Full suite (round 2): 20853 checks, 0 failed (2076 tests). held_together mutation (never clamp) fails the new check.
 
 ## Next
 
@@ -94,6 +112,6 @@ stiff hair): no change. Detached-pixel scan: 15 specks before and after (the cre
 
 ## Files
 
-addons/paperdoll/folk_hair.gd (follow), folk_tree_pose.gd (hem_of, _hemmed, two follow calls), folk_tree.gd (one follow call),
+addons/paperdoll/folk_hair.gd (follow, held_together, pieces), folk_facing.gd (three held_together wraps), folk_garb.gd (STIFF_TAGS, skirt_stiff), folk_tree_pose.gd (hem_of, _hemmed, two follow calls), folk_tree.gd (one follow call),
 Assets/rigs/folk.json (4 idiom `trail`s), Tests/folk_hair_test.gd, Tests/folk_tree_test.gd (parity hem 0), Util/folk_physics_samples.py,
 docs/folk/samples/physics/*, this plan.

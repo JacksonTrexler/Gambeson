@@ -828,8 +828,8 @@ static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dicti
 			var vv := hair_view(parts, cx, K, af, face_h, eh)
 			hv[hk] = relight([vv[0], vv[1], vv[2]], vv[3], mir, eh, cx)
 		var still: Array = hv[hk]
-		var hb := dangle(still[1], hj, eh, pct)
-		var hf := dangle(still[2], hj, eh, pct)
+		var hb := FolkHair.held_together(still[1], hj, func(q: Dictionary, jj: Variant) -> Dictionary: return dangle(q, jj, eh, pct), still[0])  # no tuft thrown loose
+		var hf := FolkHair.held_together(still[2], hj, func(q: Dictionary, jj: Variant) -> Dictionary: return dangle(q, jj, eh, pct), still[0])
 		if ctx.has("hair_side") and int((ctx["hair_side"] as Dictionary).get("sway", 0)) > 0:
 			hb = sway_curls(hb, P, ctx["hair_side"], pct)
 			hf = sway_curls(hf, P, ctx["hair_side"], pct)
@@ -850,7 +850,8 @@ static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dicti
 	var over := {}
 	var have_face := not (ctx["head"] as Dictionary).is_empty()
 	if have_face:
-		var jostled := UvFolk.jostle(V["head"], V.get("hair_mask", {}), FolkMaterials.hair_of(fig, ctx, P, FolkMaterials.HEAD), (ctx["eye_at"] as Vector2i).y, V.get("head_still"))
+		var jostled := FolkHair.held_together(V["head"], FolkMaterials.hair_of(fig, ctx, P, FolkMaterials.HEAD), func(q: Dictionary, jj: Variant) -> Dictionary:
+				return UvFolk.jostle(q, V.get("hair_mask", {}), jj, (ctx["eye_at"] as Vector2i).y, V.get("head_still")))  # no tuft thrown loose
 		if ears_shown(fig, ctx):
 			ear = ears(fig, V, af)
 			if not (ear["back"] as Dictionary).is_empty():
@@ -897,7 +898,8 @@ static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dicti
 	if not (ctx["hair"] as Dictionary).is_empty() and hparts.is_empty():
 		var ha2: Vector2i = ctx["hair_at"]
 		var hj2: Variant = FolkMaterials.hair_of(fig, ctx, P, FolkMaterials.HAIR)
-		var hp2 := UvFolk.jostle(ctx["hair"], null, hj2, (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha2.y, ctx.get("hair_still"))
+		var ey2 := (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha2.y
+		var hp2 := FolkHair.held_together(ctx["hair"], hj2, func(q: Dictionary, jj: Variant) -> Dictionary: return UvFolk.jostle(q, null, jj, ey2, ctx.get("hair_still")))  # no tuft thrown loose
 		stack.append([remap_free(hp2, neck.x - (neck + ha2).x, K), neck + ha2, FolkMaterials.HAIR, "hair"])
 	if not ear.is_empty() and not (ear["tip"] as Dictionary).is_empty():
 		stack.append([ear["tip"], at, FolkMaterials.HEAD, "ear_tips"])

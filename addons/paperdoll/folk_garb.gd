@@ -1308,7 +1308,17 @@ static func expand(fig: Dictionary) -> Dictionary:
 
 
 # ---- the skirt and the sway (HOOKS.md) ----
+const STIFF_TAGS := ["metallic", "rigid"]  # a skirt with a material tagged so (component_tags: plates) keeps its hem still
+
+
 static func skirt_of(ctx: Dictionary, side: Dictionary) -> void:
+	var ct: Variant = side.get("component_tags", {})
+	ctx["skirt_stiff"] = false
+	if ct is Dictionary:
+		for m: Variant in ct:
+			for t: Variant in (ct[m] if ct[m] is Array else [ct[m]]):
+				if String(t) in STIFF_TAGS:
+					ctx["skirt_stiff"] = true
 	if side.get("skirt_tex"):
 		var sp := UvFigure.part(side["skirt_tex"])
 		var size := sp.texture.get_size()

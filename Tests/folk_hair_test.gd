@@ -177,7 +177,15 @@ func test_follow_through_along_keys() -> void:
 	h = hair.call("run")
 	ok(h.all(func(x: Variant) -> bool: return x is Array and String(x[0]) == "left"), "a run's hair trails behind on every key (%s)" % [h])
 	var ps: Array = [{"hair": ["down", 2]}, {}, {"hair": ["up", 1]}, {}]
-	FolkHair.follow(ps, [], false)
+	FolkHair.follow({}, ps, [], false)
 	ok(ps[1].get("hair") == ["down", 1] and ps[3].get("hair") == null, "a still key after a throw of 2 keeps 1; after 1, still (%s)" % [ps])
 	ok(FolkTreePose.hem_of({"hair": ["right", 2]}) == FolkTreePose.HEM_TRAIL and FolkTreePose.hem_of({"hair": ["left", 2]}) == -FolkTreePose.HEM_TRAIL
 			and FolkTreePose.hem_of({"hair": ["right", 1]}) == 0 and FolkTreePose.hem_of({"hair": ["down", 2]}) == 0, "the hem follows a strong sideways throw only")
+	var col := {Vector2i(0, 0): Color.RED, Vector2i(0, 1): Color.RED, Vector2i(0, 2): Color.RED}
+	var tip := func(q: Dictionary, jj: Variant) -> Dictionary:  # the lowest pixel thrown right by the degree
+		var o := q.duplicate()
+		o.erase(Vector2i(0, 2))
+		o[Vector2i(int(jj[1]), 2)] = Color.RED
+		return o
+	var held: Dictionary = FolkHair.held_together(col, ["right", 2], tip)
+	ok(held.has(Vector2i(1, 2)) and not held.has(Vector2i(2, 2)), "a throw that would tear a tuft off is held to the degree that keeps it on (%s)" % [held.keys()])
