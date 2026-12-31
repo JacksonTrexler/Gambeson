@@ -662,6 +662,149 @@ static func sway_curls(px: Dictionary, pose: Dictionary, side: Dictionary) -> Di
 	return out
 
 
+# The hair along an animation's keys on the live tree (in place, each changed key a new dictionary; subs: each key's sub-frame {a, k},
+# its idioms by FolkIdiom.tags_of). Three answers to the body's motion, in order:
+# - trail: on a body with no species or weight (a weighted one already answers its idioms' inertia in FolkBuild.responded), a key that
+#   leaves the hair still takes its idioms' "trail" (folk.json idioms motion, the last named, times its strength, 0..2): a stop throws it
+#   forward, a start leaves it behind, a hit throws it forward past the head;
+# - a key moving TRAIL_V or faster (its idioms' velocity: a run) keeps its hair trailing behind it (TRAIL_DEG) where the key throws it
+#   up or down: a footfall bounces it, never drops the trail;
+# - follow-through: a key still right after a key that threw it FOLLOW_FROM or more keeps that throw FOLLOW_FADE degrees weaker, so the
+#   hair settles over a key instead of snapping back (a landing, a hit, a stop). loop: the last key runs into the first; lead: the hair
+#   the animation before ended on (FolkTree chains them: a stop into the idle), which runs into the first key instead, and a first key
+#   whose own throw is LEAD_OVER degrees or less (an idle's breathing bob) gives way to it, so the hair settles across the seam too.
+# Its curls and a robe's hem follow the hair (sway_amount, FolkTreePose.hem_of). The baked frames don't (they match Util/folk.py).
+const TRAIL_V := 1.0
+const TRAIL_DEG := 1
+const FOLLOW_FROM := 2
+const FOLLOW_FADE := 1
+const LEAD_OVER := 1
+static func follow(fig: Dictionary, poses: Array, subs: Array, loop: bool, lead: Variant = null) -> void:
+	var n := poses.size()
+	var I := FolkIdiom.idioms()
+	var trails := FolkBuild.weights_of(fig).is_empty()
+	for i in mini(n, subs.size()):
+		var p: Dictionary = poses[i]
+		var sb: Dictionary = subs[i]
+		var an := String(sb.get("a", ""))
+		var k := int(sb.get("k", 0))
+		var tags: Array = FolkIdiom.tags_of(p, an, k)
+		if tags.is_empty():
+			continue
+		var h: Variant = p.get("hair")
+		var still := not (h is Array and (h as Array).size() >= 2 and int(h[1]) > 0)
+		if still:
+			if not trails:
+				continue
+			var tr: Variant = null
+			for t: Variant in tags:
+				var ts := FolkIdiom.tag(t)
+				var m: Dictionary = (I.get(ts[0], {}) as Dictionary).get("motion", {})
+				if m.get("trail") is Array:
+					tr = [String(m["trail"][0]), clampi(UvFolk.rnd(float(m["trail"][1]) * float(ts[1])), 0, 2)]
+			if tr != null and int(tr[1]) > 0:
+				var q := p.duplicate()
+				q["hair"] = tr
+				poses[i] = q
+			continue
+		if String(h[0]) in ["up", "down"]:
+			var M := FolkIdiom.motion_of(p, an, k)
+			var dx := int((M["dir"] as Array)[0])
+			if float(M["velocity"]) >= TRAIL_V and dx != 0:
+				var q := p.duplicate()
+				q["hair"] = ["left" if dx > 0 else "right", TRAIL_DEG]
+				poses[i] = q
+	if n == 0:
+		return
+	var src: Array = poses.map(func(p: Dictionary) -> Variant: return p.get("hair"))
+	for i in n:
+		if i == 0 and lead != null:
+			poses[0] = follow_through(poses[0], lead, LEAD_OVER)
+		elif n >= 2 and (i > 0 or loop):
+			poses[i] = follow_through(poses[i], src[(i - 1 + n) % n])
+
+
+# A key pose after a key that threw the hair prev: a throw of FOLLOW_FROM or more carries on FOLLOW_FADE degrees weaker into a key whose
+# own throw is over degrees or less (0: a still key); else the pose as it is.
+static func follow_through(p: Dictionary, prev: Variant, over := 0) -> Dictionary:
+	if not (prev is Array and (prev as Array).size() >= 2 and int(prev[1]) >= FOLLOW_FROM):
+		return p
+	var own: Variant = p.get("hair")
+	var d := int(prev[1]) - FOLLOW_FADE
+	if own is Array and (own as Array).size() >= 2 and int(own[1]) > mini(over, d):
+		return p
+	var q := p.duplicate()
+	q["hair"] = [String(prev[0]), d]
+	return q
+
+
+# The back strands (behind the body) thrown forward (FolkFacing.build, a facing turned to a side; "right" is forward on the unmirrored
+# side) held at the back: each row of the thrown strands goes no further than BACK_REACH px past where the still strands' row reached
+# (the whole row moved back, so it keeps its shape), so a stop's forward swing shows the strand pressed to the back instead of hiding it
+# behind the body, the arm and the shield (the curls and a robe's hem carry the rest of the swing). A backward throw trails freely.
+const BACK_REACH := 0
+static func held_behind(still: Dictionary, thrown: Dictionary, j: Variant) -> Dictionary:
+	if not (j is Array) or (j as Array).size() < 2 or String(j[0]) != "right" or int(j[1]) <= 0 or still.is_empty():
+		return thrown
+	var reach := {}
+	for k: Vector2i in still:
+		reach[k.y] = maxi(int(reach.get(k.y, k.x)), k.x)
+	var far := {}
+	for k: Vector2i in thrown:
+		far[k.y] = maxi(int(far.get(k.y, k.x)), k.x)
+	var out := {}
+	for k: Vector2i in thrown:
+		var back := maxi(0, int(far[k.y]) - int(reach[k.y]) - BACK_REACH) if reach.has(k.y) else 0
+		out[k - Vector2i(back, 0)] = thrown[k]
+	return out
+
+
+# Hair thrown (throw: (pixels, [dir, degree]) -> pixels, a jostle or a dangle) held together: the throw's degree, then less, until the
+# thrown hair, with what it hangs from (anchor: the hair's core, same coordinates), has no more pieces (8-connected) than the still
+# hair, so a tuft never comes off and floats (a smooth hair's tip at a forward throw, a crown tuft at a bounce). Live tree only
+# (FolkFacing.build).
+static func held_together(px: Dictionary, j: Variant, throw: Callable, anchor := {}) -> Dictionary:
+	if not (j is Array) or (j as Array).size() < 2 or int(j[1]) <= 0 or px.is_empty():
+		return throw.call(px, j)
+	var n0 := pieces(_with(px, anchor))
+	var deg := int(j[1])
+	while deg > 0:
+		var out: Dictionary = throw.call(px, [j[0], deg])
+		if pieces(_with(out, anchor)) <= n0:
+			return out
+		deg -= 1
+	return px
+
+
+static func _with(px: Dictionary, anchor: Dictionary) -> Dictionary:
+	if anchor.is_empty():
+		return px
+	var u := anchor.duplicate()
+	u.merge(px, true)
+	return u
+
+
+# How many 8-connected pieces a set of pixels makes.
+static func pieces(px: Dictionary) -> int:
+	var seen := {}
+	var n := 0
+	for k0: Vector2i in px:
+		if seen.has(k0):
+			continue
+		n += 1
+		seen[k0] = true
+		var st: Array = [k0]
+		while not st.is_empty():
+			var k: Vector2i = st.pop_back()
+			for dy in [-1, 0, 1]:
+				for dx in [-1, 0, 1]:
+					var q := k + Vector2i(dx, dy)
+					if px.has(q) and not seen.has(q):
+						seen[q] = true
+						st.append(q)
+	return n
+
+
 # A hair part's jostle [dir, degree] bent by its stiffness (sidecar "stiff", 0..100): >= 70 a degree less, <= 30 a degree more, 0..2.
 static func motion(j: Variant, side: Dictionary) -> Variant:
 	if not (j is Array) or (j as Array).size() < 2:

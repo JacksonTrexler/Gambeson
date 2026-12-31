@@ -162,3 +162,103 @@ func test_hooks_when_applied() -> void:
 	fig["tags"] = ["sage"]
 	var c2 := UvFolk.prepare(fig)
 	ok(c2.has("beard") and c2.has("hair_parts") and String(c2["beard"]["side"]["length"]) == "flowing", "specs make hair and a beard on the spot (a sage's beard flows)")
+
+
+
+# The hair along the keys on the live tree (FolkHair.follow, docs/plans/folk-physics.md): a stop throws the hair forward and it settles
+# a degree a key; a run's footfall keeps its trail; a key left still after a throw keeps it a degree weaker; a robe's hem follows a
+# strong sideways throw.
+func test_follow_through_along_keys() -> void:
+	var fig := UvFigure.json("res://Assets/uv/folk/figures/a-wanderer-ai.json")  # no species or weight: FolkBuild leaves its hair to the tree
+	var hair := func(an: String) -> Array:
+		return ((FolkTreePose.keys(fig, an)["poses"]) as Array).map(func(p: Dictionary) -> Variant: return p.get("hair"))
+	var h: Array = hair.call("run_out")
+	ok(h.size() == 2 and h[0] == ["right", 2] and h[1] == ["right", 1], "a run's stop throws the hair forward, then less (%s)" % [h])
+	h = hair.call("run")
+	ok(h.all(func(x: Variant) -> bool: return x is Array and String(x[0]) == "left"), "a run's hair trails behind on every key (%s)" % [h])
+	var ps: Array = [{"hair": ["down", 2]}, {}, {"hair": ["up", 1]}, {}]
+	FolkHair.follow({}, ps, [], false)
+	ok(ps[1].get("hair") == ["down", 1] and ps[3].get("hair") == null, "a still key after a throw of 2 keeps 1; after 1, still (%s)" % [ps])
+	ok(FolkTreePose.hem_of({"hair": ["right", 2]}) == FolkTreePose.HEM_TRAIL and FolkTreePose.hem_of({"hair": ["left", 2]}) == -FolkTreePose.HEM_TRAIL
+			and FolkTreePose.hem_of({"hair": ["right", 1]}) == 0 and FolkTreePose.hem_of({"hair": ["down", 2]}) == 0, "the hem follows a strong sideways throw only")
+	var col := {Vector2i(0, 0): Color.RED, Vector2i(0, 1): Color.RED, Vector2i(0, 2): Color.RED}
+	var tip := func(q: Dictionary, jj: Variant) -> Dictionary:  # the lowest pixel thrown right by the degree
+		var o := q.duplicate()
+		o.erase(Vector2i(0, 2))
+		o[Vector2i(int(jj[1]), 2)] = Color.RED
+		return o
+	var held: Dictionary = FolkHair.held_together(col, ["right", 2], tip)
+	ok(held.has(Vector2i(1, 2)) and not held.has(Vector2i(2, 2)), "a throw that would tear a tuft off is held to the degree that keeps it on (%s)" % [held.keys()])
+	var t := FolkTree.new()  # the seam: a stop's throw carries into the idle's first key as the tree chains them (a breathing bob gives way)
+	var rf := UvFigure.json("res://Assets/uv/folk/runtime/u-fighter-curly-ai.json")
+	rf["held"] = String(FolkSmooth.held_of(rf))
+	t.build(rf)
+	t.play("walk_out")
+	t.advance(5.0)
+	t.play("idle")
+	var h0: Variant = (t.table["keys"][0][0] as Dictionary).get("hair")
+	var alone: Variant = (FolkTreePose.table_keys(t.fig, "idle")["keys"][0][0] as Dictionary).get("hair")
+	ok(h0 == ["right", FolkHair.FOLLOW_FROM - FolkHair.FOLLOW_FADE] and alone != h0, "the idle after a stop settles the stop's throw (%s; alone %s)" % [h0, alone])
+	t.free()
+	var strand := {Vector2i(0, 0): Color.RED, Vector2i(1, 0): Color.RED, Vector2i(0, 1): Color.RED}  # a forward throw holds the back strands at the back
+	var thrown := {Vector2i(3, 0): Color.RED, Vector2i(4, 0): Color.RED, Vector2i(3, 1): Color.RED}
+	var hb := FolkHair.held_behind(strand, thrown, ["right", 2])
+	ok(hb.has(Vector2i(1 + FolkHair.BACK_REACH, 0)) and hb.has(Vector2i(FolkHair.BACK_REACH, 0)) and hb.has(Vector2i(FolkHair.BACK_REACH, 1)) and hb.size() == 3
+			and FolkHair.held_behind(strand, thrown, ["left", 2]) == thrown, "a forward throw keeps the back strands' rows at the back, whole (%s)" % [hb.keys()])
+
+
+# The seam on a unit's tree (FolkTree host mode): a stop's last hair carries into the idle after it, its first key only; a tree built
+# anew or followed again, or hidden since, starts the next animation clean.
+func test_host_seam_carries_one_key() -> void:
+	var fig := UvFigure.json("res://Assets/uv/folk/runtime/u-fighter-curly-ai.json")
+	var held := FolkSmooth.held_of(fig)
+	fig["held"] = String(held)
+	var tables := UvFolk.tables(fig, held)
+	var s := AnimatedSprite2D.new()
+	s.sprite_frames = FolkRuntime.clock(fig, held, 8)
+	tree.root.add_child(s)
+	var t := FolkTree.new()
+	s.add_child(t)
+	t.build(fig)
+	t.follow(s, tables, 8)
+	var show := func(an: String, f: int) -> Variant:  # the hair of the key pose shown (a drawing past its budget is waited out)
+		s.animation = StringName(an)
+		s.frame = f
+		for i in 40:
+			t.sync_host()
+			if t._denied == "":
+				break
+		return t._shown_hair
+	var lone := func() -> Variant:  # idle's first key on a tree that has shown nothing before
+		var u := FolkTree.new()
+		s.add_child(u)
+		u.build(fig)
+		u.follow(s, tables, 8)
+		s.animation = &"idle"
+		s.frame = 0
+		for i in 40:
+			u.sync_host()
+			if u._denied == "":
+				break
+		var h: Variant = u._shown_hair
+		u.free()
+		return h
+	var alone: Variant = lone.call()
+	show.call("run", 3)
+	var stop: Variant = show.call("run_out", 1)
+	var carried: Variant = show.call("idle", 0)
+	ok(stop == ["right", 2] and carried == ["right", FolkHair.FOLLOW_FROM - FolkHair.FOLLOW_FADE] and carried != alone,
+			"a stop's throw settles into the idle's first key (%s -> %s; alone %s)" % [stop, carried, alone])
+	ok(show.call("idle", 1) == null, "only that key: the next one is the idle's own")
+	show.call("run_out", 1)
+	s.visible = false
+	ok(show.call("idle", 0) == alone, "hidden since the stop: the idle starts clean")
+	s.visible = true
+	show.call("run_out", 1)
+	t._unhook(s)  # the sprite moved on to the idle unseen; the tree is built anew, then follows it again
+	s.animation = &"idle"
+	s.frame = 0
+	t.build(fig)
+	t.follow(s, tables, 8)
+	ok(t._shown_hair == alone and t._lead == null, "a tree built anew and followed again starts clean (%s)" % [t._shown_hair])
+	s.free()

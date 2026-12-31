@@ -146,6 +146,9 @@ static func dressed_pose(ctx: Dictionary, pose: Dictionary) -> Dictionary:
 		pose["skirt_w"] = ctx.get("skirt_w", 0)
 		if ctx.has("skirt_size"):
 			pose["skirt_tex"] = [ctx["skirt_size"].x, ctx["skirt_size"].y] + (ctx.get("skirt_cut", []) as Array)
+	if ctx.get("skirt_stiff", false) and pose.get("hem") == null:  # plates don't swing with the hair (FolkGarb.skirt_of: STIFF_TAGS)
+		pose = pose.duplicate()
+		pose["hem"] = 0
 	return pose
 
 
@@ -636,12 +639,66 @@ static func rolled(placed: Array, deg: int) -> void:
 			n_was += 1 if was.has(now[q] + d) else 0
 		if n_now <= 1 and n_now < n_was:
 			drop[q] = true
+	# a bit the shears cut loose (a piece of ROLL_LOOSE pixels or fewer touching nothing else, not even at a corner, where it touched the
+	# head before: a hat's thin tip, a curl's end) is nudged back onto the head (ROLL_NUDGES), so the tip bends with it, never floats
+	var ride := {}
+	var seen := {}
+	for q0: Vector2i in now:
+		if seen.has(q0) or drop.has(q0):
+			continue
+		var piece: Array = [q0]
+		seen[q0] = true
+		var j := 0
+		while j < piece.size():
+			for d: Vector2i in EIGHT:
+				var q2: Vector2i = piece[j] + d
+				if now.has(q2) and not drop.has(q2) and not seen.has(q2):
+					seen[q2] = true
+					piece.append(q2)
+			j += 1
+		if piece.size() > ROLL_LOOSE:
+			continue
+		var mine := {}
+		for q: Vector2i in piece:
+			mine[now[q]] = true
+		var hung := false  # it touched the rest of the head before the roll
+		for q: Vector2i in piece:
+			for d: Vector2i in EIGHT:
+				hung = hung or (was.has(now[q] + d) and not mine.has(now[q] + d))
+		if not hung:
+			continue
+		for sh: Vector2i in ROLL_NUDGES:  # the smallest whole-pixel nudge that has it touching the head again, on no pixel of it
+			var fits := true
+			var touches := false
+			for q: Vector2i in piece:
+				var t := q + sh
+				fits = fits and (piece.has(t) or not now.has(t) or drop.has(t))
+				for d: Vector2i in EIGHT:
+					touches = touches or (now.has(t + d) and not piece.has(t + d) and not drop.has(t + d))
+			if fits and touches:
+				for q: Vector2i in piece:
+					ride[q] = q + sh
+				break
 	for m: Array in moved:
 		var out: Dictionary = m[1]
 		if not m[2]:
 			for q: Vector2i in drop:
 				out.erase(q)
+			var rode := {}
+			for q: Vector2i in ride:
+				if out.has(q):
+					rode[ride[q]] = out[q]
+					out.erase(q)
+			out.merge(rode, true)
 		(m[0] as Dictionary)["px"] = out
+
+
+const ROLL_LOOSE := 3  # px: a piece this small cut loose by a head's roll is nudged back onto the head (rolled)
+const ROLL_NUDGES: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1),
+	Vector2i(1, -1), Vector2i(-1, -1), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2)]  # nearest first
+const EIGHT: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1)]
+
+
 
 
 # The fringe let fall over a bowed face (pose "veil": n rows): every column of the face whose hair ends on the face grows its hair down
@@ -1157,6 +1214,7 @@ static func keys(fig: Dictionary, anim: String) -> Dictionary:
 	for k in (a.get("frames", [{}]) as Array).size():
 		out.append(UvFolk.pose_of(fig, {"a": anim, "k": k}))
 	FolkDepth.settle(fig, out, bool(a.get("loop", false)))  # each arm's depth along the keys, with hysteresis (folk_depth.gd)
+	FolkHair.follow(fig, out, range(out.size()).map(func(k: int) -> Dictionary: return {"a": anim, "k": k}), bool(a.get("loop", false)))  # the hair along the keys (folk_hair.gd)
 	return {"fps": float(a.get("fps", 8)), "loop": bool(a.get("loop", false)), "poses": out}
 
 
@@ -1525,9 +1583,13 @@ static func bones(Bd: Dictionary, pose: Dictionary) -> Array:
 
 
 # A robe's hem swung (pose "hem": whole px, + the way the unit faces; an attack's settle, FolkCombat.phased): the skirt's lower end moved,
-# so the cloth hangs that way from the hips. Live tree only (no figure the baked renderers draw has it).
+# so the cloth hangs that way from the hips. A pose without its own hem: the cloth follows the hair's sideways throw (HEM_TRAIL px at a
+# throw of HEM_TRAIL_AT or more: a stop, a hit, a whirl swing the robe with the hair; not a stiff skirt, dressed_pose, nor a body turned
+# a quarter, whose drawing turned() sets back on its lowest row). Live tree only (no figure the baked renderers draw has it).
+const HEM_TRAIL := 1
+const HEM_TRAIL_AT := 2
 static func _hemmed(ba: Array, pose: Dictionary) -> Array:
-	var h := int(pose.get("hem", 0))
+	var h := int(pose["hem"]) if pose.get("hem") != null else (hem_of(pose) if posmod(int(pose.get("spin", 0)), 4) == 0 else 0)  # not while turned
 	if h == 0:
 		return ba
 	var out: Array = []
@@ -1539,6 +1601,17 @@ static func _hemmed(ba: Array, pose: Dictionary) -> Array:
 		else:
 			out.append(bone)
 	return [out, ba[1]]
+
+
+# The hem a pose's hair throw carries (no hem of its own): HEM_TRAIL px the way a sideways throw of HEM_TRAIL_AT or more goes.
+static func hem_of(pose: Dictionary) -> int:
+	var j: Variant = pose.get("hair")
+	if not (j is Array) or (j as Array).size() < 2 or int(j[1]) < HEM_TRAIL_AT:
+		return 0
+	match String(j[0]):
+		"right": return HEM_TRAIL
+		"left": return -HEM_TRAIL
+	return 0
 
 
 # Each limb's joints [root, middle, end] in cell pixels (floats) for a pose: arms shoulder, elbow, wrist; legs hip, knee, ankle.
@@ -1559,8 +1632,8 @@ static func _chain_joints(Bd: Dictionary, pose: Dictionary) -> Dictionary:
 
 # The key poses of any animation a unit plays (UvFolk.tables: a unit state such as "attacking", a flourished "attack!", an action
 # "staff.cast", or a style's own animation), each [pose, sub] with its sub-frame (look, eyes, grip, gleam ...). An unknown name falls
-# back as DollLook.resolve does (its stem, then idle).
-static func table_keys(fig: Dictionary, name: String, tables := {}) -> Dictionary:
+# back as DollLook.resolve does (its stem, then idle). lead: the hair the animation before ended on (FolkHair.follow).
+static func table_keys(fig: Dictionary, name: String, tables := {}, lead: Variant = null) -> Dictionary:
 	var T: Dictionary = tables if not tables.is_empty() else UvFolk.tables(fig, StringName(String(fig.get("held", ""))))
 	var n := name
 	var chain: Array = [n]
@@ -1584,6 +1657,7 @@ static func table_keys(fig: Dictionary, name: String, tables := {}) -> Dictionar
 		ps.append(UvFolk.pose_of(fig, sub))
 	hair_follow(ps, bool(a.get("loop", false)))  # the hair a pixel's push a key at most from where it was: no snap from one far side to the other
 	FolkDepth.settle(fig, ps, bool(a.get("loop", false)))  # each arm's depth along the keys, with hysteresis (folk_depth.gd)
+	FolkHair.follow(fig, ps, subs, bool(a.get("loop", false)), lead)  # the hair along the keys: trailing the motion, settling after a throw (folk_hair.gd)
 	for i in subs.size():
 		out.append([ps[i], subs[i]])
 	var TT := FolkRate.timed(fig, name, {"fps": a.get("fps", 8), "loop": a.get("loop", false), "frames": subs})  # the tempo, an attack's density (docs/folk/runtime.md "Tempo")

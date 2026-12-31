@@ -1308,7 +1308,17 @@ static func expand(fig: Dictionary) -> Dictionary:
 
 
 # ---- the skirt and the sway (HOOKS.md) ----
+const STIFF_TAGS := ["metallic", "rigid"]  # a skirt with a material tagged so (component_tags: plates) keeps its hem still
+
+
 static func skirt_of(ctx: Dictionary, side: Dictionary) -> void:
+	var ct: Variant = side.get("component_tags", {})
+	ctx["skirt_stiff"] = false
+	if ct is Dictionary:
+		for m: Variant in ct:
+			for t: Variant in (ct[m] if ct[m] is Array else [ct[m]]):
+				if String(t) in STIFF_TAGS:
+					ctx["skirt_stiff"] = true
 	if side.get("skirt_tex"):
 		var sp := UvFigure.part(side["skirt_tex"])
 		var size := sp.texture.get_size()
@@ -1332,6 +1342,19 @@ static func sway_of(_fig: Dictionary, pose: Dictionary, sub: Dictionary) -> int:
 	if v <= -1.0:
 		return -1
 	return 0
+
+
+# The live tree's hat tip (FolkFacing.build): sway_of, but a strong sideways hair throw (HAT_TIP_AT or more, as a robe's hem follows it:
+# FolkTreePose.hem_of) swings the tip the same way: behind on a run, forward on a stop or a blow, round with a whirl. The baked frames
+# keep sway_of (Util/folk.py).
+const HAT_TIP_AT := 2
+static func tip_sway(fig: Dictionary, pose: Dictionary, sub: Dictionary) -> int:
+	var j: Variant = pose.get("hair")
+	if j is Array and (j as Array).size() >= 2 and int(j[1]) >= HAT_TIP_AT:
+		match String(j[0]):
+			"left": return 1
+			"right": return -1
+	return sway_of(fig, pose, sub)
 
 
 static func sway_prepare(fig: Dictionary, ctx: Dictionary) -> void:
