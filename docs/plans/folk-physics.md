@@ -105,6 +105,7 @@ curls and hem already were); folk.json frame tables, FolkBuild and Util/folk_bod
   `r3-hat-tip-stop` (`... r3h`; the audit figs and seq).
 - Tests: folk_hair_test (seam on a chained tree; held_behind), folk_attack_phase_test (no loose piece on a cone hat's tipped head),
   folk_garb_test (tip_sway). Mutations LEAD_OVER 0, held_behind no-op, ROLL_LOOSE 0, HAT_TIP_AT 3 each fail them.
+- Full suite (round 3): 20857 checks, 0 failed (2076 tests).
 
 ## Calls
 
