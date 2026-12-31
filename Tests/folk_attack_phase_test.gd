@@ -225,6 +225,22 @@ func test_hurt_head_tilts() -> void:
 		lone += 1 if n == 0 else 0
 	ok(int(t.current["pose"].get("roll", 0)) != 0 and lone == 0, "the tipped head has no lone pixels (%d)" % lone)
 	t.free()
+	var hat := UvFigure.json("res://Assets/uv/folk/runtime/u-firewizard-cone-wild-ai.json")  # a pointed hat's thin tip stays on a tipped head
+	hat["held"] = String(FolkSmooth.held_of(hat))
+	var th := FolkTree.new()
+	th.build(hat)
+	th.play("hurt")
+	var loose := 0
+	for i in th.frame_count():
+		th._i = i
+		th._pose_frame(th._frames[i])
+		var hp := {}
+		for L: Dictionary in th.current["layers"]:
+			if String(L["node"]) == "head":
+				hp.merge(L["px"])
+		loose += FolkHair.pieces(hp) - 1 if int(th.current["pose"].get("roll", 0)) != 0 else 0
+	ok(loose == 0, "a pointed hat's tip bends with the tipped head, never cut loose (%d loose pieces)" % loose)
+	th.free()
 
 
 # 8 drawings a second by default (was 10), every key still drawn: an attack's keys at its new rate.

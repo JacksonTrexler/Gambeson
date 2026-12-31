@@ -585,12 +585,66 @@ static func rolled(placed: Array, deg: int) -> void:
 			n_was += 1 if was.has(now[q] + d) else 0
 		if n_now <= 1 and n_now < n_was:
 			drop[q] = true
+	# a bit the shears cut loose (a piece of ROLL_LOOSE pixels or fewer touching nothing else, not even at a corner, where it touched the
+	# head before: a hat's thin tip, a curl's end) is nudged back onto the head (ROLL_NUDGES), so the tip bends with it, never floats
+	var ride := {}
+	var seen := {}
+	for q0: Vector2i in now:
+		if seen.has(q0) or drop.has(q0):
+			continue
+		var piece: Array = [q0]
+		seen[q0] = true
+		var j := 0
+		while j < piece.size():
+			for d: Vector2i in EIGHT:
+				var q2: Vector2i = piece[j] + d
+				if now.has(q2) and not drop.has(q2) and not seen.has(q2):
+					seen[q2] = true
+					piece.append(q2)
+			j += 1
+		if piece.size() > ROLL_LOOSE:
+			continue
+		var mine := {}
+		for q: Vector2i in piece:
+			mine[now[q]] = true
+		var hung := false  # it touched the rest of the head before the roll
+		for q: Vector2i in piece:
+			for d: Vector2i in EIGHT:
+				hung = hung or (was.has(now[q] + d) and not mine.has(now[q] + d))
+		if not hung:
+			continue
+		for sh: Vector2i in ROLL_NUDGES:  # the smallest whole-pixel nudge that has it touching the head again, on no pixel of it
+			var fits := true
+			var touches := false
+			for q: Vector2i in piece:
+				var t := q + sh
+				fits = fits and (piece.has(t) or not now.has(t) or drop.has(t))
+				for d: Vector2i in EIGHT:
+					touches = touches or (now.has(t + d) and not piece.has(t + d) and not drop.has(t + d))
+			if fits and touches:
+				for q: Vector2i in piece:
+					ride[q] = q + sh
+				break
 	for m: Array in moved:
 		var out: Dictionary = m[1]
 		if not m[2]:
 			for q: Vector2i in drop:
 				out.erase(q)
+			var rode := {}
+			for q: Vector2i in ride:
+				if out.has(q):
+					rode[ride[q]] = out[q]
+					out.erase(q)
+			out.merge(rode, true)
 		(m[0] as Dictionary)["px"] = out
+
+
+const ROLL_LOOSE := 3  # px: a piece this small cut loose by a head's roll is nudged back onto the head (rolled)
+const ROLL_NUDGES: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1),
+	Vector2i(1, -1), Vector2i(-1, -1), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2)]  # nearest first
+const EIGHT: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1)]
+
+
 
 
 # The fringe let fall over a bowed face (pose "veil": n rows): every column of the face whose hair ends on the face grows its hair down
