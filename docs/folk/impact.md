@@ -65,3 +65,29 @@ the guard took all of it. `FolkImpact.levels` picks the numbers from the blow be
 (`combat.impact.levels`: impact at 4, 12 and 25 percent, none when nothing got through and it was light; stagger at 15, 25 and 40
 percent, a bigger attacker a step more and a smaller one a step less). A unit walking when it's hit plays it from its walk. The numbers
 are many, so a unit's timing track gains each one the first time it plays it (`FolkImpact.ensure`).
+
+## Guard break and parried
+
+Jackson, 2026-12-31: "guard break / parried / > forced kneel ala downed / > get up animation to idle".
+
+`addons/paperdoll/folk_break.gd` (`FolkBreak`), data `combat.break` in `91-impact.json`. Built like the guard impact: the unit's own keys
+with layers over them, no drawings of their own.
+
+| name | from | keys |
+|---|---|---|
+| `guard_break`, `guard_break@move,<walk key>` | the guard's hold, or the walk's drawing (the guard caught) | contact (jolt, knock: the guard knocked open) → reel (arms flung: flail) → buckle (knees giving: buckle, drop) → fall and kneel (the downed animation's last two keys) |
+| `parried` | the attack's strike (its attacking animation's strike key) | contact (thrown: the weapon arm knocked back) → reel → stumble past (step_fore) → buckle → fall and kneel |
+| `knelt` | the downed kneel | a loop: the kneel breathing (breathe) |
+| `get_up` | the downed kneel | push (a hand off the knee: push_up) → rise through a crouch (buckle, push_up) → stand → settle on the idle's first key |
+
+New layers, as reusable as the rest: `knock` (a guard or the arms knocked open: a shield bash taken, a disarm), `thrown` (the weapon arm
+knocked back: a parry, a riposte taken, a recoil off armour), `buckle` (the knees giving: exhaustion, a heavy load, fainting, a kneel or
+bow), `push_up` (pushing off a knee or the ground: getting up from any fall, lifting), `breathe` (a slow rise and fall: any held pose,
+tired idles, sleep).
+
+In the game: a blow into a raised guard of at least half the unit's max HP (`combat.break.break_share`) breaks the guard (`Unit.guard_hit`):
+the unit falls to its knees and kneels (`Unit.knelt`) until its side's turn begins (`Battle`, `Unit.rise`), then gets up. `Unit.parried()`
+plays the parried fall; nothing in the rules parries yet, so a parry skill would call it. The Tavern has Guard break, Parried, Kneel and
+Get up buttons (Guard break follows the From picker).
+
+Samples: `Util/folk_break_samples.py` (r18-guard-break.gif, r18-guard-break-kinds.gif, r18-guard-break-keys.png).

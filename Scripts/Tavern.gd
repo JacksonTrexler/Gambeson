@@ -19,7 +19,9 @@ const ANIMS := [["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["attacking"
 		["jump", "Jump"], ["guard", "Guard"], ["duck", "Duck"], ["duck_roll", "Roll"], ["duck_cover", "Cover"], ["sneak", "Sneak"],
 		["sneak_attack", "Backstab"], ["backflip", "Flip"], ["pirouette", "Pirouette"], ["twirl", "Twirl"],
 		# the guard impact (docs/folk/impact.md): one animation tuned by the Impact, Stagger and From pickers below
-		["guard_hit", "Guard hit"]]
+		["guard_hit", "Guard hit"],
+		# a broken guard or a parried attack into a forced kneel, and the get-up (docs/folk/impact.md "Guard break and parried")
+		["guard_break", "Guard break"], ["parried", "Parried"], ["knelt", "Kneel"], ["get_up", "Get up"]]
 const HIT_IMPACT := ["None", "Little", "Medium", "Large"]
 const HIT_STAGGER := ["No stagger", "Small", "Medium", "Large"]
 const HIT_FROM := [["stand", "Standing"], ["move", "Moving"]]
@@ -1052,7 +1054,12 @@ func _show() -> void:
 		if sig != _live_sig:
 			_live_sig = sig
 			live.build(spec)
-		live.play(FolkImpact.name_of(int(hit[0]), int(hit[1]), String(hit[2])) if anim == "guard_hit" else anim, LIVE_FPS)
+		var played := anim
+		if anim == "guard_hit":
+			played = FolkImpact.name_of(int(hit[0]), int(hit[1]), String(hit[2]))
+		elif anim == "guard_break" and String(hit[2]) == "move":
+			played = "guard_break@move"  # (the From picker serves the guard break too)
+		live.play(played, LIVE_FPS)
 		live.visible = true
 		_place_live()
 		preview.texture = null

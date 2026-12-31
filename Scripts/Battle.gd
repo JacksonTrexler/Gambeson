@@ -216,6 +216,7 @@ var turn: Faction:
 			if u.auto_spent > 0 and not u.enforced():
 				u.refund_auto()  # back in the player's hands: what was spent for it comes back (Unit.auto_spent)
 			u.refresh()
+			u.rise()  # forced to its knees (a broken guard, a parried attack): up again as its side's turn begins
 			if u.channel:
 				u.channel.turns += 1
 		_to_look.clear()

@@ -6360,6 +6360,10 @@ func animate(state := &"waiting", blow := {}) -> StringName:
 		if state == &"waiting" and blow.is_empty() and not sprite.is_playing() and sprite.sprite_frames.has_animation(then):
 			sprite.play(then)
 			return then
+	if knelt and state == &"waiting" and blow.is_empty() and sprite.sprite_frames.has_animation(&"knelt"):
+		if sprite.animation != &"knelt" and not (sprite.is_playing() and String(sprite.animation).get_slice("@", 0) in ["guard_break", "parried"]):
+			sprite.play(&"knelt")  # held on its knees until it rises
+		return sprite.animation
 	var frames := sprite.sprite_frames
 	var want := DollLook.state(self, state)  # how it fares at rest (downed, dazed); an action of its own (a roar) plays as itself
 	var named: StringName = ANIMS.get(want, want)
@@ -6398,12 +6402,45 @@ func animate(state := &"waiting", blow := {}) -> StringName:
 func guard_hit(raw: float, taken: int, by: Unit = null) -> bool:
 	if folk_tree == null or sprite == null or not FolkRuntime.is_clock(sprite.sprite_frames):
 		return false
-	var lv := FolkImpact.levels(raw / maxf(1.0, float(max_hp)), taken, (by.size - size) if by and is_instance_valid(by) else 0)
+	var share := raw / maxf(1.0, float(max_hp))
+	var lv := FolkImpact.levels(share, taken, (by.size - size) if by and is_instance_valid(by) else 0)
 	var moving := String(sprite.animation).begins_with("walk") and sprite.is_playing()
+	if share >= float(FolkBreak.C().get("break_share", 0.5)):  # a blow past what a guard holds: the guard breaks, a forced kneel (rise())
+		return _knocked_down("guard_break@move,%d" % sprite.frame if moving else "guard_break")
 	var n := FolkImpact.name_of(lv.x, lv.y, "move" if moving else "stand", sprite.frame if moving else 0)
 	FolkImpact.ensure(sprite.sprite_frames, folk_tree.host_tables, folk_tree.fig, n)
 	sprite.play(StringName(n))
 	return true
+
+
+# ---- guard break, parried, the forced kneel and the get-up (docs/folk/impact.md "Guard break and parried") ----
+var knelt := false  # forced to its knees (a broken guard, a parried attack): it kneels until its side's turn comes round (rise())
+
+
+# Its attack turned aside: the weapon arm thrown back, a stumble, a forced kneel. Nothing in the rules parries yet; a parry skill calls it.
+func parried() -> bool:
+	return _knocked_down("parried")
+
+
+func _knocked_down(n: String) -> bool:
+	if folk_tree == null or sprite == null or not FolkRuntime.is_clock(sprite.sprite_frames):
+		return false
+	for x: String in [n, "knelt", "get_up"]:
+		FolkImpact.ensure(sprite.sprite_frames, folk_tree.host_tables, folk_tree.fig, x)
+	knelt = true
+	sprite.set_meta(&"then", &"knelt")  # once the fall is over, the kneel held (animate())
+	sprite.play(StringName(n))
+	return true
+
+
+# Up off its knees (its side's turn begins: Battle): the get-up, then whatever it does next.
+func rise() -> void:
+	if not knelt:
+		return
+	knelt = false
+	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation(&"get_up"):
+		sprite.set_meta(&"then", &"waiting")
+		sprite.play(&"get_up")
 
 
 # ---- its blows land on its strike drawing (docs/folk/runtime.md "Tempo") ----

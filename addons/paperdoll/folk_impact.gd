@@ -25,7 +25,7 @@ static func C() -> Dictionary:
 
 
 static func is_name(n: String) -> bool:
-	return n == NAME or n.begins_with(NAME + "@")
+	return n == NAME or n.begins_with(NAME + "@") or FolkBreak.is_name(n)
 
 
 # guard_hit@i,s,from[,k] -> {impact, stagger, from, k} (defaults: medium, none, stand, 0).
@@ -73,6 +73,8 @@ static func _num(v: Variant, i: int) -> float:
 
 # The table: {fps, loop false, frames: [sub]} for these numbers, over the tables T the figure plays.
 static func table(fig: Dictionary, T: Dictionary, n: String) -> Dictionary:
+	if FolkBreak.is_name(n):  # the guard break, parried, the kneel and the get-up (folk_break.gd)
+		return FolkBreak.table(fig, T, n)
 	var P := parse(n)
 	var I := int(P["impact"])
 	var S := int(P["stagger"])
@@ -189,7 +191,7 @@ static func ensure(frames: SpriteFrames, tables: Dictionary, fig: Dictionary, n:
 	var T := FolkRate.timed(fig, n, a)
 	frames.add_animation(n)
 	frames.set_animation_speed(n, float(T["fps"]))
-	frames.set_animation_loop(n, false)
+	frames.set_animation_loop(n, bool(a.get("loop", false)))
 	var tex: Texture2D = frames.get_frame_texture(&"idle", 0) if frames.has_animation(&"idle") and frames.get_frame_count(&"idle") > 0 else null  # the track's shared blank
 	var D: Array = T["durs"]
 	for i in (a["frames"] as Array).size():

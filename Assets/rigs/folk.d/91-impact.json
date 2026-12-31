@@ -138,6 +138,105 @@
       "swap_legs"
      ]
     ]
+   },
+   "knock": {
+    "add": {
+     "al": [
+      60,
+      -50
+     ],
+     "ar": [
+      30,
+      -30
+     ],
+     "w": 30,
+     "lean": -5
+    },
+    "set": {
+     "mouth": "open",
+     "hair": [
+      "right",
+      2
+     ]
+    },
+    "at": {
+     "mouth": 0.4,
+     "hair": 0.4
+    }
+   },
+   "thrown": {
+    "add": {
+     "ar": [
+      60,
+      -40
+     ],
+     "w": -50,
+     "lean": -4,
+     "roll": 6
+    },
+    "set": {
+     "mouth": "open"
+    },
+    "at": {
+     "mouth": 0.5
+    }
+   },
+   "buckle": {
+    "add": {
+     "ll": [
+      25,
+      -45
+     ],
+     "lr": [
+      35,
+      -55
+     ],
+     "lean": 8,
+     "head": [
+      0,
+      1
+     ]
+    },
+    "set": {
+     "squint": 1
+    },
+    "at": {
+     "squint": 0.3
+    }
+   },
+   "push_up": {
+    "add": {
+     "lean": 12,
+     "al": [
+      -25,
+      30
+     ],
+     "ar": [
+      -20,
+      30
+     ],
+     "head": [
+      0,
+      1
+     ]
+    },
+    "set": {
+     "squint": 1,
+     "mouth": "closed"
+    },
+    "at": {
+     "squint": 0.3,
+     "mouth": 0.3
+    }
+   },
+   "breathe": {
+    "add": {
+     "lean": 1.5,
+     "head": [
+      0,
+      1
+     ]
+    }
    }
   },
   "impact": {
@@ -284,6 +383,85 @@
     ],
     "size_step": 1
    }
+  },
+  "break": {
+   "_note": "the guard break, the parried attack, the forced kneel and the get-up (FolkBreak; docs/folk/impact.md 'Guard break and parried'), the same pose layers over the unit's own keys: guard_break@<stand|move>[,<walk key>] from the guard's hold (or a walk) knocked open, reeling, the knees buckling into the downed kneel; parried from its attack's strike, the weapon arm thrown back, stumbling past, then the same kneel; knelt the kneel held (breathing), get_up from the kneel back to the idle. Jackson, 2026-12-31: 'guard break / parried / > forced kneel ala downed / > get up animation to idle'",
+   "break_share": 0.5,
+   "stages": {
+    "lead": {
+     "phase": "in",
+     "dur": 0.8,
+     "ease": "in",
+     "draw": 1
+    },
+    "catch": {
+     "phase": "quick",
+     "dur": 0.6
+    },
+    "contact": {
+     "phase": "quick",
+     "dur": 0.5
+    },
+    "reel": {
+     "phase": "out",
+     "dur": 1.0,
+     "ease": "out",
+     "draw": 2
+    },
+    "stumble": {
+     "phase": "out",
+     "dur": 0.9,
+     "ease": "inout",
+     "draw": 2
+    },
+    "buckle": {
+     "phase": "out",
+     "dur": 0.9,
+     "ease": "in",
+     "draw": 2
+    },
+    "fall": {
+     "phase": "quick",
+     "dur": 0.6
+    },
+    "kneel": {
+     "phase": "settle",
+     "dur": 1.4,
+     "ease": "out",
+     "draw": 2
+    },
+    "breathe": {
+     "phase": "out",
+     "dur": 3.0,
+     "ease": "inout",
+     "draw": 2
+    },
+    "push": {
+     "phase": "in",
+     "dur": 1.6,
+     "ease": "in",
+     "draw": 2
+    },
+    "rise": {
+     "phase": "out",
+     "dur": 1.2,
+     "ease": "out",
+     "draw": 2
+    },
+    "stand": {
+     "phase": "out",
+     "dur": 1.0,
+     "ease": "inout",
+     "draw": 2
+    },
+    "settle": {
+     "phase": "settle",
+     "dur": 0.8,
+     "ease": "out",
+     "draw": 2
+    }
+   },
+   "length": 2.4
   }
  }
 }

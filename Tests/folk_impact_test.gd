@@ -193,3 +193,51 @@ func test_a_track_gains_a_number_once() -> void:
 	FolkImpact.ensure(f, T, fig, n)
 	ok(f.has_animation(n) and c == (T[n]["frames"] as Array).size() and f.get_frame_count(n) == c and not f.get_animation_loop(n), "the timing track gains the animation once, a frame a key, and the tables it (the tree plays it)")
 	ok(_T(fig).has("guard_hit"), "every figure that guards plays guard_hit at its everyday numbers")
+
+
+# The guard break, parried, the forced kneel and the get-up (Jackson, 2026-12-31: "guard break / parried / > forced kneel ala downed /
+# > get up animation to idle"): each one of the unit's own keys with layers, ending where the next one starts.
+func test_break_parry_kneel_get_up() -> void:
+	var bad: Array = []
+	for F: Array in _figs():
+		var fig := _held(F[1])
+		var T := _T(fig)
+		var kneel := FolkBreak.kneel_of(T)
+		for n: String in ["guard_break", "guard_break@move,3", "parried"]:
+			var subs: Array = FolkBreak.table(fig, T, n)["frames"]
+			var last: Dictionary = subs[-1]
+			if String(last["a"]) != String(kneel["a"]) or int(last["k"]) != int(kneel["k"]) or FolkBreak.table(fig, T, n)["loop"]:
+				bad.append("%s %s: doesn't end on the kneel" % [F[0], n])
+			if _lowest(fig, last) != _lowest(fig, kneel):
+				bad.append("%s %s: the kneel not where the downed kneel is" % [F[0], n])
+		var hold := FolkImpact.hold_of(T)
+		var gb: Array = FolkBreak.table(fig, T, "guard_break")["frames"]
+		if String(gb[0]["a"]) != String(hold["a"]) or int(gb[0]["k"]) != int(hold["k"]):
+			bad.append("%s: the guard break doesn't start on the guard's hold" % F[0])
+		var pa: Array = FolkBreak.table(fig, T, "parried")["frames"]
+		var st := FolkBreak.strike_of(T, fig)
+		if String(pa[0]["a"]) != String(st["a"]):
+			bad.append("%s: parried doesn't start on the attack's strike" % F[0])
+		var kn := FolkBreak.table(fig, T, "knelt")
+		if not kn["loop"] or (kn["frames"] as Array).any(func(x: Dictionary) -> bool: return String(x["a"]) != String(kneel["a"])):
+			bad.append("%s: the kneel isn't a held loop" % F[0])
+		var gu: Array = FolkBreak.table(fig, T, "get_up")["frames"]
+		if String(gu[0]["a"]) != String(kneel["a"]) or String(gu[-1]["a"]) != "idle" or int(gu[-1]["k"]) != 0:
+			bad.append("%s: get_up doesn't go from the kneel to the idle" % F[0])
+		var head_down := UvFolk.pose_of(fig, gu[1])
+		if float(head_down.get("lean", 0.0)) <= float(UvFolk.pose_of(fig, gu[0]).get("lean", 0.0)):
+			bad.append("%s: get_up doesn't lean in to push off" % F[0])
+	ok(bad.is_empty(), "guard break (standing and from a walk) and parried end on the downed kneel; the kneel holds; get_up rises to the idle %s" % [bad.slice(0, 5)])
+
+
+func test_break_layers_and_names() -> void:
+	for nm: String in ["knock", "thrown", "buckle", "push_up", "breathe"]:
+		ok(FolkLayers.L().has(nm), "the %s layer is data any animation can use" % nm)
+	ok(FolkImpact.is_name("guard_break@move,2") and FolkImpact.is_name("get_up") and not FolkImpact.is_name("guard"), "the timing track and the tree know the break's names")
+	var fig := _held(UvFigure.json(RT % "u-fighter-curly-ai"))
+	var f := SpriteFrames.new()
+	f.add_animation(&"idle")
+	f.add_frame(&"idle", ImageTexture.create_from_image(Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)))
+	var T := _T(fig).duplicate()
+	FolkImpact.ensure(f, T, fig, "knelt")
+	ok(f.has_animation("knelt") and f.get_animation_loop("knelt"), "the kneel goes into a timing track as a loop")
