@@ -816,3 +816,4 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Export presets ship the runtime JSON; `item.py loot` and the Allforge "Drops from" picker (wt25-exportloot)**. (?985)
 - [x] **PRs 27 to 29 landed: exhaustion returns, rank standing record, unit judgement (reviewed and fixed)**. (?986)
 - [x] **Foresight draws no dice: `dodge_stakes` plans through `planned()` (wt27-rngaudit)**. (?987)
+- [x] **Exhaustion.open holds every unsettled skill; PR 28 pillars bullets italicised (wt28-exhaust)**. (?988)
