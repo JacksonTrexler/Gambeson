@@ -4,7 +4,7 @@ of the same seq and figs (one on the old branch, one on this):
 
     godot --headless --path . -s Util/folk_jump_capture.gd -- out=<dir> top=12 side=14 figs=<fighter>,<firewizard>,<barbarian>,<halfling> \
         seq=walk,walk_out,run,run_out,jump,backflip,pirouette,duck_roll,twirl,guard_hit@3/3/stand,guard_hit@2/1/move/4,hurt,attacking,idle
-    python3 Util/folk_physics_samples.py <before dir> <after dir> <out dir> [r2]   # r2: the review round's builds (SHEETS2)
+    python3 Util/folk_physics_samples.py <before dir> <after dir> <out dir> [r2|r3|r3h]   # r2: the review round's builds (SHEETS2); r3, r3h: round 3's
 
 Each <name>.png: the picked drawings of one figure, before above, after below, cropped to the figure; <name>.gif the same playing at
 their own lengths of time, before left, after right."""
@@ -37,6 +37,19 @@ SHEETS2 = {
     "r2-knight-plates-hurt": (9, "run:6-7,run_out,hurt:0-3", [12, 4, 40, 40], 4),
     "r2-backflip-robe": (1, "backflip:4-9", [6, 0, 48, 44], 4),
     "r2-halfling-hurt": (6, "hurt:0-5", [12, 6, 40, 38], 4),
+}
+
+# round 3: run-stop seam into the idle (figs=<fighter>,<firewizard>, seq=run,run_out,idle)
+SHEETS3 = {
+    "r3-stop-idle-fighter": (0, "run:6-7,run_out,idle:0-3", [14, 6, 34, 38], 4),
+    "r3-stop-idle-robe": (1, "run:6-7,run_out,idle:0-2", [12, 10, 36, 36], 4),
+}
+
+# round 3, the hats (figs=<curl-beard>,<cone-wild>,<hood>,<orc-tiara>,<flop-braid>,<spirit-embers>,<barbarian>,<paladin>,
+# seq=run,run_out,idle,jump,guard_hit@3/3/stand,hurt,twirl)
+SHEETS3H = {
+    "r3-hat-tip-roll": (1, "guard_hit@3/3/stand:2-7,hurt:1-3", [10, 10, 30, 24], 5),
+    "r3-hat-tip-stop": (1, "run:6-7,run_out,idle:0-1", [12, 8, 32, 34], 4),
 }
 
 
@@ -101,6 +114,7 @@ def sheet(name, fi, spec, box, z, ia, ib):
 
 
 ia, ib = json.load(open(A + "/index.json")), json.load(open(B + "/index.json"))
-for nm, (fi, spec, box, z) in (SHEETS2 if len(sys.argv) > 4 and sys.argv[4] == "r2" else SHEETS).items():
+ROUND = sys.argv[4] if len(sys.argv) > 4 else ""
+for nm, (fi, spec, box, z) in {"r2": SHEETS2, "r3": SHEETS3, "r3h": SHEETS3H}.get(ROUND, SHEETS).items():
     sheet(nm, fi, spec, box, z, ia, ib)
     print(nm)

@@ -74,6 +74,38 @@ curls and hem already were); folk.json frame tables, FolkBuild and Util/folk_bod
 - Not done: D6 brim speck (a helm layer, not hair); the species bodies' stop -> idle seam.
 - Samples: r2-orc-hair-run-guard, r2-knight-plates-hurt, r2-backflip-robe, r2-halfling-hurt (`... r2`).
 
+## Round 3 (refinement)
+
+- S1 seam: `FolkHair.follow(..., lead)`: the hair the animation before ended on runs into the first key (follow_through, shared with the
+  in-animation pass); a first key whose own throw is `LEAD_OVER` (1) or less (the idle's breathing bob) gives way to it. FolkTree carries it
+  both ways it plays: play() passes the last drawing's hair to `table_keys(..., lead)`; host mode (a unit's sprite) keeps `_lead` from the
+  last shown pose when the animation changes, drops it once the animation moves past key 0 (the idle's loop doesn't re-carry), and keys the
+  pose / in-between caches by it. Species fighter: walk_out/run_out right 2, 2 -> idle 0 right 1 (was down 1) -> idle's own.
+- S2 back strand: the curly strand hangs where the near arm and shield are; a stop's forward throw (and the head's lean ahead of the
+  body) put it under them (2/31 px showing at run_out 0). A front layer was tried: still under the arm and shield (no pixel changed), so
+  `FolkHair.held_behind(still, thrown, j)`: a "right" throw moves each back-strand row no further than `BACK_REACH` (0) px past the
+  still row's reach, row kept whole (FolkFacing.build, side facings). run_out 9/31, idle 0 16/31, idle 22/31: the strand comes out over
+  the settle instead of popping in. Backward throws (the run's trail) untouched.
+- S3 audit (run, run_out, idle, jump, guard_hit@3/3/stand, hurt, twirl; curl-beard, cone-wild, hood, orc-tiara orb, flop-braid,
+  spirit-embers, barbarian, paladin):
+  - D7 fixed: a head's roll (hurt, guard impact: 15 deg) cut a pointed/floppy hat's thin tip loose (1-2 px floating above the hat, 11
+    drawings). `FolkTreePose.rolled`: a piece of `ROLL_LOOSE` (3) px or fewer that touched the head before the roll and nothing after is
+    nudged back by the nearest free `ROLL_NUDGES` step. It also re-seats D6 (curl-beard guard_hit 5, 6, the brim's end pixel): the roll,
+    not the hat art, cut it.
+  - D8 fixed: a garb hat's tip followed only the animation's speed (run_out 1.0: still trailing back while the hair swings forward).
+    `FolkGarb.tip_sway` (live only; baked frames keep sway_of = Util/folk.py): a sideways hair throw of `HAT_TIP_AT` (2)+ swings the tip
+    the same way, as the hem does. Held together: where the swung tip's drawing comes off at a facing (wizard-classic twirl 3, caught by
+    folk_moves_test's audit), FolkFacing.build keeps sway_of's tip.
+  - Fine: hood (no change, no specks); orb bob (no_bob covers walk/run and their _in/_out; no specks); beard sways with lean/throw (loses
+    4 of 39 px at a left-2 throw by sway collisions: minor, left); spirit embers, barbarian, paladin pixel-identical (paladin's 1 px
+    specks are its torso part tag's glints, by design).
+- Detached-pixel scan (1-3 px islands): audit set 79 -> 64 (all hat tips gone; the rest: crescent-staff flame core, paladin glints);
+  fighter/robe 2 = 2. Pixel-identical to 4bad38c6: hood, spirit-embers, barbarian, paladin (orc-tiara hurt 1: S2).
+- Samples `r3-stop-idle-fighter`, `r3-stop-idle-robe` (`... r3`; figs fighter, firewizard; seq run,run_out,idle), `r3-hat-tip-roll`,
+  `r3-hat-tip-stop` (`... r3h`; the audit figs and seq).
+- Tests: folk_hair_test (seam on a chained tree; held_behind), folk_attack_phase_test (no loose piece on a cone hat's tipped head),
+  folk_garb_test (tip_sway). Mutations LEAD_OVER 0, held_behind no-op, ROLL_LOOSE 0, HAT_TIP_AT 3 each fail them.
+
 ## Calls
 
 - [T1] *Follow-through = one shared key pass plus idiom motion data, not per-move keys: the moves' key poses are Bioforge recipes
@@ -85,6 +117,12 @@ curls and hem already were); folk.json frame tables, FolkBuild and Util/folk_bod
 - [T2][taste] The hem follows the hair at 2 degrees only (1 px): a robe never moves more than the hair throws it.
 - [T2][taste] Kept the attack/move settle bounce as designed, though after a landing it re-throws the hair (D3 residue).
 - [T1] *A tuft is held on by clamping the throw (less swing), not by dropping pixels: the curly hair's designed loose tips stay.*
+- [T1] *The seam carries through the same follow path (a lead into key 0), not a per-animation key: any chained pair settles (hurt -> idle,
+  attack -> idle), only key 0, only once per play.*
+- [T2][taste] Back strand pinned at the back on a forward throw (BACK_REACH 0) rather than drawn over the shoulder: an over-shoulder layer
+  still sits under the near arm and shield, and over them would be a depth error.
+- [T1] *D6 brim speck was the roll, not the hat art; the shared roll rule fixes it with the tips (left alone otherwise, as asked).*
+- [T0] LEAD_OVER 1, BACK_REACH 0, ROLL_LOOSE 3, ROLL_NUDGES (4-, then 8-, then 2-step), HAT_TIP_AT 2.
 - [T0] STIFF_TAGS metallic, rigid. TRAIL_V 1.0, TRAIL_DEG 1, FOLLOW_FROM 2, FOLLOW_FADE 1, HEM_TRAIL 1, HEM_TRAIL_AT 2; trail: stop right 1, start_walk left 1,
   recoil right 2, stagger right 1.
 
@@ -103,15 +141,13 @@ stiff hair): no change. Detached-pixel scan: 15 specks before and after (the cre
 
 ## Next
 
-- A species body's stop (inertia: right 2, right 2) still snaps to the idle's hair at the animation seam; follow runs within one
-  animation's keys.
-- D6 brim speck in the guard impact; the curly hair's back strand hides behind the body on a forward throw (run_out), so a stop reads
-  mostly by the robe and curls; an over-the-shoulder throw would need a front layer for the long strand.
+- (r3 done: the seam, the back strand, D6.) Beard sway collisions drop a few px at a 2-throw; curls' sway is overridden to 0 by the idle's
+  own `sway`, so at the seam only the strand and core carry the settle.
 - D3 residue: the settle re-throws hair after a still recover; a fade that spares the attacks' bounce is a candidate.
 - In-betweens hold the earlier key's hair (FolkTreePose.inbetween): a degree stepped down mid-way would soften long holds further.
 
 ## Files
 
-addons/paperdoll/folk_hair.gd (follow, held_together, pieces), folk_facing.gd (three held_together wraps), folk_garb.gd (STIFF_TAGS, skirt_stiff), folk_tree_pose.gd (hem_of, _hemmed, two follow calls), folk_tree.gd (one follow call),
-Assets/rigs/folk.json (4 idiom `trail`s), Tests/folk_hair_test.gd, Tests/folk_tree_test.gd (parity hem 0), Util/folk_physics_samples.py,
+addons/paperdoll/folk_hair.gd (follow + lead, follow_through, held_behind, held_together, pieces), folk_facing.gd (three held_together wraps, held_behind, tip_sway), folk_garb.gd (STIFF_TAGS, skirt_stiff, tip_sway), folk_tree_pose.gd (hem_of, _hemmed, two follow calls, table_keys lead, rolled loose pieces), folk_tree.gd (follow call, _lead),
+Assets/rigs/folk.json (4 idiom `trail`s), Tests/folk_hair_test.gd, Tests/folk_attack_phase_test.gd, Tests/folk_garb_test.gd, Tests/folk_tree_test.gd (parity hem 0), Util/folk_physics_samples.py,
 docs/folk/samples/physics/*, this plan.
