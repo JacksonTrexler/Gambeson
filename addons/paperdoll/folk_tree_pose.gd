@@ -508,6 +508,60 @@ static func _lone_hair(placed: Array) -> void:
 				out.erase(k)
 			L["px"] = out
 			L.erase("tex_of")
+	_hair_islands(placed)
+
+
+# A small island of hair (HAIR_ISLAND pixels at most, nothing but hair, touching nothing else drawn) is dropped too: the back hair thrown
+# down past a bowed head came away from it as a clump floating behind the neck.
+const HAIR_ISLAND := 8
+
+
+static func _hair_islands(placed: Array) -> void:
+	var own := {}  # px -> [layer index, is hair]
+	for i in placed.size():
+		var hair := String(placed[i]["name"]).begins_with("hair")
+		for k: Variant in placed[i].get("px", {}):
+			if not own.has(k) or not hair:
+				own[k] = [i, hair]
+	var seen := {}
+	var drop: Array = []
+	for k: Variant in own:
+		if seen.has(k) or not own[k][1]:
+			continue
+		var comp: Array = [k]
+		seen[k] = true
+		var st: Array = [k]
+		var only_hair := true
+		while not st.is_empty() and comp.size() <= HAIR_ISLAND:
+			var q: Vector2i = st.pop_back()
+			for dy in [-1, 0, 1]:
+				for dx in [-1, 0, 1]:
+					var r := q + Vector2i(dx, dy)
+					if own.has(r) and not seen.has(r):
+						seen[r] = true
+						if not own[r][1]:
+							only_hair = false
+						st.append(r)
+						comp.append(r)
+		if only_hair and st.is_empty() and comp.size() <= HAIR_ISLAND:
+			drop += comp
+	if drop.is_empty():
+		return
+	for L: Dictionary in placed:
+		if not String(L["name"]).begins_with("hair"):
+			continue
+		var px: Dictionary = L["px"]
+		var hit := false
+		for k: Variant in drop:
+			if px.has(k):
+				hit = true
+				break
+		if hit:
+			var out := px.duplicate()
+			for k: Variant in drop:
+				out.erase(k)
+			L["px"] = out
+			L.erase("tex_of")
 
 
 static func _lowest(placed: Array) -> int:
@@ -1171,6 +1225,87 @@ static func eased(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	return out
 
 
+# Along an animation's keys, the hair follows the push each key asks for by at most HAIR_STEP pixels a key (Jackson, 2026-12-31: "hair is
+# sometimes resetting to far corner position from other extreme, animation / physics bug?"): a key thrown right 2 followed by one thrown
+# left 2 had the hair jump from one far side to the other in a drawing; now it swings back through hanging still over the next keys, as
+# hair with some weight does. A loop starts from where its last key leaves the hair, so it swings on across the seam too.
+const HAIR_STEP := 1.0
+
+
+static func hair_follow(ps: Array, loop: bool) -> void:
+	if ps.size() < 2:
+		return
+	var vec := func(p: Dictionary) -> Vector2:
+		var h: Variant = p.get("hair")
+		if h is Array and (h as Array).size() >= 2 and UvFolk.JOSTLE.has(String(h[0])):
+			return Vector2(UvFolk.JOSTLE[String(h[0])]).normalized() * float(h[1])
+		return Vector2.ZERO
+	var want: Array = []
+	for p: Dictionary in ps:
+		want.append(vec.call(p))
+	var at: Vector2 = want[-1] if loop else want[0]
+	var got: Array = []
+	for _pass in (2 if loop else 1):
+		got = []
+		for i in ps.size():
+			var turned := i > 0 and (bool(ps[i].get("mirror", false)) != bool(ps[i - 1].get("mirror", false)) or int(ps[i].get("spin", 0)) != int(ps[i - 1].get("spin", 0)) or int(ps[i - 1].get("spin", 0)) != 0)
+			at = at.move_toward(want[i], HAIR_STEP) if (i > 0 or loop) and not turned else want[i]  # (a whole-drawing turn, a roll's or a flip's: as the key has it)
+			got.append(at)
+	for i in ps.size():
+		var v: Vector2 = got[i]
+		if v.distance_to(want[i]) < 0.01:
+			continue
+		var p: Dictionary = (ps[i] as Dictionary).duplicate()
+		var h := hair_between([], [], 0.0)
+		var n := roundi(v.length())
+		if n > 0:
+			h = hair_between(["right", 0], _hair_of(v), 1.0)
+		if h.is_empty():
+			p.erase("hair")
+		else:
+			p["hair"] = h
+		ps[i] = p
+
+
+static func _hair_of(v: Vector2) -> Array:
+	var best := "right"
+	var bd := -2.0
+	for w: String in UvFolk.JOSTLE:
+		var u := Vector2(UvFolk.JOSTLE[w])
+		if u != Vector2.ZERO and u.normalized().dot(v.normalized()) > bd:
+			bd = u.normalized().dot(v.normalized())
+			best = w
+	return [best, roundi(v.length())]
+
+
+# The hair's push t of the way from one key's (pose "hair": [way, pixels]) to the next's, as a vector: a push one way easing through
+# hanging still to a push the other way, never jumping from one far side to the other (Jackson, 2026-12-31: "hair is sometimes resetting
+# to far corner position from other extreme"). [] when it hangs still.
+static func hair_between(ha: Variant, hb: Variant, t: float) -> Array:
+	var J: Dictionary = UvFolk.JOSTLE
+	var va := Vector2.ZERO
+	var vb := Vector2.ZERO
+	if ha is Array and (ha as Array).size() >= 2 and J.has(String(ha[0])):
+		va = Vector2(J[String(ha[0])]).normalized() * float(ha[1])
+	if hb is Array and (hb as Array).size() >= 2 and J.has(String(hb[0])):
+		vb = Vector2(J[String(hb[0])]).normalized() * float(hb[1])
+	var v := va.lerp(vb, t)
+	var n := roundi(v.length())
+	if n <= 0:
+		return []
+	var best := ""
+	var bd := -2.0
+	for w: String in J:
+		var u := Vector2(J[w])
+		if u == Vector2.ZERO:
+			continue
+		var dd := u.normalized().dot(v.normalized())
+		if dd > bd:
+			bd = dd
+			best = w
+	return [best, n]
+
+
 # An angle t of the way from a to b the short way round (a forearm from -157 to 155 degrees turns 48 degrees, not 312 through the
 # other side: the long way round was a limb flung briefly the wrong way between two keys).
 static func _turn(a: float, b: float, t: float) -> float:
@@ -1447,6 +1582,7 @@ static func table_keys(fig: Dictionary, name: String, tables := {}) -> Dictionar
 	var ps: Array = []
 	for sub: Dictionary in subs:
 		ps.append(UvFolk.pose_of(fig, sub))
+	hair_follow(ps, bool(a.get("loop", false)))  # the hair a pixel's push a key at most from where it was: no snap from one far side to the other
 	FolkDepth.settle(fig, ps, bool(a.get("loop", false)))  # each arm's depth along the keys, with hysteresis (folk_depth.gd)
 	for i in subs.size():
 		out.append([ps[i], subs[i]])

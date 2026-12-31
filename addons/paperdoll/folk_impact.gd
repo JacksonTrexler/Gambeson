@@ -61,9 +61,43 @@ static func hold_of(T: Dictionary) -> Dictionary:
 		var fr: Array = (A.get(a, {}) as Dictionary).get("frames", [])
 		var k := int(sub.get("k", 0))
 		if k < fr.size() and String((fr[k] as Dictionary).get("stage", "")) == "hold" and not sub.has("settle"):
-			return {"a": a, "k": k}
+			return _keep_lay({"a": a, "k": k}, sub)
 	var mid: Dictionary = subs[subs.size() / 2]
-	return {"a": String(mid.get("a", "idle")), "k": int(mid.get("k", 0))}
+	return _keep_lay({"a": String(mid.get("a", "idle")), "k": int(mid.get("k", 0))}, mid)
+
+
+static func _keep_lay(h: Dictionary, sub: Dictionary) -> Dictionary:  # the hold's own layers (a ward's barrier) go with it
+	if sub.get("lay") is Array:
+		h["lay"] = (sub["lay"] as Array).duplicate(true)
+	return h
+
+
+# How heavy the figure's guard is (combat.impact.weight): the guarding item (a shield in the off hand, else the off item, else the main
+# one) by its tags, "heavy", "light" or "" (as it is). Its numbers: {jolt, give, stagger, length} (an empty dict for "").
+static func weight_of(fig: Dictionary) -> String:
+	if fig.is_empty():
+		return ""
+	var o := FolkItems.off_of(fig)
+	var m := FolkItems.main_of(fig)
+	var it := o if o != "" else m
+	if it == "":
+		return ""
+	var WT: Dictionary = C().get("weight", {})
+	for w: String in ["heavy", "light"]:
+		for t: Variant in (WT.get(w, {}) as Dictionary).get("tags", []):
+			if FolkItems.has(it, String(t)):
+				return w
+	return ""
+
+
+static func weight(fig: Dictionary) -> Dictionary:
+	var w := weight_of(fig)
+	return (C().get("weight", {}) as Dictionary).get(w, {}) if w != "" else {}
+
+
+# A ward (the figure's guard "ward": an open hand behind a magic barrier, FolkMoves.tables) has its barrier flare at the contact.
+static func warded(fig: Dictionary) -> bool:
+	return String(fig.get("guard", "")) == "ward"
 
 
 static func _num(v: Variant, i: int) -> float:
@@ -86,7 +120,10 @@ static func table(fig: Dictionary, T: Dictionary, n: String) -> Dictionary:
 	var walk: Dictionary = T.get("walk", {})
 	var wsubs: Array = walk.get("frames", [])
 	var keys: Array = []  # [stage, sub-or-null (the hold), x, lay]
-	var J := _num(IC.get("jolt"), I)
+	var WT := weight(fig)  # a heavy guard (a tower shield) jolts less, staggers less, moves slower; a light one (a buckler) quicker
+	var J := _num(IC.get("jolt"), I) * float(WT.get("jolt", 1.0))
+	var GV := float(WT.get("give", 1.0))
+	S = clampi(S + int(WT.get("stagger", 0)), 0, 3)
 	var tense := _num(IC.get("tense"), I)
 	var MV: Dictionary = IC.get("move", {})
 	if mv and not wsubs.is_empty():
@@ -95,14 +132,16 @@ static func table(fig: Dictionary, T: Dictionary, n: String) -> Dictionary:
 	else:
 		keys.append(["lead", null, 0.0, []])
 	var x0: float = keys[-1][2]
-	var contact: Array = [["jolt", J], ["give", J]]
+	var contact: Array = [["jolt", J], ["give", J * GV]]
+	if warded(fig) and I > 0:
+		contact.append(["ward_flare", 1.0])
 	if tense > 0.0:
 		contact.append(["tense", tense])
 	if mv:
 		contact.append(["brace", float(MV.get("brace", 0.5))])
 	keys.append(["contact", null, x0, contact])
 	var r := float(IC.get("recoil", 0.5))
-	keys.append(["recoil", null, x0, [["jolt", J * r], ["give", J * r]]])
+	keys.append(["recoil", null, x0, [["jolt", J * r], ["give", J * r * GV]]])
 	var steps := int(_num(SG.get("steps"), S))
 	var stride := _num(SG.get("stride"), S)
 	var fl := _num(SG.get("flail"), S)
@@ -139,15 +178,15 @@ static func table(fig: Dictionary, T: Dictionary, n: String) -> Dictionary:
 	var frames: Array = []
 	var SE: Dictionary = IC.get("settle", {})
 	for kk: Array in keys:
-		var g: Dictionary = (kk[1] as Dictionary) if kk[1] != null else hold.duplicate()
+		var g: Dictionary = (kk[1] as Dictionary) if kk[1] != null else hold.duplicate(true)
 		var stg := String(kk[0])
 		var Q: Dictionary = ST.get(stg, {})
-		g["dur"] = float(Q.get("dur", 1.0)) * float(IC.get("length", 1.0))
+		g["dur"] = float(Q.get("dur", 1.0)) * float(IC.get("length", 1.0)) * float(WT.get("length", 1.0))
 		for k: String in ["ease", "draw", "phase"]:
 			if Q.has(k):
 				g[k] = Q[k]
 		g["istage"] = stg
-		var lay: Array = (kk[3] as Array).duplicate(true)
+		var lay: Array = (g.get("lay", []) as Array) + (kk[3] as Array).duplicate(true)
 		if not is_zero_approx(float(kk[2])):
 			lay.append(["_x", float(kk[2])])
 		if free and kk[1] == null:

@@ -91,3 +91,28 @@ plays the parried fall; nothing in the rules parries yet, so a parry skill would
 Get up buttons (Guard break follows the From picker).
 
 Samples: `Util/folk_break_samples.py` (r18-guard-break.gif, r18-guard-break-kinds.gif, r18-guard-break-keys.png).
+
+## Round 19: hair, the wild guard break, heavy and light guards, the magic barrier
+
+Jackson, 2026-12-31: "hair is sometimes resetting to far corner position from other extreme, animation / physics bug? / for guard break
+would like to see guarding hand / weapon fly up and back: as if unit lost control of it briefly / tower shield samples: should be heavier
+/ unit should stagger less with it in general / buckler / parry dagger samples, should be lighter / active magic barrier samples
+(blocking with open hand with magic light blue barrier)".
+
+- **The hair bug.** A key's hair push (pose `hair`: a way and 0 to 2 pixels) came from that key alone: an attack's settle threw it right
+  2 then left 1, a run's stride left 2 then up 2, so the hair jumped from one far side to the other in a single drawing (1,762 such jumps
+  across the runtime figures' animations). `FolkTreePose.hair_follow` now has the hair follow what each key asks by at most a pixel's push
+  a key (`HAIR_STEP`), passing through hanging still, a loop carrying on across its seam; both the tree's own play (`table_keys`) and a
+  unit's (`FolkTree._key_pose`) use it. A roll's or a flip's whole-drawing turn keeps its own. Pushing the back hair down could leave a
+  small clump floating free of a bowed head: such islands of hair (8 pixels at most) are dropped as single specks were (`_hair_islands`).
+- **The guard break** flings the guarding arm and its item up and back (`knock`: the upper arm turned up over 100 degrees, the weapon
+  thrown back), held there a moment in the reel, out of control, before it drops with the buckle.
+- **Heavy and light guards** (`combat.impact.weight`, by the guarding item's tags): a `tower` or `heavy` one jolts at 0.6, gives less,
+  staggers a step less and plays 1.3 times as long; a `buckler`, `parry` or `light` one plays in 0.75 of the time with more give in the
+  arm. New items: the tower shield (`tower-shield`) and the parry dagger (`parry-dagger`, an off-hand blade); the buckler is now tagged
+  light.
+- **The magic barrier** (a figure's `"guard": "ward"`; the Tavern's Barrier switch): the guard's keys with the `ward` layer, the near
+  hand open toward the foe and a light blue barrier of light before it (energy kind `barrier`, tint `ward`: `92-ward.json`). The barrier
+  flares as a blow lands (`ward_flare`) and shatters on a guard break (`ward_shatter`), gone through the fall and the kneel.
+
+Samples: `Util/folk_r19_samples.py` (r19-hair.gif, r19-shields.gif, r19-barrier.gif, r19-guard-break.gif).

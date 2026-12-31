@@ -141,6 +141,8 @@ static func tables(out: Dictionary, fig: Dictionary, held: StringName) -> void:
 		var pick := choose(fig, base)
 		if pick != "" and out.has(pick):
 			out[base] = out[pick]
+	if FolkImpact.warded(fig) and out.has("guard"):  # a ward: the guard's keys with the open hand raised behind a magic barrier (layer ward)
+		out["guard"] = warded_guard(out["guard"])
 	if out.has("guard") and not out.has(FolkImpact.NAME):  # the guard impact at its everyday numbers (any others: FolkImpact.ensure)
 		out[FolkImpact.NAME] = FolkImpact.table(fig, out, FolkImpact.NAME)
 
@@ -153,3 +155,20 @@ static func ground_row(fig: Dictionary) -> int:
 	var lo := FolkTreePose._lowest(t.current["layers"])
 	t.free()
 	return lo
+
+
+# A guard warded (Jackson, 2026-12-31: "active magic barrier samples (blocking with open hand with magic light blue barrier)"): each key of
+# the guard with the ward layer (the near hand open toward the foe, a light blue barrier before it), raised with the guard and let go as it
+# lowers (the lead and the settle without it).
+static func warded_guard(g: Dictionary) -> Dictionary:
+	var out := g.duplicate(true)
+	var subs: Array = out.get("frames", [])
+	for i in subs.size():
+		var sub: Dictionary = subs[i]
+		var ph := String(sub.get("phase", ""))
+		if sub.get("lead", false) or (ph == "settle" and i == subs.size() - 1):
+			continue
+		var lay: Array = sub.get("lay", [])
+		lay.append(["ward", 1.0])
+		sub["lay"] = lay
+	return out

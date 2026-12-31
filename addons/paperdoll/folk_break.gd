@@ -70,9 +70,10 @@ static func table(fig: Dictionary, T: Dictionary, n: String) -> Dictionary:
 				K.append(["catch", hold, [["brace", 0.7]]])
 			else:
 				K.append(["lead", hold, []])
-			K.append(["contact", hold, [["jolt", 1.0], ["knock", 1.0]]])
-			K.append(["reel", hold, [["jolt", 0.8], ["knock", 0.9], ["flail", 0.7]]])
-			K.append(["buckle", hold, [["jolt", 0.4], ["knock", 0.5], ["buckle", 0.8], ["drop", 0.8]]])
+			var shatter: Array = [["ward_shatter", 1.0]] if FolkImpact.warded(fig) else []  # a ward's barrier shatters
+			K.append(["contact", hold, [["jolt", 1.0], ["knock", 0.7]] + shatter])
+			K.append(["reel", hold, [["jolt", 0.8], ["knock", 1.15], ["flail", 0.5], ["_no_energy", 1.0]]])  # the guard flung up and back, out of control
+			K.append(["buckle", hold, [["jolt", 0.4], ["knock", 0.45], ["buckle", 0.8], ["drop", 0.8], ["_no_energy", 1.0]]])
 			K.append(["fall", fall, []])
 			K.append(["kneel", kneel, []])
 		"parried":
@@ -97,6 +98,8 @@ static func table(fig: Dictionary, T: Dictionary, n: String) -> Dictionary:
 	var frames: Array = []
 	for kk: Array in K:
 		var g := (kk[1] as Dictionary).duplicate(true)
+		if String(kk[0]) in ["fall", "kneel"]:
+			g.erase("lay")  # (the downed keys: the hold's own layers, a ward's barrier, left behind)
 		var Q: Dictionary = ST.get(String(kk[0]), {})
 		g["dur"] = float(Q.get("dur", 1.0)) * float(C().get("length", 1.0))
 		for k: String in ["ease", "draw", "phase"]:

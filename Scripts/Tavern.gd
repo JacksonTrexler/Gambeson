@@ -59,6 +59,7 @@ var rig := "humanoid"
 var category := ""  # the slot whose grid shows
 var anim := "idle"
 var hit := [2, 0, "stand"]  # the guard impact's numbers (impact, stagger, from) the Guard hit button plays
+var ward := false  # the preview guards with an open hand behind a magic barrier (the figure's guard "ward": docs/folk/impact.md)
 var zoom := 2  # the preview's magnification now
 var saved := {}  # the look as last saved (Reset goes back to it)
 var _frames: Array[ImageTexture] = []
@@ -194,6 +195,15 @@ func _build() -> void:
 			if anim == "guard_hit":
 				_show())
 		hits.add_child(ob)
+	var ward_b := CheckButton.new()
+	ward_b.text = "Barrier"
+	ward_b.tooltip_text = "Guard with an open hand behind a magic barrier"
+	ward_b.theme_type_variation = &"SmallButton"
+	ward_b.toggled.connect(func(on: bool) -> void:
+		ward = on
+		_live_sig = ""
+		_show())
+	hits.add_child(ward_b)
 	var bodies := HBoxContainer.new()
 	left.add_child(bodies)
 	var bl := Label.new()
@@ -1050,7 +1060,9 @@ func _show() -> void:
 	_frames.clear()
 	var spec := doll.spec() if doll else {}
 	if live and UvFolk.is_folk(spec) and FolkRuntime.live():
-		var sig := doll.signature()
+		if ward:
+			spec["guard"] = "ward"
+		var sig := doll.signature() + ("|ward" if ward else "")
 		if sig != _live_sig:
 			_live_sig = sig
 			live.build(spec)

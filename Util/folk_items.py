@@ -119,8 +119,12 @@ CATALOGUE = {
     "tome": {"part": W + "tome-nne-ai.png", "tags": ["one_hand", "focus", "upright", "reads"]},
     "lantern": {"part": W + "lantern-nne-ai.png", "tags": ["one_hand", "hang", "upright"]},
     "coin-pouch": {"part": W + "coin-pouch-nne-ai.png", "tags": ["one_hand", "hang", "upright"]},
-    "buckler": {"part": W + "buckler-nne-ai.png", "tags": ["one_hand", "shield", "upright"]},
+    "buckler": {"part": W + "buckler-nne-ai.png", "tags": ["one_hand", "shield", "upright", "buckler", "light"]},
     "round-shield": {"part": W + "round-shield-nne-ai.png", "tags": ["one_hand", "shield", "upright"]},
+    # r19 (Jackson, 2026-12-31: "tower shield samples: should be heavier ... buckler / parry dagger samples, should be lighter"): the guard's
+    # weight from these tags (combat.impact.weight: tower / heavy, buckler / parry / light)
+    "tower-shield": {"part": W + "tower-shield-nne-ai.png", "tags": ["one_hand", "shield", "upright", "heavy", "tower"]},
+    "parry-dagger": {"part": W + "parry-dagger-nne-ai.png", "tags": ["one_hand", "light", "blade", "point", "parry"]},
     # new
     "wand": {"part": W + "wand-nne-ai.png", "tags": ["one_hand", "light", "point", "focus"], "preset": "auto"},
     "orb": {"part": W + "orb-nne-ai.png", "tags": ["one_hand", "focus", "held_up", "upright"], "tip": [0, -3], "preset": "auto"},

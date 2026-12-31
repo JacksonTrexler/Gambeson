@@ -47,6 +47,9 @@ static func layer(p: Dictionary, name: String, s: float) -> Dictionary:
 	if name == "_x":  # a place along the ground (a step's, a stagger's): the pose's x set, not a layer
 		p["x"] = float(p.get("x", 0.0) if p.get("x") != null else 0.0) + s
 		return p
+	if name == "_no_energy":  # nothing held in the air any more (a ward's barrier gone with the broken guard)
+		p.erase("energy")
+		return p
 	if name == "_staff_free":  # the staff kept as the key holds it, not grounded key by key (a reaction's layered keys: no flicker)
 		p["staff_free"] = true
 		return p

@@ -125,7 +125,9 @@
     "tags": [
      "one_hand",
      "shield",
-     "upright"
+     "upright",
+     "buckler",
+     "light"
     ]
    },
    "round-shield": {
@@ -134,6 +136,26 @@
      "one_hand",
      "shield",
      "upright"
+    ]
+   },
+   "tower-shield": {
+    "part": "Assets/parts/weapon/tower-shield-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "shield",
+     "upright",
+     "heavy",
+     "tower"
+    ]
+   },
+   "parry-dagger": {
+    "part": "Assets/parts/weapon/parry-dagger-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "light",
+     "blade",
+     "point",
+     "parry"
     ]
    },
    "wand": {

@@ -1,0 +1,52 @@
+{
+ "_ward": "the magic barrier (FolkImpact ward; docs/folk/impact.md 'Magic barrier'; AI-authored ??): a light blue wall of light held before the open hand, flaring as a blow lands and shattering when the guard breaks. Jackson, 2026-12-31: 'active magic barrier samples (blocking with open hand with magic light blue barrier)'",
+ "compose": {
+  "elements": {
+   "ward": [
+    "#f6ffff",
+    "#c6f2ff",
+    "#7fd6ff",
+    "#3f9fe6"
+   ]
+  },
+  "stamps": {
+   "barrier1": [
+    "...4.",
+    "...34",
+    "..324",
+    "..314",
+    "..314",
+    "..314",
+    "..314",
+    "..314",
+    "..324",
+    "...34",
+    "...4."
+   ],
+   "barrier2": [
+    "..44.",
+    ".4334",
+    "43214",
+    "42114",
+    "42114",
+    "42114",
+    "42114",
+    "42114",
+    "43214",
+    ".4334",
+    "..44."
+   ],
+   "barrier3": [
+    ".4...4.",
+    "..3.4..",
+    "4.2.34.",
+    ".31.4.4",
+    "4.1.3..",
+    ".31.4.4",
+    "4.2.34.",
+    "..3.4..",
+    ".4...4."
+   ]
+  }
+ }
+}

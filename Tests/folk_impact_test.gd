@@ -241,3 +241,90 @@ func test_break_layers_and_names() -> void:
 	var T := _T(fig).duplicate()
 	FolkImpact.ensure(f, T, fig, "knelt")
 	ok(f.has_animation("knelt") and f.get_animation_loop("knelt"), "the kneel goes into a timing track as a loop")
+
+
+# Round 19 (Jackson, 2026-12-31): "hair is sometimes resetting to far corner position from other extreme, animation / physics bug? / for
+# guard break would like to see guarding hand / weapon fly up and back: as if unit lost control of it briefly / tower shield samples:
+# should be heavier / unit should stagger less with it in general / buckler / parry dagger samples, should be lighter / active magic
+# barrier samples (blocking with open hand with magic light blue barrier)".
+func test_hair_never_jumps_side_to_side() -> void:
+	var mk := func(h: Variant) -> Dictionary: return {"hair": h} if h != null else {}
+	var ps: Array = [mk.call(["right", 2]), mk.call(["left", 2]), mk.call(["left", 2]), mk.call(null), mk.call(["up", 2])]
+	FolkTreePose.hair_follow(ps, false)
+	var v := func(p: Dictionary) -> Vector2:
+		var h: Variant = p.get("hair")
+		return Vector2(UvFolk.JOSTLE[String(h[0])]) * float(h[1]) if h is Array else Vector2.ZERO
+	var worst := 0.0
+	for i in ps.size() - 1:
+		worst = maxf(worst, (v.call(ps[i]) as Vector2).distance_to(v.call(ps[i + 1])))
+	ok(worst <= 1.5, "key to key the hair moves a pixel's push at most (right 2 then left 2 swings through hanging still), worst %.1f" % worst)
+	ok(FolkTreePose.hair_between(["right", 2], ["left", 2], 0.5).is_empty(), "half way from right to left the hair hangs still")
+	var jumps := 0
+	for nm: String in ["u-fighter-curly-ai", "u-orc-tiara-ai", "u-villager-tired-ai"]:
+		var fig := _held(UvFigure.json(RT % nm))
+		var T := _T(fig)
+		for an: String in T:
+			var K := FolkTreePose.table_keys(fig, an, T)
+			var P: Array = K["keys"]
+			for i in P.size():
+				var j := (i + 1) % P.size()
+				if j == 0 and not K["loop"]:
+					continue
+				var pa: Dictionary = P[i][0]
+				var pb: Dictionary = P[j][0]
+				if int(pa.get("spin", 0)) != 0 or int(pb.get("spin", 0)) != 0 or bool(pa.get("mirror", false)) != bool(pb.get("mirror", false)):
+					continue  # (a whole-drawing turn, a roll's or a flip's: the hair turns with the drawing)
+				if (v.call(pa) as Vector2).distance_to(v.call(pb)) > 1.5:
+					jumps += 1
+	ok(jumps == 0, "no animation of three figures throws the hair from one side to the other between two keys, but across a roll's or flip's turn (%d)" % jumps)
+
+
+func test_heavy_and_light_guards() -> void:
+	var base := _held(UvFigure.json(RT % "u-fighter-curly-ai"))
+	var tower := base.duplicate(true)
+	tower["offhand"] = "res://Assets/parts/weapon/tower-shield-nne-ai.tres"
+	var buck := base.duplicate(true)
+	buck["offhand"] = "res://Assets/parts/weapon/buckler-nne-ai.tres"
+	var pd := base.duplicate(true)
+	pd["offhand"] = "res://Assets/parts/weapon/parry-dagger-nne-ai.tres"
+	ok(FolkImpact.weight_of(tower) == "heavy" and FolkImpact.weight_of(buck) == "light" and FolkImpact.weight_of(pd) == "light" and FolkImpact.weight_of(base) == "", "a tower shield guards heavy, a buckler and a parry dagger light, a round shield as it was")
+	var len_of := func(f: Dictionary, n: String) -> float:
+		var s := 0.0
+		for sub: Dictionary in FolkImpact.table(f, _T(f), n)["frames"]:
+			s += float(sub["dur"])
+		return s
+	var steps := func(f: Dictionary, n: String) -> int:
+		return (FolkImpact.table(f, _T(f), n)["frames"] as Array).filter(func(x: Dictionary) -> bool: return String(x.get("istage", "")) == "lift").size()
+	ok(steps.call(tower, "guard_hit@2,2,stand") < steps.call(base, "guard_hit@2,2,stand"), "a tower shield staggers a step less")
+	ok(steps.call(buck, "guard_hit@2,2,stand") == steps.call(base, "guard_hit@2,2,stand"), "a buckler staggers as far")
+	ok(float(len_of.call(buck, "guard_hit@2,0,stand")) < float(len_of.call(base, "guard_hit@2,0,stand")) and float(len_of.call(tower, "guard_hit@2,0,stand")) > float(len_of.call(base, "guard_hit@2,0,stand")), "a buckler reacts quicker, a tower shield slower")
+	var lean_at := func(f: Dictionary) -> float:
+		var subs: Array = FolkImpact.table(f, _T(f), "guard_hit@3,0,stand")["frames"]
+		return float(UvFolk.pose_of(f, subs.filter(func(x: Dictionary) -> bool: return String(x.get("istage", "")) == "contact")[0]).get("lean", 0.0)) - float(UvFolk.pose_of(f, subs[0]).get("lean", 0.0))
+	ok(float(lean_at.call(tower)) > float(lean_at.call(base)), "a tower shield is pushed back less by the same blow")
+
+
+func test_magic_barrier_and_the_wild_guard_break() -> void:
+	var fig := _held(UvFigure.json(RT % "u-villager-tired-ai"))
+	fig["guard"] = "ward"
+	var T := _T(fig)
+	var en := func(sub: Dictionary) -> Array:
+		var e: Variant = UvFolk.pose_of(fig, sub).get("energy")
+		return e if e is Array else ([] if e == null else [e])
+	var held := 0
+	for sub: Dictionary in T["guard"]["frames"]:
+		for e: Dictionary in en.call(sub):
+			if String(e.get("kind")) == "barrier" and String(e.get("tint")) == "ward":
+				held += 1
+	ok(held >= 3, "a warded guard holds a light blue barrier before its open hand through the guard (%d keys)" % held)
+	var hit: Array = FolkImpact.table(fig, T, "guard_hit@2,0,stand")["frames"]
+	var c: Dictionary = hit.filter(func(x: Dictionary) -> bool: return String(x.get("istage", "")) == "contact")[0]
+	ok((en.call(c) as Array).any(func(e: Dictionary) -> bool: return int(e.get("size", 1)) == 2), "the barrier flares as the blow lands")
+	var br: Array = FolkBreak.table(fig, T, "guard_break")["frames"]
+	ok((en.call(br[1]) as Array).any(func(e: Dictionary) -> bool: return int(e.get("size", 1)) == 3) and (en.call(br[2]) as Array).is_empty() and (en.call(br[-1]) as Array).is_empty(), "a guard break shatters the barrier, gone after")
+	var f2 := _held(UvFigure.json(RT % "u-fighter-curly-ai"))
+	var T2 := _T(f2)
+	var gb: Array = FolkBreak.table(f2, T2, "guard_break")["frames"]
+	var h0 := UvFolk.pose_of(f2, gb[0])
+	var reel := UvFolk.pose_of(f2, gb.filter(func(x: Dictionary) -> bool: return String(x.get("istage", "")) == "reel")[0])
+	ok(float(reel["al"][0]) > float(h0["al"][0]) + 60.0, "the guard break flings the guarding arm up and back (upper arm %d to %d)" % [int(h0["al"][0]), int(reel["al"][0])])
