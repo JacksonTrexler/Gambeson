@@ -96,6 +96,7 @@ func build(f: Dictionary) -> void:
 	_order = []
 	_host_key = ""
 	_poses = {}
+	_forget_lead()
 	current = {}
 	fig = f
 	_sig = JSON.stringify(f, "", true)
@@ -551,9 +552,22 @@ func follow(s: AnimatedSprite2D, tables: Dictionary, pad := 8) -> void:
 	host_tables = tables
 	host_pad = pad
 	_host_key = ""
+	_forget_lead()
 	playing = false
 	set_process(true)
 	sync_host()
+
+
+# Nothing carried into the next animation's first key (a rebuilt or re-followed tree, or one hidden since the last drawing).
+func _forget_lead() -> void:
+	_lead = null
+	_lead_an = ""
+	_shown_hair = null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+		_forget_lead()  # a hidden tree's last hair is stale by the time it shows again (a different animation starts clean)
 
 
 func _unhook(s: AnimatedSprite2D) -> void:

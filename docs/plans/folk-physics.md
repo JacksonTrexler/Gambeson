@@ -107,6 +107,19 @@ curls and hem already were); folk.json frame tables, FolkBuild and Util/folk_bod
   folk_garb_test (tip_sway). Mutations LEAD_OVER 0, held_behind no-op, ROLL_LOOSE 0, HAT_TIP_AT 3 each fail them.
 - Full suite (round 3): 20857 checks, 0 failed (2076 tests).
 
+## Round 4 (robustness)
+
+- `FolkTree._forget_lead()` (lead, its animation, last shown hair) runs in build(), follow() and when the tree drops out of the visible tree
+  (`NOTIFICATION_VISIBILITY_CHANGED`): a rebuilt, re-followed or hidden-since tree starts its next animation clean. Host drawings unchanged
+  (host.gd hashes identical to 2059fefb), so no new sheets.
+- Full suite (round 4): 20861 checks, 0 failed (2077 tests).
+- Test folk_hair_test.test_host_seam_carries_one_key (host mode: run_out -> idle carries ["right", 1] into idle key 0 only; hidden since, or built
+  anew and followed again, none). Mutations: build/follow reset removed, visibility reset removed each fail it. (The `i > 0` lead drop only
+  changes a cache key: FolkHair.follow's lead is key 0 only.)
+- Beard (curl-beard wizard, 4 of 39 px): not sway collisions. FolkHair.sway keeps all 39 px at any throw/lean; the side view's column squeeze
+  (FolkFacing.remap_free) drops a different column once the loose rows shift (41 -> 39 at a 2-throw, right and left alike). Read as
+  before/after grids: the beard still hangs whole, 1 px narrower at the tip rows. [T2][taste] Left as is (no held_together: it counts pieces, nothing tears).
+
 ## Calls
 
 - [T1] *Follow-through = one shared key pass plus idiom motion data, not per-move keys: the moves' key poses are Bioforge recipes
