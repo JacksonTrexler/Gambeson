@@ -200,3 +200,8 @@ func test_follow_through_along_keys() -> void:
 	var alone: Variant = (FolkTreePose.table_keys(t.fig, "idle")["keys"][0][0] as Dictionary).get("hair")
 	ok(h0 == ["right", FolkHair.FOLLOW_FROM - FolkHair.FOLLOW_FADE] and alone != h0, "the idle after a stop settles the stop's throw (%s; alone %s)" % [h0, alone])
 	t.free()
+	var strand := {Vector2i(0, 0): Color.RED, Vector2i(1, 0): Color.RED, Vector2i(0, 1): Color.RED}  # a forward throw holds the back strands at the back
+	var thrown := {Vector2i(3, 0): Color.RED, Vector2i(4, 0): Color.RED, Vector2i(3, 1): Color.RED}
+	var hb := FolkHair.held_behind(strand, thrown, ["right", 2])
+	ok(hb.has(Vector2i(1 + FolkHair.BACK_REACH, 0)) and hb.has(Vector2i(FolkHair.BACK_REACH, 0)) and hb.has(Vector2i(FolkHair.BACK_REACH, 1)) and hb.size() == 3
+			and FolkHair.held_behind(strand, thrown, ["left", 2]) == thrown, "a forward throw keeps the back strands' rows at the back, whole (%s)" % [hb.keys()])

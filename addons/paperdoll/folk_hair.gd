@@ -738,6 +738,27 @@ static func follow_through(p: Dictionary, prev: Variant, over := 0) -> Dictionar
 	return q
 
 
+# The back strands (behind the body) thrown forward (FolkFacing.build, a facing turned to a side; "right" is forward on the unmirrored
+# side) held at the back: each row of the thrown strands goes no further than BACK_REACH px past where the still strands' row reached
+# (the whole row moved back, so it keeps its shape), so a stop's forward swing shows the strand pressed to the back instead of hiding it
+# behind the body, the arm and the shield (the curls and a robe's hem carry the rest of the swing). A backward throw trails freely.
+const BACK_REACH := 0
+static func held_behind(still: Dictionary, thrown: Dictionary, j: Variant) -> Dictionary:
+	if not (j is Array) or (j as Array).size() < 2 or String(j[0]) != "right" or int(j[1]) <= 0 or still.is_empty():
+		return thrown
+	var reach := {}
+	for k: Vector2i in still:
+		reach[k.y] = maxi(int(reach.get(k.y, k.x)), k.x)
+	var far := {}
+	for k: Vector2i in thrown:
+		far[k.y] = maxi(int(far.get(k.y, k.x)), k.x)
+	var out := {}
+	for k: Vector2i in thrown:
+		var back := maxi(0, int(far[k.y]) - int(reach[k.y]) - BACK_REACH) if reach.has(k.y) else 0
+		out[k - Vector2i(back, 0)] = thrown[k]
+	return out
+
+
 # Hair thrown (throw: (pixels, [dir, degree]) -> pixels, a jostle or a dangle) held together: the throw's degree, then less, until the
 # thrown hair, with what it hangs from (anchor: the hair's core, same coordinates), has no more pieces (8-connected) than the still
 # hair, so a tuft never comes off and floats (a smooth hair's tip at a forward throw, a crown tuft at a bounce). Live tree only

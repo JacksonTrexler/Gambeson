@@ -833,6 +833,8 @@ static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dicti
 		if ctx.has("hair_side") and int((ctx["hair_side"] as Dictionary).get("sway", 0)) > 0:
 			hb = sway_curls(hb, P, ctx["hair_side"], pct)
 			hf = sway_curls(hf, P, ctx["hair_side"], pct)
+		if af >= 1:  # a forward swing holds the back strands at the back, not hidden behind the body (FolkHair.held_behind)
+			hb = FolkHair.held_behind(still[1], hb, hj)
 		hparts = [still[0], hb, hf, tl]
 		back = _abs(hparts[1], tl)
 		hair_dark = _darkest(still[0])
