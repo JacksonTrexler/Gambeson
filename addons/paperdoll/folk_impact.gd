@@ -186,6 +186,10 @@ static func table(fig: Dictionary, T: Dictionary, n: String) -> Dictionary:
 			if Q.has(k):
 				g[k] = Q[k]
 		g["istage"] = stg
+		if String(g.get("phase", "")) == "fast" and stg == "contact":  # the knockback smeared (combat.impact.contact_smear)
+			var CS: Dictionary = (IC.get("contact_smear", {}) as Dictionary).duplicate()
+			CS.erase("_note")
+			g["smears"] = CS
 		var lay: Array = (g.get("lay", []) as Array) + (kk[3] as Array).duplicate(true)
 		if not is_zero_approx(float(kk[2])):
 			lay.append(["_x", float(kk[2])])

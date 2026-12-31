@@ -373,3 +373,49 @@ func test_shield_views_and_relaxed_recovery() -> void:
 				whole = false
 	t.free()
 	ok(whole, "the shield is drawn in every drawing of the guard break, whichever way it shows")
+
+
+# Round 21 (Jackson, 2026-12-31): "hair still looks a little stiff, lets add intermediary between core and child components that has
+# limited movement / smudge roll / nit: recovery speed on block hit is OK but unit should be knocked back *slightly*-faster / drop a
+# frame / smudge".
+func test_hair_middle_lags() -> void:
+	var px := {}
+	for y in range(0, 12):
+		px[Vector2i(0, y)] = Color(0.8, 0.4, 0.1)
+	var now := UvFolk.jostle_lag(px, null, ["right", 2], ["left", 1], 0)
+	var same := UvFolk.jostle_lag(px, null, ["right", 2], ["right", 1], 0)
+	ok(same == UvFolk.jostle(px, null, ["right", 2], 0), "a push that keeps its way: the hair as jostle throws it")
+	var row_x := func(d: Dictionary, y: int) -> Array:
+		var xs: Array = []
+		for k: Vector2i in d:
+			if k.y == y:
+				xs.append(k.x)
+		return xs
+	ok(row_x.call(now, 0).has(0), "the core holds")
+	ok((row_x.call(now, 5) as Array).any(func(x: int) -> bool: return x == -1), "the middle trails a pixel the old way")
+	ok((row_x.call(now, 11) as Array).any(func(x: int) -> bool: return x >= 0), "the tips swing on this key's way from the middle")
+	ok(UvFolk.jostle_lag(px, null, ["right", 2], null, 0) == UvFolk.jostle(px, null, ["right", 2], 0), "no lag: as jostle")
+	var ps: Array = [{"hair": ["right", 2]}, {"hair": ["left", 2]}, {"hair": ["left", 2]}]
+	FolkTreePose.hair_follow(ps, false)
+	ok(ps[1].has("hair_lag") and String(ps[1]["hair_lag"][0]) == "right", "each key carries the push a key ago for the middle (%s)" % [ps[1].get("hair_lag")])
+
+
+func test_smeared_roll_and_quicker_knockback() -> void:
+	var fig := _held(UvFigure.json(RT % "u-fighter-curly-ai"))
+	var t := FolkTree.new()
+	t.build(fig)
+	t.play("duck_roll")
+	var smeared := 0
+	for i in t.frame_count():
+		t._i = i
+		t._pose_frame(t._frames[i])
+		if not t.smear_px.is_empty() and String((t._frames[i][1] as Dictionary).get("phase", "")) == "fast":
+			smeared += 1
+	t.free()
+	ok(smeared >= 2, "the roll's tumbles are smeared (%d drawings)" % smeared)
+	var T := _T(fig)
+	var subs: Array = FolkImpact.table(fig, T, "guard_hit@2,0,stand")["frames"]
+	var c: Dictionary = subs.filter(func(x: Dictionary) -> bool: return String(x.get("istage", "")) == "contact")[0]
+	ok(String(c["phase"]) == "fast" and (c.get("smears", {}) as Dictionary).size() >= 2, "the knockback's contact is a fast key that smears")
+	var ST: Dictionary = FolkImpact.C()["stages"]
+	ok(float(ST["lead"]["dur"]) < 0.8 and float(ST["recoil"]["dur"]) == 0.9, "the knock in is quicker, the recovery as it was")

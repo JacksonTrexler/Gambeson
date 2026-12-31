@@ -132,3 +132,21 @@ position (parametrize / optional) while recovering by default".
   back to the idle's own hold at the end; `guarded` keeps the guard as the downed pose holds it.
 
 Samples: r20-shield-break.gif, r20-shield-break-keys.png.
+
+## Round 21: a lagging middle for the hair, a smeared roll, a quicker knockback
+
+Jackson, 2026-12-31: "hair still looks a little stiff, lets add intermediary between core and child components that has limited
+movement / smudge roll / nit: recovery speed on block hit is OK but unit should be knocked back *slightly*-faster / drop a frame /
+smudge".
+
+- **The hair's middle** (`UvFolk.jostle_lag`, live tree only; the baked frames keep `jostle`): along the hair's depth the core (the top
+  30%) holds, the middle (to 65%) moves at most a pixel the way the hair was thrown a key ago (pose `hair_lag`, which `hair_follow` writes
+  on each key), and the strands below it swing on with this key's push from where the middle is. A push that keeps its way reads as
+  before; when it turns, the tips lead and the middle follows a key later, so a strand bends instead of tilting as one stiff piece.
+- **The roll** (`duck_roll`): its three tumbles are fast keys that smear the knees and the weapon (the recipe's `smear` lines, replayed into
+  the rig; `combat.moves.stages.roll` fast).
+- **The block hit's knockback**: the knock in is shorter (`combat.impact.stages.lead` 0.5, a drawing fewer) and the contact is a fast key
+  smearing the arms and the weapon (`contact_smear`; a smear shows where the parts move far enough, so the harder blows); the recoil and
+  everything after are as they were.
+
+Samples: r21-hair.gif (before and after), r21-roll-block.gif.

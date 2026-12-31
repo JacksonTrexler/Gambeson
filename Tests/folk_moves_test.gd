@@ -10,8 +10,8 @@ const RT := "res://Assets/uv/folk/runtime/%s.json"
 const FF := "res://Assets/uv/folk/figures/%s.json"
 const RECIPES := "res://docs/recipes/folk-moves/"
 const PLAYED := ["jump", "guard", "duck", "duck_roll", "duck_cover", "sneak", "sneak_attack", "backflip", "pirouette", "twirl"]
-const SMEARED := ["backflip", "twirl"]  # smeared on their fast keys only (and the backstab's strike, as every attack)
-const UNSMEARED := ["jump", "duck", "duck_roll", "pirouette", "guard", "duck_cover"]
+const SMEARED := ["backflip", "twirl", "duck_roll"]  # smeared on their fast keys only (and the backstab's strike, as every attack)
+const UNSMEARED := ["jump", "duck", "pirouette", "guard", "duck_cover"]
 
 
 static func _figs() -> Array:

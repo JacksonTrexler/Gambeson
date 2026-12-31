@@ -409,7 +409,7 @@
    "stages": {
     "lead": {
      "phase": "in",
-     "dur": 0.8,
+     "dur": 0.5,
      "ease": "in",
      "draw": 1
     },
@@ -418,8 +418,8 @@
      "dur": 0.6
     },
     "contact": {
-     "phase": "quick",
-     "dur": 0.5
+     "phase": "fast",
+     "dur": 0.4
     },
     "recoil": {
      "phase": "out",
@@ -516,6 +516,12 @@
      "stagger": 0,
      "length": 0.75
     }
+   },
+   "contact_smear": {
+    "_note": "the knockback's contact smeared (Jackson, 2026-12-31: 'recovery speed on block hit is OK but unit should be knocked back *slightly*-faster / drop a frame / smudge'): the lead in is shorter (a drawing fewer) and the contact a fast key smearing these parts; the recoil and everything after as they were",
+    "elbow_l": 2,
+    "elbow_r": 2,
+    "main": 2
    }
   },
   "break": {

@@ -228,7 +228,7 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 			hj = FolkHair.motion(hj, ctx["hair_side"])  # its own stiffness
 		var eh := (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y
 		var parts: Array = ctx["hair_parts"]
-		hparts = [parts[0], UvFolk.jostle(parts[1], null, hj, eh), UvFolk.jostle(parts[2], null, hj, eh), neck + ha]
+		hparts = [parts[0], UvFolk.jostle_lag(parts[1], null, hj, pose.get("hair_lag"), eh), UvFolk.jostle_lag(parts[2], null, hj, pose.get("hair_lag"), eh), neck + ha]  # the middle lags (hair_lag)
 		if ctx.has("hair_side") and int((ctx["hair_side"] as Dictionary).get("sway", 0)) > 0:  # curls swaying with the motion (FolkHair.sway_curls)
 			hparts[1] = FolkHair.sway_curls(hparts[1], pose, ctx["hair_side"])
 			hparts[2] = FolkHair.sway_curls(hparts[2], pose, ctx["hair_side"])
@@ -1349,6 +1349,12 @@ static func hair_follow(ps: Array, loop: bool) -> void:
 			got.append(at)
 	for i in ps.size():
 		var v: Vector2 = got[i]
+		var j := i - 1 if i > 0 else (ps.size() - 1 if loop else -1)
+		var lv: Vector2 = got[j] if j >= 0 else v
+		if lv.distance_to(v) > 0.01 and lv.length() > 0.5:  # the push a key ago, for the hair's middle (UvFolk.jostle_lag)
+			var q: Dictionary = (ps[i] as Dictionary).duplicate()
+			q["hair_lag"] = _hair_of(lv)
+			ps[i] = q
 		if v.distance_to(want[i]) < 0.01:
 			continue
 		var p: Dictionary = (ps[i] as Dictionary).duplicate()

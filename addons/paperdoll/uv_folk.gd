@@ -695,6 +695,63 @@ static func jostle(px: Dictionary, mask: Variant, j: Variant, eye_row: int, fixe
 	return out
 
 
+# The hair jostled with a middle that lags (Jackson, 2026-12-31: "hair still looks a little stiff, lets add intermediary between core and
+# child components that has limited movement"; the live tree only, the baked frames keep jostle). Three parts along the hair's depth
+# (as jostle measures it): the core (the top HAIR_MID[0] of it) holds; the middle (to HAIR_MID[1]) moves at most a pixel, the way the hair
+# was thrown a key ago (lag: the last key's push), so it trails; the strands below it (the children) hang from the middle and swing on
+# with this key's push, as jostle moves them. When the push keeps its way the middle goes that way too and it reads as before; when it
+# turns, the tips lead and the middle follows a key later, so a strand bends instead of tilting stiff as one piece.
+const HAIR_MID := [0.3, 0.65]
+
+
+static func jostle_lag(px: Dictionary, mask: Variant, j: Variant, lag: Variant, eye_row: int, fixed: Variant = null) -> Dictionary:
+	if not (lag is Array) or (lag as Array).size() < 2 or int(lag[1]) <= 0 or not JOSTLE.has(String(lag[0])):
+		return jostle(px, mask, j, eye_row, fixed)
+	var dl: Vector2i = JOSTLE[String(lag[0])]
+	var hair: Array = px.keys().filter(func(k: Vector2i) -> bool: return (mask == null or (mask as Dictionary).has(k)) and not (fixed != null and (fixed as Dictionary).has(k)))
+	if hair.is_empty():
+		return jostle(px, mask, j, eye_row, fixed)
+	var hanging := hair.any(func(k: Vector2i) -> bool: return k.y >= eye_row)
+	if not hanging:
+		return jostle(px, mask, j, eye_row, fixed)  # (a tuft above the eyes has no middle to speak of)
+	var depth := {}
+	var far := 1
+	for k: Vector2i in hair:
+		if k.y >= eye_row:
+			depth[k] = k.y - eye_row + 1
+			far = maxi(far, int(depth[k]))
+	var base := jostle(px, mask, j, eye_row, fixed)  # the children's swing, from this key's push
+	var dj := Vector2i.ZERO
+	var deg := 0
+	if j is Array and (j as Array).size() >= 2 and JOSTLE.has(String(j[0])):
+		dj = JOSTLE[String(j[0])]
+		deg = int(j[1])
+	if dj == dl:
+		return base  # the push keeps its way: the middle went that way already
+	var out := {}
+	for k: Vector2i in px:
+		if not depth.has(k):
+			out[k] = px[k]
+	var moved := {}
+	for k: Vector2i in depth:
+		var f := float(depth[k]) / float(far)
+		var t := k
+		if f >= float(HAIR_MID[0]):
+			t += dl  # the middle, a pixel the old way (and the strands hanging from it with it)
+		if f >= float(HAIR_MID[1]) and deg > 0:
+			var g := (f - float(HAIR_MID[1])) / (1.0 - float(HAIR_MID[1]))
+			t += dj * roundi(deg * g)  # the children swing on this key's way from where the middle is
+		out[t] = px[k]
+		moved[t] = true
+	var fills := {}
+	for k: Vector2i in depth:  # a gap closed with the hair beside it
+		for d: Vector2i in [dl, dj]:
+			if d != Vector2i.ZERO and not out.has(k) and out.has(k - d) and out.has(k + d):
+				fills[k] = out[k + d] if moved.has(k + d) else out[k - d]
+	out.merge(fills, true)
+	return out
+
+
 static func _eyes(ctx: Dictionary, which: String) -> Dictionary:
 	var lids: Dictionary = ctx["lids"]
 	if not lids.has(which):

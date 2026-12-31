@@ -79,6 +79,8 @@ static func mirrored(pose: Dictionary) -> Dictionary:
 		p["look"] = LOOK_MIRROR.get(String(p["look"]), p["look"])
 	if p.get("hair") is Array and (p["hair"] as Array).size() >= 2:
 		p["hair"] = [HAIR_MIRROR.get(String(p["hair"][0]), p["hair"][0]), p["hair"][1]]
+	if p.get("hair_lag") is Array and (p["hair_lag"] as Array).size() >= 2:
+		p["hair_lag"] = [HAIR_MIRROR.get(String(p["hair_lag"][0]), p["hair_lag"][0]), p["hair_lag"][1]]
 	if p.get("lean") != null:
 		p["lean"] = -float(p["lean"])
 	if p.get("sway") != null:
@@ -853,7 +855,7 @@ static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dicti
 	var have_face := not (ctx["head"] as Dictionary).is_empty()
 	if have_face:
 		var jostled := FolkHair.held_together(V["head"], FolkMaterials.hair_of(fig, ctx, P, FolkMaterials.HEAD), func(q: Dictionary, jj: Variant) -> Dictionary:
-				return UvFolk.jostle(q, V.get("hair_mask", {}), jj, (ctx["eye_at"] as Vector2i).y, V.get("head_still")))  # no tuft thrown loose
+				return UvFolk.jostle_lag(q, V.get("hair_mask", {}), jj, P.get("hair_lag"), (ctx["eye_at"] as Vector2i).y, V.get("head_still")))  # no tuft thrown loose; the middle lags (hair_lag)
 		if ears_shown(fig, ctx):
 			ear = ears(fig, V, af)
 			if not (ear["back"] as Dictionary).is_empty():
@@ -901,7 +903,7 @@ static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dicti
 		var ha2: Vector2i = ctx["hair_at"]
 		var hj2: Variant = FolkMaterials.hair_of(fig, ctx, P, FolkMaterials.HAIR)
 		var ey2 := (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha2.y
-		var hp2 := FolkHair.held_together(ctx["hair"], hj2, func(q: Dictionary, jj: Variant) -> Dictionary: return UvFolk.jostle(q, null, jj, ey2, ctx.get("hair_still")))  # no tuft thrown loose
+		var hp2 := FolkHair.held_together(ctx["hair"], hj2, func(q: Dictionary, jj: Variant) -> Dictionary: return UvFolk.jostle_lag(q, null, jj, P.get("hair_lag"), ey2, ctx.get("hair_still")))  # no tuft thrown loose; the middle lags
 		stack.append([remap_free(hp2, neck.x - (neck + ha2).x, K), neck + ha2, FolkMaterials.HAIR, "hair"])
 	if not ear.is_empty() and not (ear["tip"] as Dictionary).is_empty():
 		stack.append([ear["tip"], at, FolkMaterials.HEAD, "ear_tips"])

@@ -1041,6 +1041,11 @@
       "ll"
      ],
      "stage": "roll",
+     "smear": {
+      "knee_l": 1,
+      "knee_r": 1,
+      "main": 1
+     },
      "lean": 30,
      "x": 3,
      "roll": -15,
@@ -1075,6 +1080,11 @@
       "ll"
      ],
      "stage": "roll",
+     "smear": {
+      "knee_l": 1,
+      "knee_r": 1,
+      "main": 1
+     },
      "lean": 30,
      "x": 5,
      "roll": -15,
@@ -1109,6 +1119,11 @@
       "ll"
      ],
      "stage": "roll",
+     "smear": {
+      "knee_l": 1,
+      "knee_r": 1,
+      "main": 1
+     },
      "lean": 30,
      "x": 6,
      "roll": -15,
