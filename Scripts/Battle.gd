@@ -2608,7 +2608,7 @@ func _settle_wear() -> void:
 	var open := _wears
 	_wears = []
 	for w in open:
-		w.caster.exhaustion.open = null  # its cast is over: potency() reads the skill fresh again
+		w.caster.exhaustion.open.erase(w.skill)  # its cast is over: potency() reads the skill fresh again
 		for x in w.caster.on_passives:  # a passive that kept some of the use off its count signs itself (Deathlust)
 			for h in x.skill.behaviours:
 				var kept := w.uses

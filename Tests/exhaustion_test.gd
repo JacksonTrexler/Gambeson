@@ -232,7 +232,7 @@ func test_potency() -> void:
 	var fresh: float = Battle.damage_range(v(1), crushing, v(3), b).avg
 	ok(same(e.potency(crushing), 1.0), "fresh: it does all it does")
 	e.used(crushing)
-	e.open = null
+	e.open.clear()
 	ok(same(e.pressing(crushing), 1.0) and same(e.potency(crushing), 1.0 - Exhaustion.DULL), "its 2nd use: a tenth weaker (%s)" % e.potency(crushing))
 	ok(Battle.damage_range(v(1), crushing, v(3), b).avg < fresh, "the forecast reads it (%s < %s)" % [Battle.damage_range(v(1), crushing, v(3), b).avg, fresh])
 	ok(same(e.pressing(kick), 0.5) and same(e.potency(kick), 1.0), "Kick, the other martial skill: half a unit, under the bite")
@@ -240,14 +240,19 @@ func test_potency() -> void:
 	ok(e.note(crushing).ends_with("10% weaker"), e.note(crushing))
 	e.used(crushing)
 	ok(same(e.held[crushing], 1.0 - Exhaustion.DULL) and same(e.potency(crushing), 1.0 - Exhaustion.DULL), "the use being cast reads what it was paid at")
-	e.open = null
+	e.open.clear()
 	ok(same(e.potency(crushing), 1.0 - 2.0 * Exhaustion.DULL), "...and the next, fresh, two tenths off")
+	e.used(crushing)
+	var outer := e.potency(crushing)
+	e.used(sola)  # a reaction paid mid-cast: the outer cast keeps its strength
 	e.uses[crushing] = 50.0
+	ok(same(e.potency(crushing), outer) and e.open.has(sola), "a reaction paid mid-cast leaves the outer cast's strength alone")
+	e.open.clear()
 	ok(same(e.potency(crushing), Exhaustion.FLOOR), "never below FLOOR")
 	e.uses.clear()
 	e.used(sola)
 	e.used(sola)
-	e.open = null
+	e.open.clear()
 	ok(same(e.potency(sola), 1.0 - 2.0 * Exhaustion.DULL * Burnout.PENALTY), "Burnout's penalty scales it as it scales the cost (%s)" % e.potency(sola))
 	Exhaustion.on = false
 	ok(same(e.potency(sola), 1.0), "switched off: nothing")

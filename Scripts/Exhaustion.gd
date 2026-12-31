@@ -48,7 +48,7 @@ var rank := func(_s: Skill) -> int: return 1  # its holder's rank in a skill (Un
 var quick: Skill = null  # the skill being quick-cast now (HUD sets it for the length of the cast): of(), so rate(), takes its universal() at QUICK
 var begun: Dictionary[Skill, float] = {}  # what each skill's last use multiplied its costs by (a channel's strike pays the same)
 var held: Dictionary[Skill, float] = {}  # what each skill's last use kept of what it does (potency() as it was paid for)
-var open: Skill = null  # the skill whose use is being cast now (used() sets it, Battle._settle_wear() and recover() clear it): potency() reads it held
+var open: Array[Skill] = []  # the skills whose use is being cast now, a reaction paid mid-cast stacking on the cast it came in (used() adds, Battle._settle_wear() takes each off, recover() clears): potency() reads each held
 
 
 # One use as it was paid for, held open by Battle until the cast it was paid in is over: what it added
@@ -106,7 +106,8 @@ func used(s: Skill) -> float:
 		return 0.0
 	begun[s] = rate(s)
 	held[s] = potency(s, true)
-	open = s
+	if s not in open:
+		open.append(s)
 	var n := (EXHAUSTING if &"exhausting" in s.tags else 1.0) * maxf(weight.call(s), 1.0) / routine(s, rank.call(s))
 	uses[s] = uses.get(s, 0.0) + n
 	return n
@@ -191,7 +192,7 @@ func pressing(s: Skill) -> float:
 func potency(s: Skill, fresh := false) -> float:
 	if not on or s == null:
 		return 1.0
-	if not fresh and s == open and held.has(s):
+	if not fresh and s in open and held.has(s):
 		return held[s]
 	var p := pressing(s)
 	if p < 1.0 - 0.0001:
@@ -219,7 +220,7 @@ func strike_rate(s: Skill) -> float:
 
 # As its side's turn ends: RECOVERY off every count, and resting() more if it rested the turn through.
 func recover(rested: bool, con: int) -> void:
-	open = null
+	open.clear()
 	relieve(RECOVERY + (resting(con) if rested else 0.0))
 
 

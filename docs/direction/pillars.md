@@ -36,8 +36,8 @@ Repo home: `docs/direction/pillars.md`. Keep it under 120 lines. Add a pillar on
 
 > "one thing ramut and luun agree on: mortal affairs are more interesting if everyone has a chance" (2026-12-28)
 
-- No temper, build or side should be a lost cause by design: a pious cleric that leans on its faith may lose more, but it should still win some (tune toward a chance, not toward zero).
-- A unit plays to win only as far as its wits and composure allow (`Scripts/Disposition.gd`); the rest follow their character.
+- *No temper, build or side should be a lost cause by design: a pious cleric that leans on its faith may lose more, but it should still win some (tune toward a chance, not toward zero).*
+- *A unit plays to win only as far as its wits and composure allow (`Scripts/Disposition.gd`); the rest follow their character.*
 
 ## 4. Readable without reading
 
