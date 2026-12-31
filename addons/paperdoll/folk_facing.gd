@@ -906,9 +906,18 @@ static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dicti
 	if not ear.is_empty() and not (ear["tip"] as Dictionary).is_empty():
 		stack.append([ear["tip"], at, FolkMaterials.HEAD, "ear_tips"])
 	if not (ctx["helm"] as Dictionary).is_empty():
-		var hs: Array = (ctx.get("helm_sway", {}) as Dictionary).get(FolkGarb.tip_sway(fig, P, sub), [ctx["helm"], Vector2i.ZERO])  # a garb hat's tip swings with the hair
+		var HS: Dictionary = ctx.get("helm_sway", {})
+		var hs: Array = HS.get(FolkGarb.tip_sway(fig, P, sub), [ctx["helm"], Vector2i.ZERO])  # a garb hat's tip swings with the hair
 		var htl: Vector2i = neck + (ctx["helm_at"] as Vector2i) + (hs[1] as Vector2i) + PartData.v2(P.get("hat", [0, 0]))
-		stack.append([remap_free(hs[0], neck.x - htl.x, K), htl, FolkMaterials.HELM, "helm"])
+		var hpx := remap_free(hs[0], neck.x - htl.x, K)
+		var hs0: Array = HS.get(FolkGarb.sway_of(fig, P, sub), [ctx["helm"], Vector2i.ZERO])
+		if hs0 != hs:  # the swung tip held on: a drawing whose tip comes off at this facing keeps the speed's tip (FolkHair.held_together's rule)
+			var htl0: Vector2i = neck + (ctx["helm_at"] as Vector2i) + (hs0[1] as Vector2i) + PartData.v2(P.get("hat", [0, 0]))
+			var hpx0 := remap_free(hs0[0], neck.x - htl0.x, K)
+			if FolkHair.pieces(hpx) > FolkHair.pieces(hpx0):
+				hpx = hpx0
+				htl = htl0
+		stack.append([hpx, htl, FolkMaterials.HELM, "helm"])
 	var layers: Array = []
 	for hl: Array in stack:
 		layers.append([hl[3], hl[0], hl[1], hl[2]])
