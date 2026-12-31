@@ -195,6 +195,8 @@ func test_the_icon_tools_and_the_crucible_fit_a_finger() -> void:
 	var icons := IconBuilder.new()
 	icons.embedded = true
 	tree.root.add_child(icons)
+	var solo := IconBuilder.new()  # (a lone editor fits its own top bar)
+	tree.root.add_child(solo)
 	var c: Crucible = load(Crucible.SCENE).instantiate()
 	tree.root.add_child(c)
 	await tree.process_frame
@@ -203,7 +205,11 @@ func test_the_icon_tools_and_the_crucible_fit_a_finger() -> void:
 	var was: StringName = controls.scheme
 	fitter.ppp = 1.0
 	controls.scheme = InputScheme.MOBILE
+	var smaller: Theme = solo.theme.duplicate()  # (the theme's text scales with the window: after a first fit it is smaller than the fit found)
+	smaller.set_font_size(&"font_size", &"Button", 5)
+	solo.theme = smaller
 	controls.changed.emit(InputScheme.MOBILE)
+	ok(solo.undo_button.get_theme_font_size(&"font_size") >= 8, "mobile: the lone icon editor's top bar text is 8 pt")
 	ok(pen.custom_minimum_size.y >= 44.0 and pen.get_theme_font_size(&"font_size") >= 8 and c._back.custom_minimum_size.y >= 44.0, "mobile: the icon editor's tools and the Crucible's Back have the 44 pt tap and 8 pt text")
 	controls.scheme = InputScheme.DESKTOP
 	controls.changed.emit(InputScheme.DESKTOP)
@@ -211,6 +217,7 @@ func test_the_icon_tools_and_the_crucible_fit_a_finger() -> void:
 	controls.scheme = was
 	ok(pen.custom_minimum_size.y < 44.0 and c._back.custom_minimum_size.y < 44.0, "desktop: put back as built")
 	icons.free()
+	solo.free()
 	c.free()
 
 

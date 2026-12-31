@@ -75,7 +75,7 @@ const TERMS := {
 	&"pinged": ["Pinged", &"condition", "Sensed by a channeled Clairvoyance: a foe out of sight shown as a black shape where it was last sensed. Only where, not who or what side; gone once the channel ends."],
 	&"concealment": ["Concealment", &"condition", "Levels of hiding: what's under it must be investigated past them to be seen."],
 	&"disabled": ["Disabled", &"condition", "A skill slot switched off for some turns. A cursed one quivers."],
-	&"exhaustion": ["Exhaustion", &"condition", "Using skills wears a unit out. The first use of a skill is nearly free; it bites from the 2nd use of the same skill, the 3rd skill of one kind (martial, specialist, magical) in a row, or the 4th different skill in a turn: from there each such use adds half that skill's AP and cost to its next, before that a tenth (and no cost under half a point). A turn's end takes one use off each; resting (not holding a channel) takes off the con mod more, or below 1 a part of one: 1 / (1 - con mod). Int skills wear harder: Burnout."],
+	&"exhaustion": ["Exhaustion", &"condition", "Using skills wears a unit out. The first use of a skill is nearly free; it bites from the 2nd use of the same skill, the 3rd skill of one kind (martial, specialist, magical) in a row, or the 4th different skill in a turn: from there each such use adds half that skill's AP and cost to its next, before that a tenth (and no cost under half a point). A turn's end takes one use off each; resting (not holding a channel) takes off the con mod more, or below 1 a part of one: 1 / (1 - con mod). Past the bite a worn skill also does less: a tenth less damage, healing and effect strength a unit of wear from its own repeats, its skill set (half) and the stat it scales on (half), never under half. Int skills wear harder: Burnout."],
 	&"downed": ["Downed", &"condition", "Down but not out, on its last life: at 0 HP or below it lingers for a few of its side's turns. Healed above 0 it is saved. It dies when its HP passes its limit below 0, or its rounds run out."],
 	&"blinded": ["Blinded", &"condition", "Grit in the eyes: its attacks and offensive checks come at a minus."],
 	&"soaked": ["Soaked", &"condition", "Drenched and heavy: it moves less."],
@@ -224,6 +224,9 @@ const TERMS := {
 	&"insolent": ["Insolent", &"target", "A temper: it underestimates other units, allies and foes alike: their stats and their armor read short, so it takes on a blow it should not and misjudges what comes back."],
 	&"arrogant": ["Arrogant", &"target", "A temper: it overestimates itself, so the blows it plans read as stronger than they are."],
 	&"cool": ["Cool", &"target", "A temper: it gains less unease (more the higher its rank), but is slower to put out fires: it weighs its reactive behaviours (heeding threats, mending an ally in trouble, grudges) less."],
+	&"pious": ["Pious", &"target", "A temper: it leans on its faith - it weighs a prayer more, and prays even where its god has little to act on."],
+	&"spiteful": ["Spiteful", &"target", "A temper: it hinders and curses whom it dislikes or fears (a foe whose side struck its own, one it holds a grudge against, the foe whose blows it dreads) rather than trading blows with them."],
+	&"fanatic": ["Fanatic", &"target", "A temper: it presses on when the fight looks hopeless, where others fall back to support and escape, leans on its faith, and strikes hardest at whom it dislikes."],
 	&"bleeding_heart": ["Bleeding heart", &"target", "A temper: it sees its allies as more wounded than they are, and so leans toward mending and guarding them."],
 
 	&"general": ["General", &"target", "A unit that leads an army: its general. An army draws its general from the units carrying this tag, and one that suits it by its other tags."],

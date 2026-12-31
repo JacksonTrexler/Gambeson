@@ -194,6 +194,9 @@ static func _act(b: Battle, u: Unit, posture: StringName) -> Array[String]:
 	_phase("")
 	u.set_meta(&"calm_hp", u.hp)  # what it ended its turn on: less next turn, it was hurt (_calm())
 	u.remove_meta(&"fixed_aim")
+	u.remove_meta(&"feared")
+	u.remove_meta(&"daunted")
+	u.remove_meta(&"leans")
 	return log
 
 
@@ -214,6 +217,7 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 			u.set_meta(&"intent", guess)  # what it guesses its leader would go for, followed or opposed: _hunted() pulls to it too
 		if u.mod(&"intelligence") > 0 and Anticipation.depth(u) > 0:
 			u.set_meta(&"heroics", Social.heroics(u, Social.success(u, Anticipation.foes(b, u, reads))))  # a clever unit's heroics shrink as it reads the odds down
+		_disposed(b, u, reads)  # its character: whom it fears, whether the fight daunts it (Disposition)
 		await Pace.breathe()
 	_phase("escape")
 	if b.held_by(u):
@@ -331,7 +335,14 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 	_phase("strike1")
 	var struck := _strike(b, u, reads, log, false, 0.0, false)  # (blows first: the walk that brings one in reach isn't spent on laying ground)
 	await Pace.breathe()
-	if not struck and temper != &"stoic" and not stood:  # the stoic hold, striking only what comes into reach
+	var daunted: bool = posture == &"" and u.get_meta(&"daunted", false)
+	if daunted and not rooted and not struck:  # a fight it reads as hopeless: it walks no closer, and backs off where it can (Disposition.daunted())
+		_phase("egress")
+		var was := u.cell
+		_keep_away(b, u, reads, log, AiTuning.current().fall_back_tiles)  # (the nearest tiles that open the gap most, not every tile in reach: AI turn time)
+		if u.cell != was:
+			b.first_time(u, &"falls_back")
+	elif not struck and temper != &"stoic" and not stood:  # the stoic hold, striking only what comes into reach
 		_phase("approach")
 		var target := _best_target(u, reads)
 		if target and _emboldened(u, reads) and not rooted:
@@ -410,6 +421,9 @@ static func _radiate(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 		for bh: Behaviour in s.behaviours:
 			var more := bh.foresee(c)
 			value += float(more.get("worth", 0.0))
+		if &"divine" in Disposition.groups(s):
+			value += Disposition.faith(u)  # a pious unit leans on its faith: a prayer is worth more to it than what its god would act on
+		value *= _lean(u, s, u)
 		var fund: Variant = u.funding(s)
 		var net := value - ((0.0 if spare else u.ap_cost(s, fund) * AP) + u.cost_from(s, fund) * POINT) - _wear(u, s)
 		if not spare and net <= best_net and net + u.ap_cost(s, fund) * AP > 0.0:
@@ -2051,6 +2065,7 @@ static func _pick(b: Battle, u: Unit, reads: Dictionary[Unit, Read], attacks_onl
 			v = _smitten(u, s, r, v)
 			v = _hungry(b, u, s, r, t, v)
 			if v > 0.0:
+				v *= _lean(u, s, t, r)  # its character: what it leans on, whom it spites, a fight it reads as hopeless (Disposition.lean())
 				v *= 1.0 - _foiled(b, u, s, t, reads)  # what its foes' reactions would likely take off it
 				v = maxf(v - _reprisal(b, u, s, t, reads), v * (1.0 - FOILED))  # and what they would cost it
 				v = maxf(v - _wear(u, s, b, t, r), v * (1.0 - WORN))  # and what its own wear adds to the price
@@ -2106,7 +2121,7 @@ static func _blast(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array
 				var own := b.foresee(u, s, u)
 				var d := minf((float(own.get("lo", 0)) + float(own.get("hi", 0))) / 2.0, float(u.hp))
 				v -= tune.friendly_fire * (d + (KILL if d >= u.hp else 0.0)) if d > 0.0 else 0.0
-			v *= tune.area_odds
+			v *= tune.area_odds * _lean(u, s, t, r)  # (its character: Disposition.lean())
 			if v > 0.0:
 				v = maxf(v - _wear(u, s, b, t, r), v * (1.0 - WORN))
 			if v > best_v:
@@ -2217,6 +2232,7 @@ static func _lay(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[S
 				if cover.has(m.cell):
 					ours += turns
 			var v := float(info.worth) * ((theirs - tune.friendly_fire * ours) if s.hostile else (ours - theirs)) * tune.area_odds
+			v *= _lean(u, s)  # its character (Disposition.lean())
 			if v > 0.0:
 				v = maxf(v - _wear(u, s), v * (1.0 - WORN))
 			if v > best_v:
@@ -2432,6 +2448,44 @@ static func _relief(b: Battle, u: Unit, s: Skill, t: Unit, r: Read) -> float:
 # to take it off, so these weigh it as a share): of two skills that do alike, the fresher is picked.
 static func _fresh(u: Unit, s: Skill) -> float:
 	return maxf(1.0 / maxf(u.exhaustion.rate(s), 1.0), 1.0 - WORN)
+
+
+# What u's character multiplies s's worth by on t (Disposition.lean()): its tempers' leanings, its spite toward a foe it dislikes or the
+# one it fears most (meta `feared`, set as its turn begins: _disposed()), and a fight it reads as hopeless (meta `daunted`).
+static func _lean(u: Unit, s: Skill, t: Unit = null, r: Read = null) -> float:
+	# (has_meta first: get_meta with a null default still errors on a missing key)
+	return Disposition.lean(u, s, t, r, u.get_meta(&"feared") if u.has_meta(&"feared") else null, u.get_meta(&"daunted", false), u.get_meta(&"leans") if u.has_meta(&"leans") else null)
+
+
+# As a full turn begins: whom u fears most (the located foe whose best blow on it it reads largest: Exposure's blows), for a temper that
+# spites them (TemperTuning.modifiers spite_*), and whether it is daunted (Disposition.daunted(): beside the foe it would go for, or where
+# it stands with one in reach). Set as metas _lean() reads; cleared as its turn ends (_act()).
+# Weighed, not done (Battle.planned()): Exposure's reckoning of the blows it would take draws on the rng and must put it back
+# (sweep_test.test_foresees_roll_nothing).
+static func _disposed(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> void:
+	b.planned(func() -> void: _dispose(b, u, reads))
+
+
+static func _dispose(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> void:
+	u.remove_meta(&"feared")
+	u.remove_meta(&"daunted")
+	var leans := Disposition.leanings(u)
+	u.set_meta(&"leans", leans)  # its tempers' leanings, once a turn (_lean() reads them for every skill and foe it weighs)
+	if leans.values().any(func(v: Vector2) -> bool: return absf(v.y) > 0.0001):  # a temper that spites: whom it fears is worth finding
+		var worst := 0.0
+		for t: Unit in reads:
+			var r: Read = reads[t]
+			if t.is_alive() and r.located() and _foe(u, r):
+				var w := _blow(b, u, r, t)
+				if w > worst:
+					worst = w
+					u.set_meta(&"feared", t)
+	if float(u.hp) > AiTuning.current().hopeless_hp * float(u.max_hp) or u.tempered(&"fanatic"):
+		return  # hale, or a fanatic: never daunted (Disposition.hopeless()), so no reckoning of where it would stand
+	var near := _could_strike(b, u, reads)
+	var target: Unit = null if near else _best_target(u, reads)
+	if Disposition.daunted(b, u, reads, target):
+		u.set_meta(&"daunted", true)
 
 
 # What s's blow on t would add beyond its damage, from where u stands, in score()'s terms: the riders (Kick's
@@ -3045,20 +3099,20 @@ static func _rooted(b: Battle, u: Unit) -> bool:
 
 
 # A skittish unit keeps away from the foes it can place: to the tile it can reach furthest from the
-# nearest of them.
-static func _keep_away(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> void:
+# nearest of them. `cap` > 0: only that many candidate tiles are weighed (_retreat()).
+static func _keep_away(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], cap := 0) -> void:
 	var foes: Array[Vector2i] = []
 	for o: Unit in reads:
 		if o.is_alive() and _foe(u, reads[o]):
 			foes.append(reads[o].cell)
-	if not foes.is_empty() and _away(b, u, foes, 0, reads):
+	if not foes.is_empty() and _away(b, u, foes, 0, reads, cap):
 		log.append("%s keeps away" % u.name)
 
 
 # Walks to the tile it can reach (as it expects the walk to go) furthest from the nearest of `from` (_retreat()).
 # False if there's nowhere better.
-static func _away(b: Battle, u: Unit, from: Array[Vector2i], safe := 0, reads: Dictionary[Unit, Read] = {}) -> bool:
-	var best := _retreat(b, u, from, safe, reads)
+static func _away(b: Battle, u: Unit, from: Array[Vector2i], safe := 0, reads: Dictionary[Unit, Read] = {}, cap := 0) -> bool:
+	var best := _retreat(b, u, from, safe, reads, true, cap)
 	return best != u.cell and not b.travel(u, best).is_empty()
 
 
@@ -3067,8 +3121,10 @@ static func _away(b: Battle, u: Unit, from: Array[Vector2i], safe := 0, reads: D
 # on it, as _approach() does: dread of ground it knows or suspects, marks), then room to back off again. `safe` > 0:
 # any tile that far counts as far enough, and of those the one with the most room to back off again next round wins (_room(): a
 # corner is a tile `from` need only close on); on a tie, one an ally still to back off wouldn't choose for itself (_claimed();
-# `claim` is off for that ally's own reckoning). Where it stands if nowhere is better.
-static func _retreat(b: Battle, u: Unit, from: Array[Vector2i], safe := 0, reads: Dictionary[Unit, Read] = {}, claim := true) -> Vector2i:
+# `claim` is off for that ally's own reckoning). Where it stands if nowhere is better. `cap` > 0: only the `cap` tiles in reach furthest from
+# the nearest of `from` (none nearer than where it stands) have their walks and routes priced, the rest never (a daunted unit's fall-back:
+# AiTuning.fall_back_tiles); 0: every tile in reach.
+static func _retreat(b: Battle, u: Unit, from: Array[Vector2i], safe := 0, reads: Dictionary[Unit, Read] = {}, claim := true, cap := 0) -> Vector2i:
 	Unit.begin_read()  # planning only (the walks and routes it prices ask the same of every tile): each unit's effects are found once
 	var gaps := {}  # tile -> its distance to the nearest of `from` (_room() asks about the same tiles for each it weighs)
 	var gap := func(c: Vector2i) -> int:
@@ -3092,27 +3148,38 @@ static func _retreat(b: Battle, u: Unit, from: Array[Vector2i], safe := 0, reads
 		var ties: Array[Vector2i] = [top]
 		var seen := {}
 		var reach := ceili(u.move_left())
+		var tiles: Array[Vector2i] = []
 		for dx: int in range(-reach, reach + 1):
 			for dy: int in range(-reach, reach + 1):
 				var c := u.cell + Vector2i(dx, dy)
-				if c == u.cell or not b.on_map(c):
-					continue
-				var walk := b.walk(u, c, true)
-				var path: Array = walk.path
-				if path.is_empty():
-					continue
-				if path[-1] in seen:
-					continue  # several tiles' walks end on the same one
-				seen[path[-1]] = true
-				var price := {&"wary": true}
-				b.route(u, path[-1], b.line(u.cell, path[-1], u.luck, u), price)
-				var k: Array = key.call(path[-1], price.cost - walk.costs.reduce(func(a: float, x: float): return a + x, 0.0))
-				if _later(k, top_key):
-					top = path[-1]
-					top_key = k
-					ties = [top]
-				elif k == top_key:
-					ties.append(path[-1])
+				if c != u.cell and b.on_map(c):
+					tiles.append(c)
+		if cap > 0:  # the furthest from `from` first (a stable sort: ties keep the box's order), none nearer than where it stands
+			var here: int = gap.call(u.cell)
+			tiles = tiles.filter(func(c: Vector2i) -> bool: return gap.call(c) >= here)
+			var order := range(tiles.size())
+			order.sort_custom(func(i: int, j: int) -> bool: return gap.call(tiles[i]) > gap.call(tiles[j]) or (gap.call(tiles[i]) == gap.call(tiles[j]) and i < j))
+			var kept: Array[Vector2i] = []
+			for i: int in order.slice(0, cap):
+				kept.append(tiles[i])
+			tiles = kept
+		for c: Vector2i in tiles:
+			var walk := b.walk(u, c, true)
+			var path: Array = walk.path
+			if path.is_empty():
+				continue
+			if path[-1] in seen:
+				continue  # several tiles' walks end on the same one
+			seen[path[-1]] = true
+			var price := {&"wary": true}
+			b.route(u, path[-1], b.line(u.cell, path[-1], u.luck, u), price)
+			var k: Array = key.call(path[-1], price.cost - walk.costs.reduce(func(a: float, x: float): return a + x, 0.0))
+			if _later(k, top_key):
+				top = path[-1]
+				top_key = k
+				ties = [top]
+			elif k == top_key:
+				ties.append(path[-1])
 		return [top, ties])
 	best = found[0]
 	var tied: Array[Vector2i] = found[1]  # the tiles whose key equals the best's, in the order tried: only these need the claim to break the tie

@@ -65,6 +65,7 @@ signal burned(u: Unit, hp: int, why: String)  # u took fire from a flame, a burn
 signal perfect(u: Unit)  # 36 Strike hits in a row: u healed PERFECT_HEAL
 signal chanted(u: Unit, rank: int)  # u waited its turn out and chanted (Chant)
 signal balked(u: Unit)  # u failed its wis check to act toward a death it believes in (CertainDeath.dares()): nothing happened, nothing was paid
+signal unconvinced(u: Unit, leader: Unit, s: Skill, convinced: bool)  # u read an order to use s as a bad idea (Hunch.doubts()) and leader tried to convince it (Command.convince()); convinced false: it was not, and the order was wasted
 signal leveled(caster: Unit, target: Unit, levels: int)  # Level Down took levels off target (0: none)
 signal shaped(u: Unit, form: StringName, element: StringName)  # u took a beast's form (Beastshape), or its own back (form "")
 signal disciplined(u: Unit, burned: int)  # u burned AP into an attack (Discipline)
@@ -1885,7 +1886,7 @@ func afflict_of(caster: Unit, skill: Skill, target: Unit, e: Effect, r: int, ri:
 	a.turns += int(req[3]) if a.turns > 0 else 0  # a contingency's + turns (Requirement.turns)
 	a.extra = 1 if a.turns and target.faction == turn else 0
 	a.rank = ri if e.per_rank else r
-	a.scale = strength * (m.statf(maxf(caster.mod(e.by_mod), 0.0), &"stat_impact") if e.by_mod else 1.0) * (1.0 + float(req[4]))  # Rejuvinate's distance, Interdict's str mod, a contingency's strength
+	a.scale = strength * (m.statf(maxf(caster.mod(e.by_mod), 0.0), &"stat_impact") if e.by_mod else 1.0) * (1.0 + float(req[4])) * caster.exhaustion.potency(skill)  # Rejuvinate's distance, Interdict's str mod, a contingency's strength, overuse (Exhaustion.potency())
 	Unit.altered()
 	return a
 
@@ -1896,6 +1897,9 @@ static func mend_of(caster: Unit, skill: Skill, ri: int, zeal := 0, more := 0, i
 	var h := CastPlan.Mend.new()
 	var raw := skill.heal_raw(caster) if skill.heal_mods else 0.0  # luck's rounding of it, for the number's face (the rest is whole)
 	h.hp = skill.healing(caster) + (zeal if skill.stat() in skill.heal_mods else 0) + more + impact if skill.heal_mods or skill.heal_bonus else 0
+	var keeps := caster.exhaustion.potency(skill)  # overuse: a worn heal mends less (Exhaustion.potency()), never under 1 where it mended
+	if keeps < 1.0 and h.hp > 0:
+		h.hp = maxi(roundi(h.hp * keeps), 1)
 	h.power = skill.clears(ri)
 	h.per_wound = skill.per_wound * ri
 	h.rounded = Luck.rounded(raw, caster.rounded(raw)) if raw != 0.0 else 0
@@ -1931,7 +1935,7 @@ static func blow_of(caster: Unit, skill: Skill, target: Unit, b: Battle, ri: int
 	var betrayal := caster.stat(&"betrayal", tags)  # more damage to a target that trusts it: it never saw it coming (Rake)
 	if betrayal > 0.0 and not (foe and b and target and b._trusts(target, caster)):
 		betrayal = 0.0
-	bl.mult = 1.0 + caster.stat(&"damage", tags) + betrayal + discipline_damage(caster, skill)
+	bl.mult = (1.0 + caster.stat(&"damage", tags) + betrayal + discipline_damage(caster, skill)) * caster.exhaustion.potency(skill)  # overuse: a worn skill does less (Exhaustion.potency())
 	bl.route = &"siphon" if &"siphon" in tags else (&"energy" if &"energy" in tags else (&"direct" if t.direct else &"hit"))
 	bl.carry = skill.carry_of(ri)
 	if b and target and target != caster:  # what passives add to a landing attack and cut from a hit (Behaviour.adds(), spared()): as resolution runs them
@@ -2609,6 +2613,7 @@ func _settle_wear() -> void:
 	var open := _wears
 	_wears = []
 	for w in open:
+		w.caster.exhaustion.open.erase(w.skill)  # its cast is over: potency() reads the skill fresh again
 		for x in w.caster.on_passives:  # a passive that kept some of the use off its count signs itself (Deathlust)
 			for h in x.skill.behaviours:
 				var kept := w.uses
@@ -8295,7 +8300,7 @@ func dodge_stakes(u: Unit, s: Skill, t: Unit, eyes: Unit = null) -> Array[float]
 	var ev := evasion_for(t, [t.cell] as Array[Vector2i], DEX_REACH)
 	var caught := 0.0
 	var unable := 1.0
-	if plan_evasion(ev):
+	if planned(func() -> bool: return plan_evasion(ev)):  # a forecast, never the dodge: pricing its tiles' lines flips coins (Battle.planned(): the rng put back)
 		var dc := Difficulty.shifted(EVADE_DIFFICULTY, maxi(u.rank(s), 1), ev.rungs())
 		caught = 1.0 - Battle.odds(t, &"dexterity", null, ceili(dc * 0.75), {role = &"defensive"})  # (evade(): under a quarter off the DC is only half)
 		unable = 0.0

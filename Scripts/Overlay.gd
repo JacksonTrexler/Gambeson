@@ -138,6 +138,9 @@ func _draw() -> void:
 	if hud.charge != HUD.NOWHERE:
 		_odds_brackets(hud.charge, &"" if hud.risk.has("band") else hud.odds(hud.hovered), FOE if hud.foe(hud.unit_seen(hud.charge)) else FRIEND, pulse)
 	_gap(sel)
+	for c in hud.hunch_marks:  # whom the selected unit's hunches prefer (HUD._hunch_slot()): a dashed ring in the hunch colour
+		if _sighted(c):
+			_ring(_center(c), TILE * 0.62, Color(SkillSlot.HUNCH, 0.45 + 0.25 * pulse), true)
 	if sel and hud.aiming():
 		_draw_targeting(sel, hud.armed, pulse)
 	if sel and hud.picking():
@@ -1045,6 +1048,12 @@ func float_emote(u: Unit, word: String) -> void:
 	l.rotation_degrees = look["turn"]
 	var tw := _paced(l)
 	tw.tween_property(l, "position:y", l.position.y - float(l.get_meta(&"rise")), 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if look.get("shake", false):  # a head shaken: side to side as it rises (Emotes "no")
+		var x := l.position.x
+		var shake := create_tween()
+		for i in 4:
+			shake.tween_property(l, "position:x", x + (2.0 if i % 2 == 0 else -2.0), 0.08)
+		shake.tween_property(l, "position:x", x, 0.08)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.55)
 	tw.tween_callback(l.queue_free)
 

@@ -37,6 +37,7 @@ var _origin: Item  # that item as it was copied: what a Keyed save is measured a
 var _from := ""  # the file it was last written to (a second publish of its own name is not "name taken")
 var _lines: VBoxContainer
 var _emblem_button: Button
+var drops: Loot  # Add to game also puts it in this loot table (item.py loot): null, none (Drops from)
 
 
 func kind() -> String:
@@ -464,6 +465,9 @@ func extend_form(f: Form) -> void:
 		chips["scope:" + s] = _chip(scopes, String(s), Ui.GOLD, func() -> void: set_scope(s))
 	_lines = VBoxContainer.new()
 	does.add_child(_lines)
+	if Catalogue.source_run():
+		var by := Form.section(box, "Drops from")
+		by.add_child(_pick_of(&"Loot", lead().drops, func(v: Variant) -> void: lead().drops = v))
 	f.add_child(box)
 	f.move_child(box, 0)
 	refresh()
@@ -639,7 +643,17 @@ func add_to_project() -> String:
 	if path:
 		lead()._from = path
 		_publish_icon(id)
+		_drop(id)
 	return path
+
+
+# Where it drops from, through item.py loot (text edits: a shared Loot file is never rewritten by a resource saver).
+func _drop(id: String) -> void:
+	var table: Loot = lead().drops
+	if table == null:
+		return
+	var r := ForgeEditor.loot(id, table.resource_path.get_file().get_basename())
+	say("Added" if r.code == 0 else "Not in loot")
 
 
 # Publishes it to user://content/items/<id>.tres (a player's item: Content finds it as "user:<id>"), after ContentCheck passes.

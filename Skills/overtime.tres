@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/overtime.gd" id="b_overtime"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+stat = "wear_ease"
+amount = 0.1
+per_rank = true
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+stat = "hp_cut"
+amount = 0.01
+per_rank = true
+
+[sub_resource type="Resource" id="Behaviour_overtime"]
+script = ExtResource("b_overtime")
+
+[resource]
+script = ExtResource("1_skill")
+name = "Overtime"
+passive = true
+tags = Array[StringName]([&"specialist"])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_overtime")])
+max_rank = 5

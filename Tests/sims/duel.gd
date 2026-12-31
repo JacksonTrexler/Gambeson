@@ -8,6 +8,9 @@ extends SceneTree
 # set= overrides the held skill's own fields for this run only (a knob sweep without editing the .tres).
 # skill=none is the control (both sides equal). Levels: both sides' units level_up() N-1 times before the fight.
 # The w85/w86 scratch duels (S/duel84.gd, S/duel86.gd) were this harness; it lives here so a number tune can be re-run.
+# temper=pious gives side A's units that temper (Bio.behaviour; Disposition), side B none; god=eros gives every unit that god; count=pray
+# counts casts of that skill a fight on each side (a_count, b_count). temper_tune=lean_divine.pious:0.5,faith.pious:1 overrides temper modifier
+# rows (TemperTuning.modifiers kind.temper:value) for this run only.
 # Prints `DUEL skill=<id> role=<role> level=<N> n=<n> a_wins=<%> b_wins=<%> draws=<%> casts=<per fight>`.
 
 const FIELD_SCRIPT := "res://Tests/sims/field.gd"
@@ -25,6 +28,10 @@ func _initialize() -> void:
 	var sets := ""
 	var first := 0
 	var fog := 0
+	var temper := ""
+	var god := ""
+	var count_id := ""
+	var temper_tune := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("n="):
 			n = int(a.substr(2))
@@ -38,6 +45,14 @@ func _initialize() -> void:
 			role_id = a.substr(5)
 		elif a.begins_with("first="):
 			first = int(a.substr(6))
+		elif a.begins_with("temper="):
+			temper = a.substr(7)
+		elif a.begins_with("god="):
+			god = a.substr(4)
+		elif a.begins_with("temper_tune="):
+			temper_tune = a.substr(12)
+		elif a.begins_with("count="):
+			count_id = a.substr(6)
 		elif a.begins_with("fog="):
 			fog = int(a.substr(4))
 		elif a.begins_with("set="):
@@ -50,6 +65,11 @@ func _initialize() -> void:
 		for kv in sets.split(","):
 			var p := kv.split(":")
 			skill.set(p[0], type_convert(p[1].to_float(), typeof(skill.get(p[0]))))
+	for kv in temper_tune.split(",", false):  # kind.temper:value
+		var p := kv.split(":")
+		var k := p[0].split(".")
+		var row: Dictionary = Bio.tuning().modifiers.get_or_add(StringName(k[0]), {})
+		row[StringName(k[1])] = p[1].to_float()
 	var probe: Variant = load(FIELD_SCRIPT).new()
 	probe.isolate()
 	Stats.enabled = false
@@ -57,6 +77,7 @@ func _initialize() -> void:
 		var a_wins := 0
 		var b_wins := 0
 		var casts := [0]  # an array: a lambda captures a local int by value
+		var counted := [0, 0]  # count=: casts of that skill by side A, by side B
 		for seed in range(first, first + n):
 			var f: Variant = load(FIELD_SCRIPT).new()
 			await f.open(self, seed, FIELD.x, FIELD.y)
@@ -72,6 +93,11 @@ func _initialize() -> void:
 					var u: Unit = f.add(s[0], role, Vector2i(s[1], 4 + i * 4), "%s%d" % [s[0].name.left(1), i], 0)
 					for k in lv - 1:
 						u.level_up()
+					if god != "":
+						u.god = StringName(god)
+					if temper != "" and s[0] == a_side:
+						u.bio = Bio.new()
+						u.bio.behaviour = StringName(temper)
 					if skill and s[0] == a_side:
 						u.learned.append(f.slot(skill))
 						f.roomy(u, 1)
@@ -83,6 +109,10 @@ func _initialize() -> void:
 				for t: Unit in f.b.units.values():
 					if fog == 0 and u.faction != t.faction and Perception.cover(f.b, t) == 0:
 						f.b.sighted(u.faction, t, t.cell)
+			if count_id != "":
+				f.b.used.connect(func(who: Unit, s: Skill, _t: Variant = null, _x: Variant = null) -> void:
+					if s.resource_path.get_file().get_basename() == count_id:
+						counted[0 if who.faction == a_side else 1] += 1)
 			if skill:
 				f.b.used.connect(func(_u: Unit, s: Skill, _t: Variant = null, _x: Variant = null) -> void:
 					if s == skill:
@@ -103,7 +133,9 @@ func _initialize() -> void:
 				b_wins += 1
 			f.close()
 			await process_frame
-		print("DUEL skill=%s%s%s role=%s level=%d n=%d a_wins=%d b_wins=%d draws=%d casts=%.1f" % [skill_id, (" set=" + sets) if sets != "" else "", (" fog=%d" % fog) if fog else "", role_id, lv, n,
-			roundi(100.0 * a_wins / n), roundi(100.0 * b_wins / n), roundi(100.0 * (n - a_wins - b_wins) / n), float(casts[0]) / n])
+		print("DUEL skill=%s%s%s%s%s role=%s level=%d n=%d a_wins=%d b_wins=%d draws=%d casts=%.1f%s" % [skill_id, (" set=" + sets) if sets != "" else "", (" fog=%d" % fog) if fog else "",
+			((" temper=" + temper) if temper != "" else "") + ((" temper_tune=" + temper_tune) if temper_tune != "" else ""), (" god=" + god) if god != "" else "", role_id, lv, n,
+			roundi(100.0 * a_wins / n), roundi(100.0 * b_wins / n), roundi(100.0 * (n - a_wins - b_wins) / n), float(casts[0]) / n,
+			(" %s a_count=%.1f b_count=%.1f" % [count_id, float(counted[0]) / n, float(counted[1]) / n]) if count_id != "" else ""])
 	probe.clean_up()
 	quit()

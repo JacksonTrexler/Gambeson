@@ -73,6 +73,11 @@ static func wire(id: String, role := "", tree := "", after := "") -> Dictionary:
 	return run("skill", args)
 
 
+# Puts an item (Items/<id>.tres, written) in a loot table: item.py loot edits the table's text, so a shared Loot file keeps the tool's formatting.
+static func loot(id: String, table: String, weight := 1.0) -> Dictionary:
+	return run("item", ["loot", id, "--table", "%s:%s" % [table, weight]])
+
+
 # The count of problems the tool that covers `kind` finds (its `check`), -1 when there is none or it didn't run: the count badge's number.
 static func verify(kind: String) -> int:
 	var tool: String = TOOLS.get(kind, "")

@@ -27,6 +27,13 @@ extends Resource
 	&"wounds_ally": {&"bleeding_heart": 0.25},
 	&"told_power_ally": {&"sycophant": 0.25},
 	&"told_power_foe": {&"sycophant": -0.25},
+	# Disposition.lean() (the user, 2026-12-28: spiteful, fanatic, pious): lean_<group> on any target, spite_<group> on a foe it dislikes; a group
+	# is what a skill is (Disposition.groups(): divine, hinder, blow, support, escape). faith: HP-worth added to a prayer (AI._radiate()). Guesses.
+	&"lean_divine": {&"pious": 1.0, &"fanatic": 0.5},
+	&"faith": {&"pious": 2.0, &"fanatic": 1.0},
+	&"spite_hinder": {&"spiteful": 1.0, &"vindictive": 0.25},
+	&"spite_blow": {&"spiteful": -0.3, &"fanatic": 0.5},
+	&"lean_blow": {&"spiteful": -0.2},
 }
 # What a behaviour gives a unit at advantage on a kind of check (Bio.edge(u, kind)): Defiant, on trickery (Battle.doubt()). The user (F161): "Defiant behaving units get advantage on trickery checks".
 @export var edges: Dictionary = {&"defiant": [&"trickery"]}
