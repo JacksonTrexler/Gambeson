@@ -906,7 +906,7 @@ static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dicti
 	if not ear.is_empty() and not (ear["tip"] as Dictionary).is_empty():
 		stack.append([ear["tip"], at, FolkMaterials.HEAD, "ear_tips"])
 	if not (ctx["helm"] as Dictionary).is_empty():
-		var hs: Array = (ctx.get("helm_sway", {}) as Dictionary).get(FolkGarb.sway_of(fig, P, sub), [ctx["helm"], Vector2i.ZERO])
+		var hs: Array = (ctx.get("helm_sway", {}) as Dictionary).get(FolkGarb.tip_sway(fig, P, sub), [ctx["helm"], Vector2i.ZERO])  # a garb hat's tip swings with the hair
 		var htl: Vector2i = neck + (ctx["helm_at"] as Vector2i) + (hs[1] as Vector2i) + PartData.v2(P.get("hat", [0, 0]))
 		stack.append([remap_free(hs[0], neck.x - htl.x, K), htl, FolkMaterials.HELM, "helm"])
 	var layers: Array = []

@@ -149,6 +149,9 @@ func test_hat_sways_pattern_holds() -> void:
 	ok((ctx.get("helm_sway", {}) as Dictionary).size() == 2, "a garb hat prepares its swung drawings")
 	ok(FolkGarb.sway_of(fig, {}, {"a": "walk"}) == 1 and FolkGarb.sway_of(fig, {}, {"a": "idle"}) == 0
 			and FolkGarb.sway_of(fig, {"vel": -2.0}, {"a": "walk"}) == -1, "walking right the tip trails back; still, it rests; vel overrides")
+	ok(FolkGarb.sway_of(fig, {}, {"a": "run_out"}) == 1 and FolkGarb.tip_sway(fig, {"hair": ["right", 2]}, {"a": "run_out"}) == -1
+			and FolkGarb.tip_sway(fig, {"hair": ["left", 2]}, {"a": "idle"}) == 1 and FolkGarb.tip_sway(fig, {"hair": ["right", 1]}, {"a": "run_out"}) == 1,
+			"live, the tip swings with a strong sideways hair throw: forward on a stop, behind on a trail; a weak throw leaves sway_of")
 
 
 func test_glow_lights_the_pattern_only() -> void:

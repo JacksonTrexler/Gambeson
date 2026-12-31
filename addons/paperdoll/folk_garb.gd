@@ -1344,6 +1344,19 @@ static func sway_of(_fig: Dictionary, pose: Dictionary, sub: Dictionary) -> int:
 	return 0
 
 
+# The live tree's hat tip (FolkFacing.build): sway_of, but a strong sideways hair throw (HAT_TIP_AT or more, as a robe's hem follows it:
+# FolkTreePose.hem_of) swings the tip the same way: behind on a run, forward on a stop or a blow, round with a whirl. The baked frames
+# keep sway_of (Util/folk.py).
+const HAT_TIP_AT := 2
+static func tip_sway(fig: Dictionary, pose: Dictionary, sub: Dictionary) -> int:
+	var j: Variant = pose.get("hair")
+	if j is Array and (j as Array).size() >= 2 and int(j[1]) >= HAT_TIP_AT:
+		match String(j[0]):
+			"left": return 1
+			"right": return -1
+	return sway_of(fig, pose, sub)
+
+
 static func sway_prepare(fig: Dictionary, ctx: Dictionary) -> void:
 	if not fig.get("helmet"):
 		return
