@@ -162,3 +162,22 @@ func test_hooks_when_applied() -> void:
 	fig["tags"] = ["sage"]
 	var c2 := UvFolk.prepare(fig)
 	ok(c2.has("beard") and c2.has("hair_parts") and String(c2["beard"]["side"]["length"]) == "flowing", "specs make hair and a beard on the spot (a sage's beard flows)")
+
+
+
+# The hair along the keys on the live tree (FolkHair.follow, docs/plans/folk-physics.md): a stop throws the hair forward and it settles
+# a degree a key; a run's footfall keeps its trail; a key left still after a throw keeps it a degree weaker; a robe's hem follows a
+# strong sideways throw.
+func test_follow_through_along_keys() -> void:
+	var fig := UvFigure.json("res://Assets/uv/folk/figures/a-wanderer-ai.json")  # no species or weight: FolkBuild leaves its hair to the tree
+	var hair := func(an: String) -> Array:
+		return ((FolkTreePose.keys(fig, an)["poses"]) as Array).map(func(p: Dictionary) -> Variant: return p.get("hair"))
+	var h: Array = hair.call("run_out")
+	ok(h.size() == 2 and h[0] == ["right", 2] and h[1] == ["right", 1], "a run's stop throws the hair forward, then less (%s)" % [h])
+	h = hair.call("run")
+	ok(h.all(func(x: Variant) -> bool: return x is Array and String(x[0]) == "left"), "a run's hair trails behind on every key (%s)" % [h])
+	var ps: Array = [{"hair": ["down", 2]}, {}, {"hair": ["up", 1]}, {}]
+	FolkHair.follow(ps, [], false)
+	ok(ps[1].get("hair") == ["down", 1] and ps[3].get("hair") == null, "a still key after a throw of 2 keeps 1; after 1, still (%s)" % [ps])
+	ok(FolkTreePose.hem_of({"hair": ["right", 2]}) == FolkTreePose.HEM_TRAIL and FolkTreePose.hem_of({"hair": ["left", 2]}) == -FolkTreePose.HEM_TRAIL
+			and FolkTreePose.hem_of({"hair": ["right", 1]}) == 0 and FolkTreePose.hem_of({"hair": ["down", 2]}) == 0, "the hem follows a strong sideways throw only")

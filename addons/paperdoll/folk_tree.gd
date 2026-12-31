@@ -684,6 +684,7 @@ func _key_pose(sub: Dictionary, an := "", i := -1) -> Dictionary:
 			for f: Dictionary in fr:
 				ps.append(UvFolk.pose_of(fig, f))
 			FolkDepth.settle(fig, ps, bool((host_tables.get(an, {}) as Dictionary).get("loop", false)))
+			FolkHair.follow(ps, fr, bool((host_tables.get(an, {}) as Dictionary).get("loop", false)))  # the hair along the keys (folk_hair.gd)
 			_poses[ak] = ps
 		var P: Array = _poses[ak]
 		if i < P.size():

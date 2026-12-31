@@ -662,6 +662,68 @@ static func sway_curls(px: Dictionary, pose: Dictionary, side: Dictionary) -> Di
 	return out
 
 
+# The hair along an animation's keys on the live tree (in place, each changed key a new dictionary; subs: each key's sub-frame {a, k},
+# its idioms by FolkIdiom.tags_of). Three answers to the body's motion, in order:
+# - trail: a key that leaves the hair still takes its idioms' "trail" (folk.json idioms motion, the last named, times its strength,
+#   0..2): a stop throws it forward, a start leaves it behind, a hit throws it forward past the head;
+# - a key moving TRAIL_V or faster (its idioms' velocity: a run) keeps its hair trailing behind it (TRAIL_DEG) where the key throws it
+#   up or down: a footfall bounces it, never drops the trail;
+# - follow-through: a key still right after a key that threw it FOLLOW_FROM or more keeps that throw FOLLOW_FADE degrees weaker, so the
+#   hair settles over a key instead of snapping back (a landing, a hit, a stop). loop: the last key runs into the first.
+# Its curls and a robe's hem follow the hair (sway_amount, FolkTreePose.hem_of). The baked frames don't (they match Util/folk.py).
+const TRAIL_V := 1.0
+const TRAIL_DEG := 1
+const FOLLOW_FROM := 2
+const FOLLOW_FADE := 1
+static func follow(poses: Array, subs: Array, loop: bool) -> void:
+	var n := poses.size()
+	var I := FolkIdiom.idioms()
+	for i in mini(n, subs.size()):
+		var p: Dictionary = poses[i]
+		var sb: Dictionary = subs[i]
+		var an := String(sb.get("a", ""))
+		var k := int(sb.get("k", 0))
+		var tags: Array = FolkIdiom.tags_of(p, an, k)
+		if tags.is_empty():
+			continue
+		var h: Variant = p.get("hair")
+		var still := not (h is Array and (h as Array).size() >= 2 and int(h[1]) > 0)
+		if still:
+			var tr: Variant = null
+			for t: Variant in tags:
+				var ts := FolkIdiom.tag(t)
+				var m: Dictionary = (I.get(ts[0], {}) as Dictionary).get("motion", {})
+				if m.get("trail") is Array:
+					tr = [String(m["trail"][0]), clampi(UvFolk.rnd(float(m["trail"][1]) * float(ts[1])), 0, 2)]
+			if tr != null and int(tr[1]) > 0:
+				var q := p.duplicate()
+				q["hair"] = tr
+				poses[i] = q
+			continue
+		if String(h[0]) in ["up", "down"]:
+			var M := FolkIdiom.motion_of(p, an, k)
+			var dx := int((M["dir"] as Array)[0])
+			if float(M["velocity"]) >= TRAIL_V and dx != 0:
+				var q := p.duplicate()
+				q["hair"] = ["left" if dx > 0 else "right", TRAIL_DEG]
+				poses[i] = q
+	if n < 2:
+		return
+	var src: Array = poses.map(func(p: Dictionary) -> Variant: return p.get("hair"))
+	for i in n:
+		if i == 0 and not loop:
+			continue
+		var own: Variant = src[i]
+		if own is Array and (own as Array).size() >= 2 and int(own[1]) > 0:
+			continue
+		var prev: Variant = src[(i - 1 + n) % n]
+		if not (prev is Array and (prev as Array).size() >= 2 and int(prev[1]) >= FOLLOW_FROM):
+			continue
+		var q: Dictionary = (poses[i] as Dictionary).duplicate()
+		q["hair"] = [String(prev[0]), int(prev[1]) - FOLLOW_FADE]
+		poses[i] = q
+
+
 # A hair part's jostle [dir, degree] bent by its stiffness (sidecar "stiff", 0..100): >= 70 a degree less, <= 30 a degree more, 0..2.
 static func motion(j: Variant, side: Dictionary) -> Variant:
 	if not (j is Array) or (j as Array).size() < 2:

@@ -66,6 +66,7 @@ func test_parity_with_baked_frames() -> void:
 			for k in (K["poses"] as Array).size():
 				var sub := {"a": an, "k": k}
 				var pose := UvFolk.pose_of(fig, sub)
+				pose["hem"] = 0  # a robe's hem swung by the hair's throw (FolkTreePose.hem_of) is the live tree's own, as a pose's hem is
 				var c := FolkTreePose.cut(fig, ctx, pose, sub)
 				var d := diff(FolkTreePose.render(c), UvFolk.frame(fig, ctx, pose, sub), _owner(c))
 				all += int(d[0])

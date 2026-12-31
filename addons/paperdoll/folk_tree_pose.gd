@@ -1103,6 +1103,7 @@ static func keys(fig: Dictionary, anim: String) -> Dictionary:
 	for k in (a.get("frames", [{}]) as Array).size():
 		out.append(UvFolk.pose_of(fig, {"a": anim, "k": k}))
 	FolkDepth.settle(fig, out, bool(a.get("loop", false)))  # each arm's depth along the keys, with hysteresis (folk_depth.gd)
+	FolkHair.follow(out, range(out.size()).map(func(k: int) -> Dictionary: return {"a": anim, "k": k}), bool(a.get("loop", false)))  # the hair along the keys (folk_hair.gd)
 	return {"fps": float(a.get("fps", 8)), "loop": bool(a.get("loop", false)), "poses": out}
 
 
@@ -1390,9 +1391,12 @@ static func bones(Bd: Dictionary, pose: Dictionary) -> Array:
 
 
 # A robe's hem swung (pose "hem": whole px, + the way the unit faces; an attack's settle, FolkCombat.phased): the skirt's lower end moved,
-# so the cloth hangs that way from the hips. Live tree only (no figure the baked renderers draw has it).
+# so the cloth hangs that way from the hips. A pose without its own hem: the cloth follows the hair's sideways throw (HEM_TRAIL px at a
+# throw of HEM_TRAIL_AT or more: a stop, a hit, a whirl swing the robe with the hair). Live tree only (no figure the baked renderers draw has it).
+const HEM_TRAIL := 1
+const HEM_TRAIL_AT := 2
 static func _hemmed(ba: Array, pose: Dictionary) -> Array:
-	var h := int(pose.get("hem", 0))
+	var h := int(pose["hem"]) if pose.get("hem") != null else hem_of(pose)
 	if h == 0:
 		return ba
 	var out: Array = []
@@ -1404,6 +1408,17 @@ static func _hemmed(ba: Array, pose: Dictionary) -> Array:
 		else:
 			out.append(bone)
 	return [out, ba[1]]
+
+
+# The hem a pose's hair throw carries (no hem of its own): HEM_TRAIL px the way a sideways throw of HEM_TRAIL_AT or more goes.
+static func hem_of(pose: Dictionary) -> int:
+	var j: Variant = pose.get("hair")
+	if not (j is Array) or (j as Array).size() < 2 or int(j[1]) < HEM_TRAIL_AT:
+		return 0
+	match String(j[0]):
+		"right": return HEM_TRAIL
+		"left": return -HEM_TRAIL
+	return 0
 
 
 # Each limb's joints [root, middle, end] in cell pixels (floats) for a pose: arms shoulder, elbow, wrist; legs hip, knee, ankle.
@@ -1448,6 +1463,7 @@ static func table_keys(fig: Dictionary, name: String, tables := {}) -> Dictionar
 	for sub: Dictionary in subs:
 		ps.append(UvFolk.pose_of(fig, sub))
 	FolkDepth.settle(fig, ps, bool(a.get("loop", false)))  # each arm's depth along the keys, with hysteresis (folk_depth.gd)
+	FolkHair.follow(ps, subs, bool(a.get("loop", false)))  # the hair along the keys: trailing the motion, settling after a throw (folk_hair.gd)
 	for i in subs.size():
 		out.append([ps[i], subs[i]])
 	var TT := FolkRate.timed(fig, name, {"fps": a.get("fps", 8), "loop": a.get("loop", false), "frames": subs})  # the tempo, an attack's density (docs/folk/runtime.md "Tempo")
