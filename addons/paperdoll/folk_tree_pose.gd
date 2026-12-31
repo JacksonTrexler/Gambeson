@@ -1215,6 +1215,7 @@ static func keys(fig: Dictionary, anim: String) -> Dictionary:
 		out.append(UvFolk.pose_of(fig, {"a": anim, "k": k}))
 	FolkDepth.settle(fig, out, bool(a.get("loop", false)))  # each arm's depth along the keys, with hysteresis (folk_depth.gd)
 	FolkHair.follow(fig, out, range(out.size()).map(func(k: int) -> Dictionary: return {"a": anim, "k": k}), bool(a.get("loop", false)))  # the hair along the keys (folk_hair.gd)
+	hair_follow(out, bool(a.get("loop", false)))  # (as table_keys: then no hair snap)
 	return {"fps": float(a.get("fps", 8)), "loop": bool(a.get("loop", false)), "poses": out}
 
 
@@ -1655,9 +1656,9 @@ static func table_keys(fig: Dictionary, name: String, tables := {}, lead: Varian
 	var ps: Array = []
 	for sub: Dictionary in subs:
 		ps.append(UvFolk.pose_of(fig, sub))
-	hair_follow(ps, bool(a.get("loop", false)))  # the hair a pixel's push a key at most from where it was: no snap from one far side to the other
 	FolkDepth.settle(fig, ps, bool(a.get("loop", false)))  # each arm's depth along the keys, with hysteresis (folk_depth.gd)
 	FolkHair.follow(fig, ps, subs, bool(a.get("loop", false)), lead)  # the hair along the keys: trailing the motion, settling after a throw (folk_hair.gd)
+	hair_follow(ps, bool(a.get("loop", false)))  # then at most a pixel's push a key from where it was: no snap from one far side to the other
 	for i in subs.size():
 		out.append([ps[i], subs[i]])
 	var TT := FolkRate.timed(fig, name, {"fps": a.get("fps", 8), "loop": a.get("loop", false), "frames": subs})  # the tempo, an attack's density (docs/folk/runtime.md "Tempo")

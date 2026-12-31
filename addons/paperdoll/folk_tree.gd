@@ -707,9 +707,9 @@ func _key_pose(sub: Dictionary, an := "", i := -1) -> Dictionary:
 			var ps: Array = []
 			for f: Dictionary in fr:
 				ps.append(UvFolk.pose_of(fig, f))
-			FolkTreePose.hair_follow(ps, bool((host_tables.get(an, {}) as Dictionary).get("loop", false)))  # (as table_keys: no hair snap)
 			FolkDepth.settle(fig, ps, bool((host_tables.get(an, {}) as Dictionary).get("loop", false)))
 			FolkHair.follow(fig, ps, fr, bool((host_tables.get(an, {}) as Dictionary).get("loop", false)), _lead)  # the hair along the keys (folk_hair.gd)
+			FolkTreePose.hair_follow(ps, bool((host_tables.get(an, {}) as Dictionary).get("loop", false)))  # (as table_keys: then no hair snap)
 			_poses[ak] = ps
 		var P: Array = _poses[ak]
 		if i < P.size():
