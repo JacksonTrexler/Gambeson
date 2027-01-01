@@ -150,3 +150,16 @@ smudge".
   everything after are as they were.
 
 Samples: r21-hair.gif (before and after), r21-roll-block.gif.
+
+## Round 22: steadier hair tips, filled strands
+
+Jackson, 2027-01-01: "hair parts need more redundancy / less movement at outer extremes for high movement".
+
+- **Tips held back:** when the hair is thrown hard (a push of 2, as on a run, a swing or a jump), the outer part of each strand (from
+  `UvFolk.HAIR_TIP_FROM` of its length down) moves up to `HAIR_TIP_DAMP` px less, the most at the very end. A light push (1) throws the
+  hair as the baked frames do.
+- **Redundancy:** every strand the throw moves keeps the cells it swung through filled with its own colour, so a thrown strand never
+  shows a gap or tears into a loose bit. `test_hair_tips_held_and_paths_filled` checks both.
+- The old head (FolkFacing off, the baked frames' parity) keeps the plain throw; the facing model's live hair gets the lag, the held
+  tips and the fill.
+- Sample: screenshots/tavern/r22-hair.gif.

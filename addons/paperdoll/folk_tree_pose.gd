@@ -228,7 +228,7 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 			hj = FolkHair.motion(hj, ctx["hair_side"])  # its own stiffness
 		var eh := (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y
 		var parts: Array = ctx["hair_parts"]
-		hparts = [parts[0], UvFolk.jostle_lag(parts[1], null, hj, pose.get("hair_lag"), eh), UvFolk.jostle_lag(parts[2], null, hj, pose.get("hair_lag"), eh), neck + ha]  # the middle lags (hair_lag)
+		hparts = [parts[0], UvFolk.jostle(parts[1], null, hj, eh), UvFolk.jostle(parts[2], null, hj, eh), neck + ha]  # (the old head, parity with the baked frames: the facing model's hair lags and holds its tips, folk_facing.gd)
 		if ctx.has("hair_side") and int((ctx["hair_side"] as Dictionary).get("sway", 0)) > 0:  # curls swaying with the motion (FolkHair.sway_curls)
 			hparts[1] = FolkHair.sway_curls(hparts[1], pose, ctx["hair_side"])
 			hparts[2] = FolkHair.sway_curls(hparts[2], pose, ctx["hair_side"])
