@@ -106,6 +106,43 @@
     "pattern": "none",
     "brim": 9,
     "tip": 3
+   },
+   "cowboy-tan": {
+    "id": "cowboy-tan",
+    "kind": "cowboy",
+    "color": "#9a7048",
+    "trim": "#3a2a1c",
+    "pattern": "none",
+    "brim": 13,
+    "crown": 7,
+    "tip": 4,
+    "trim_rows": 1
+   },
+   "cowboy-black-silver": {
+    "id": "cowboy-black-silver",
+    "kind": "cowboy",
+    "color": "#2e2a30",
+    "trim": "#5a5460",
+    "pattern": "stars",
+    "pattern_color": "#d4dae0",
+    "brim": 13,
+    "crown": 7,
+    "tip": 4,
+    "trim_rows": 1,
+    "tags": [
+     "metallic"
+    ]
+   },
+   "cowboy-white": {
+    "id": "cowboy-white",
+    "kind": "cowboy",
+    "color": "#e6dcc8",
+    "trim": "#6a4a30",
+    "pattern": "none",
+    "brim": 12,
+    "crown": 7,
+    "tip": 3,
+    "trim_rows": 1
    }
   },
   "robes": {
@@ -257,7 +294,8 @@
   "kinds": [
    "wizard",
    "mitre",
-   "cap"
+   "cap",
+   "cowboy"
   ],
   "hood_styles": [
    "plain",
@@ -341,20 +379,68 @@
   "glyphs": {
    "_tips": "a wizard hat's tip by flop (0 to 7), drawn by hand over the cone's 3-wide top row (===), back (screen left) to the left; a tip taller than the hat's room (rows over its brim) curls instead: each row over adds a flop",
    "tips": [
-    [".#.", ".#.", "==="],
-    ["#..", ".#.", "==="],
-    ["#...", ".##.", ".==="],
-    ["##...", "..##.", "..==="],
-    [".###..", "#..##.", "...==="],
-    ["..##..", ".#.##.", "#..==="],
-    [".###.", "#..#.", "#.==="],
-    ["..###.", ".#..#.", "#..===", "#....."]
+    [
+     ".#.",
+     ".#.",
+     "==="
+    ],
+    [
+     "#..",
+     ".#.",
+     "==="
+    ],
+    [
+     "#...",
+     ".##.",
+     ".==="
+    ],
+    [
+     "##...",
+     "..##.",
+     "..==="
+    ],
+    [
+     ".###..",
+     "#..##.",
+     "...==="
+    ],
+    [
+     "..##..",
+     ".#.##.",
+     "#..==="
+    ],
+    [
+     ".###.",
+     "#..#.",
+     "#.==="
+    ],
+    [
+     "..###.",
+     ".#..#.",
+     "#..===",
+     "#....."
+    ]
    ],
    "_big_sigils": "a robe's sigil band: the same big mark (one per robe, seeded) either side of the front opening, six columns apart (# the pattern's base tone, o its shadow), on the rows of the skirt a long robe always shows",
    "big_sigils": [
-    [".#.", "#.#", "#o#", ".#."],
-    [".#.", "#o#", "#o#", ".#."],
-    ["#.#", ".#.", "#o#", ".#."]
+    [
+     ".#.",
+     "#.#",
+     "#o#",
+     ".#."
+    ],
+    [
+     ".#.",
+     "#o#",
+     "#o#",
+     ".#."
+    ],
+    [
+     "#.#",
+     ".#.",
+     "#o#",
+     ".#."
+    ]
    ],
    "symbols": {
     "sun": {

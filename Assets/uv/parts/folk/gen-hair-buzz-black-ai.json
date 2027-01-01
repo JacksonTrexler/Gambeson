@@ -1,0 +1,15 @@
+{
+ "title": "black buzz cut ??",
+ "face": "smooth",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "generated": "Util/folk_hair.py",
+ "spec": {"style": "buzz", "ramp": "black"},
+ "joint": [5, 8],
+ "tolerance": 0,
+ "materials": {"hair": ["#15141c", "#262433", "#3a3648", "#555066"]},
+ "loose": {"back": [], "front": []},
+ "stiff": 50
+}

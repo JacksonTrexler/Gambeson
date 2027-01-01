@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PARTS = "Assets/uv/parts/folk"
-from folk_tables import DIRS, N4, LENGTHS, BEARDS, STYLES, DROOP  # shared with FolkHair (Assets/rigs/tables/folk.json): DIRS 0 east, clockwise on screen (2 is down); LENGTHS rows the loose hair hangs past the jaw; DROOP a lock bending a step down: (on the back side, on the front)
+from folk_tables import DIRS, N4, LENGTHS, BEARDS, STYLES, DROOP, T as _TABLES  # shared with FolkHair (Assets/rigs/tables/folk.json): DIRS 0 east, clockwise on screen (2 is down); LENGTHS rows the loose hair hangs past the jaw; DROOP a lock bending a step down: (on the back side, on the front)
 
 
 # ---- seeded choices (identical in FolkHair) ----
@@ -119,10 +119,29 @@ def clean(T, keep):
 
 
 # ---- hair ----
+CURL = dict(_TABLES["hair"].get("curl", {"loose": 4, "medium": 3, "tight": 2}))
+
+
 def defaults(spec):
+    """The style's defaults under the spec. curl (loose, medium, tight, or 0..100 loose to tight) sets seg_len unless the spec gives one."""
     s = dict(conf().get("styles", {}).get(spec.get("style", "straight"), {}))
     s.update(spec)
+    if "curl" in spec and "seg_len" not in spec:
+        c = spec["curl"]
+        if isinstance(c, str):
+            s["seg_len"] = int(CURL.get(c, s.get("seg_len", 3)))
+        else:
+            v = pct(c, 50)
+            s["seg_len"] = int(CURL["loose"]) if v < 34 else (int(CURL["medium"]) if v < 67 else int(CURL["tight"]))
     return s
+
+
+def length_of(s):
+    """Rows the loose hair hangs past the jaw: a length name (hair.lengths) or a number of rows (0..12)."""
+    v = s.get("length", "short")
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return max(0, min(12, int(v)))
+    return int(LENGTHS.get(v, 0))
 
 
 def crown(f, s):
@@ -167,7 +186,7 @@ def hang(f, s, rng):
     """The loose hair below the dome: the back of the head down past the ear (short), the curtain down past the jaw (shoulder, long).
     Each column's end is its own, the outermost shorter (a rounded fall), and long hair waves a pixel every few rows."""
     vol = int(s.get("volume", 1))
-    L = LENGTHS.get(s.get("length", "short"), 0)
+    L = length_of(s)
     lo, hi, ey, bot = f["lo"], f["hi"], f["ey"], f["bot"]
     cx = (lo + hi) // 2
     H = {}
@@ -175,6 +194,7 @@ def hang(f, s, rng):
     end = ey + 1 if L == 0 else bot + L
     x0 = lo - vol
     wave = int(s.get("wave", 1 if s.get("style") == "long" else 0))
+    wl = max(1, int(s.get("wave_len", 3)))
     jit = int(s.get("ends", 1))
     for x in range(x0, back + 1):
         e = end
@@ -188,8 +208,10 @@ def hang(f, s, rng):
             if (x, y) in f["F"] and x > lo + 1:
                 continue  # never over the face: the head is drawn over what hangs behind it
             sx = 0
-            if wave and y > bot:
+            if wave == 1 and y > bot:
                 sx = -1 if ((y - bot) // 3) % 2 == 1 else 0
+            elif wave >= 2 and y > bot:
+                sx = [0, -1, -2, -1][((y - bot) // wl) % 4]  # wavy: the curtain swings two columns and back
             H[(x + sx, y)] = True
     return H
 
@@ -223,7 +245,7 @@ def curls(f, s, rng, D):
     segs_spec = s.get("segments") or []
     lo, hi, ey, bot = f["lo"], f["hi"], f["ey"], f["bot"]
     cy = ey - 1
-    L = LENGTHS.get(s.get("length", "short"), 0)
+    L = length_of(s)
     tops = {}
     for (x, y) in sorted(D, key=lambda k: (k[1], k[0])):
         tops.setdefault(x, y)
@@ -316,13 +338,17 @@ def spikes(f, s, rng, D):
 def hair(face_px, side, spec):
     """A hair part for this face: {"tones": {(x, y): 0..3}, "layer": {(x, y): "core"|"back"|"front"}} in the face's coordinates."""
     s = defaults(spec)
-    f = face_of(face_px, side)
     st = s.get("style", "straight")
+    if st == "bald":
+        return {"tones": {}, "layer": {}}
+    f = face_of(face_px, side)
     rng = Rng(fnv("%s:%s:%d" % ("hair", st, int(s.get("seed", 0)))))
     D, t0, cy = crown(f, s)
     F, lo, hi, ey, bot = f["F"], f["lo"], f["hi"], f["ey"], f["bot"]
-    L = LENGTHS.get(s.get("length", "short"), 0)
+    L = length_of(s)
     curly = st in ("curly", "coily")
+    if st == "buzz":
+        return buzz(f, D, cy)
     H = hang(f, s, rng) if not curly else {}
     M = set(D) | set(H)
     layer = {}
@@ -347,14 +373,21 @@ def hair(face_px, side, spec):
             T[k] = t
             if k not in layer:
                 layer[k] = "core"
+    framed = set()
+    if int(s.get("frame", 0)) > 0:
+        for k, (t, ly) in sorted(frame(f, s, rng, curly).items(), key=lambda kv: (kv[0][1], kv[0][0])):
+            if k not in T or ly == "front":
+                T[k] = t
+                layer[k] = ly
+                framed.add(k)
     win = {k for k in F if k[1] <= cy and k not in D and k[0] > (lo + hi) // 2 - 1}  # the forehead stays bare
     fr = int(s.get("fringe", 1))
     out = {}
     for k in sorted(T, key=lambda k: (k[1], k[0])):
         x, y = k
-        if k in win:
+        if k in win and k not in framed:
             continue
-        if k in F and y > cy and x > lo + 1:
+        if k in F and y > cy and x > lo + 1 and k not in framed:
             if not (fr >= 2 and y == cy + 1 and st == "wild" and x < hi):
                 continue  # the face below the brow stays bare (a wild fringe may lick the brow)
             layer[k] = "front"
@@ -369,6 +402,67 @@ def hair(face_px, side, spec):
                 layer[k] = "front"  # bangs swing over the brow
     out = clean(out, set())
     return {"tones": out, "layer": {k: layer.get(k) or layer.get((k[0], k[1] - 1), "core") for k in out}}
+
+
+def frame(f, s, rng, curly):
+    """Locks that frame the face (spec frame 1 or 2, their width): one past the face's front edge, behind it (back), from the top of the
+    face down to the hair's length, and one over the near cheek (front) from two rows under the eyes down as far. Curly hair draws them
+    as chains of curls. -> {(x, y): (tone, layer)}."""
+    fw = max(1, min(2, int(s.get("frame", 1))))
+    L = length_of(s)
+    lo, hi, top, ey, bot = f["lo"], f["hi"], f["top"], f["ey"], f["bot"]
+    end = bot + max(1, L)
+    out = {}
+    locks = [(hi + 1, top, "back"), (lo + 2, ey + 2, "front")]
+    if curly:
+        segl = max(2, int(s.get("seg_len", 3)))
+        for x0, y0, ly in locks:
+            sz = segl if ly == "back" else min(segl, 3)  # over the cheek a curl is 3 at most (the face stays in view)
+            y = y0 - (sz - 1) // 2
+            n = 0
+            while y + sz - 1 <= end + 1:
+                cx = x0 - (sz - 1) // 2 + (n % 2 if ly == "back" else -(n % 2))
+                if ly == "front":
+                    cx = max(lo + 1, cx)
+                for dx, dy, t in clump(sz):
+                    if ly == "back" and cx + dx <= hi:
+                        continue  # behind the face: only what shows past its edge
+                    out[(cx + dx, y + dy)] = (t, ly)
+                y += sz - 1
+                n += 1
+        return out
+    for x0, y0, ly in locks:
+        for w in range(fw):
+            x = x0 + w
+            e = end - (1 if w == fw - 1 and fw > 1 else 0) - rng.below(2)
+            for y in range(y0, e + 1):
+                t = 2
+                if y == e:
+                    t = 1
+                elif ly == "back" and w == fw - 1:
+                    t = 1  # the outer edge in shadow
+                elif ly == "front" and w == 0 and y <= ey + 3:
+                    t = 3  # the lock catches the light where it leaves the temple
+                out[(x, y)] = (t, ly)
+    return out
+
+
+def buzz(f, D, cy):
+    """Very short hair: the dome pressed to the scalp, its outline a shaded row and the scalp under it stippled (every other pixel a
+    tone lighter), a high hairline, the face below the brow bare."""
+    F, lo, hi = f["F"], f["lo"], f["hi"]
+    cx = (lo + hi + 1) // 2
+    out = {}
+    for (x, y) in sorted(D, key=lambda k: (k[1], k[0])):
+        on_scalp = (x, y) in F or (x, y + 1) in F or (x - 1, y) in F or (x + 1, y) in F
+        if not on_scalp or y > cy:
+            continue
+        if x >= cx and y >= cy - 1 and (x, y) in F:
+            continue  # a high hairline
+        edge = (x, y) not in F
+        out[(x, y)] = 1 if edge else (2 if (x + y) % 2 == 0 else 1)
+    out = clean(out, set())
+    return {"tones": out, "layer": {k: "core" for k in out}}
 
 
 def shade_base(f, s, M, D, layer):
@@ -391,7 +485,7 @@ def shade_base(f, s, M, D, layer):
             t = 1
         if y - tops[x] == 1 and cx - 2 <= x <= cx + 1 and (x, y) in D and t == 2 and st != "wild":
             t = 3
-        if st in ("straight", "long") and y > ey + 1 and (x + streak) % 3 == 0 and t == 2:
+        if st in ("straight", "long", "wavy") and y > ey + 1 and (x + streak) % 3 == 0 and t == 2:
             t = 1
         T[(x, y)] = t
     return T
@@ -414,6 +508,8 @@ def beard(face_px, side, spec, tags=None):
         return {"tones": T, "layer": layer}
     jaw0 = lo + 1  # the sideburn's column
     for (x, y) in sorted(F, key=lambda k: (k[1], k[0])):
+        if L == "mustache":
+            continue  # the moustache alone (below)
         if L == "stubble":
             if (y == bot or (y == bot - 1 and x >= nx)) and x > jaw0:
                 T[(x, y)] = 1
@@ -428,14 +524,23 @@ def beard(face_px, side, spec, tags=None):
             T[(nx + 1, my)] = 2
         if L == "flowing":
             T[(nx, my)] = 1  # a drooping moustache over half the mouth
-    drop = {"stubble": 0, "short": 1, "long": 4, "flowing": 7}[L]
+        if L == "mustache":  # the moustache alone: over the mouth's corners and a row over them, its ends a pixel down
+            for x in range(nx - 2, nx + 2):
+                if (x, my - 1) in F:
+                    T[(x, my - 1)] = 2
+            for x in (nx - 2, nx + 1):
+                if (x, my) in F:
+                    T[(x, my)] = 2
+    drop = {"stubble": 0, "mustache": 0, "short": 1, "medium": 3, "long": 4, "flowing": 7}[L]
     if drop:
-        w0, w1 = nx - 3 + (1 if L == "short" else 0), hi - (1 if L == "short" else 0)  # the chin's width under the mouth
+        w0, w1 = nx - 3 + (1 if L == "short" else 0), hi - (1 if L in ("short", "medium") else 0)  # the chin's width under the mouth
         if L == "flowing":
             w0 = nx - 4
         for y in range(bot + 1, bot + drop + 1):
             dep = y - bot
             a, b = w0, w1
+            if L == "medium":  # squared: a column in off the front from the second row
+                b -= 1 if dep >= 2 else 0
             if L in ("long", "flowing"):
                 a += (dep * 2) // 3 if L == "long" else (dep * 1) // 2  # tapering to a point
                 b -= dep // 3 if L == "long" else dep // 3
@@ -460,7 +565,7 @@ def beard(face_px, side, spec, tags=None):
             elif L == "flowing" and bot + 3 <= y <= bot + drop - 2 and x == mid + 2:
                 t = 1  # a parting
         out[(x, y)] = t
-        layer[(x, y)] = "core" if y <= bot + (1 if L in ("short", "long", "flowing") else 0) else "front"
+        layer[(x, y)] = "core" if y <= bot + (1 if L in ("short", "medium", "long", "flowing") else 0) else "front"
     out = clean(out, {k for k in out if k in F})
     return {"tones": out, "layer": {k: layer.get(k, "core") for k in out}}
 

@@ -34,6 +34,13 @@ Input: a face part's pixels (its silhouette) and sidecar (`joint`, `eye_at`, `ey
 | curly | strands of curls over the crown | seg_len (curl size, avg), seg_count (curls per back strand, avg), seg_var, segments |
 | coily | curly, tighter (seg_len 2), more volume, coils staggered brick-wise | as curly |
 | wild | locks out of the crown | stiffness (0 limp .. 100 or 0..1), spikes (count), spike_len |
+| wavy | long, the curtain swinging two columns and back | wave (2), wave_len (3) |
+| crop | short, no volume, a high hairline | as straight |
+| buzz | the dome pressed to the scalp, stippled | (none) |
+| bald | no hair | (none) |
+
+Round 23 (looks.md): `length` also takes chin, mid, waist or a number of rows; `curl` (loose, medium, tight, or 0..100) sets a curly
+style's `seg_len`; `frame` (1, 2) adds locks framing the face; beards add mustache and medium.
 
 - **Curly / coily** are strands: one from every `seg_len - 1` columns across the crown, running down one curl per segment. A curl is
   an integer disc (2 a square, 3 a plus, 4-5 rounded) lit on its first row's left half and shaded on its last row and right edge; curls

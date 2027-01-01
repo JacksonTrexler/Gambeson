@@ -878,10 +878,12 @@ static func build(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dicti
 			if not (ear["back"] as Dictionary).is_empty():
 				stack.append([ear["back"], at, FolkMaterials.HEAD, "ears_back"])
 		stack.append([jostled, at, FolkMaterials.HEAD, "face"])
-		stack.append([UvFolkFace.pixels(V, P0, jostled), at, FolkMaterials.HEAD, "face_shade"])
+		var shade_px: Dictionary = UvFolkFace.pixels(V, P0, jostled)
+		stack.append([shade_px, at, FolkMaterials.HEAD, "face_shade"])
 		if kit:
-			var acc := FolkFaceKit.accessories(V, ear)
-			var under: Dictionary = FolkFaceKit.brows(V, hair_dark)
+			var acc := FolkFaceKit.accessories(V, ear, shade_px)
+			var under: Dictionary = (acc[2] as Dictionary).duplicate()  # make-up (eyeshadow) under the brows
+			under.merge(FolkFaceKit.brows(V, hair_dark), true)
 			under.merge(acc[0], true)
 			if not under.is_empty():
 				stack.append([under, at, FolkMaterials.HEAD, "face_kit"])

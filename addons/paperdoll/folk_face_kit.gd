@@ -770,9 +770,10 @@ static func brows(V: Dictionary, hair_dark: Variant) -> Dictionary:
 
 # ---- components: accessories ----
 
-# The accessories under the eyes ("marks": freckles, a scar, a beauty mark) {place: colour}, and over them (glasses, an eyepatch, studs)
-# as a second dict: [under, over].
-static func accessories(V: Dictionary, ears: Dictionary) -> Array:
+# The accessories under the eyes ("marks": freckles, a scar, a beauty mark, lipstick) {place: colour}, over them (glasses, an eyepatch,
+# studs, a monocle) as a second dict, and make-up drawn under the brows (eyeshadow) as a third: [under, over, first]. shade: the face's
+# nose and mouth shading this drawing (UvFolkFace.pixels), so lipstick darkens where the mouth's line is (its state shows through).
+static func accessories(V: Dictionary, ears: Dictionary, shade: Dictionary = {}) -> Array:
 	var K: Dictionary = V["kit"]
 	var S: Dictionary = K["spec"]
 	var F: Dictionary = V["face"]
@@ -781,6 +782,7 @@ static func accessories(V: Dictionary, ears: Dictionary) -> Array:
 	var ey: int = K["ey"]
 	var under := {}
 	var over := {}
+	var first := {}
 	var AC: Dictionary = conf().get("accessories", {})
 	var metals: Dictionary = conf().get("metals", {})
 	for nm: Variant in S["accessories"]:
@@ -805,6 +807,58 @@ static func accessories(V: Dictionary, ears: Dictionary) -> Array:
 						var sk: Variant = UvFolkFace.skin_at(F, P)
 						if sk != null and not covered.has(P):
 							under[P] = mark(sk, int(mk[2]))
+			"lipstick":  # the lips tinted: the mouth's line (the shading under this drawing) a tone down, the rest of the lips in the colour
+				var lc := Color(String(a.get("color", "#a8323e")))
+				var dk := UvFolkFace.shaded(lc, 1)
+				var mo: Vector2i = K["mouth"]
+				for mk: Array in a.get("marks", [[0, 0], [1, 0]]):
+					var P := Vector2i(m + mo.x + int(mk[0]), mo.y + int(mk[1]))
+					var sk: Variant = UvFolkFace.skin_at(F, P)
+					if sk != null and not covered.has(P):
+						under[P] = dk if shade.has(P) else FolkFaces.mix(sk, lc, int(a.get("mix", 200)))
+				for dx: int in [-1, 0, 1, 2]:  # the mouth's own line wherever this state draws it
+					var P := Vector2i(m + mo.x + dx, mo.y)
+					if shade.has(P) and UvFolkFace.skin_at(F, P) != null and not covered.has(P):
+						under[P] = dk
+			"eyeshadow":  # the lid tinted: the brow row over each shown eye where no brow is drawn, and the outer corner beside the eye
+				var ec := Color(String(a.get("color", "#6e4a8e")))
+				var k := int(a.get("mix", 150))
+				for side: int in [0, 1]:
+					var e: Dictionary = K["eye_near" if side == 0 else "eye_far"]
+					if not e["shown"]:
+						continue
+					var cs: Array = e["cols"]
+					var outer := int(cs[0]) - 1 if side == 0 else int(cs[-1]) + 1
+					var places: Array = []
+					for c: Variant in cs:
+						places.append(Vector2i(m + int(c), ey - 1))
+					places.append(Vector2i(m + outer, ey))
+					for P: Vector2i in places:
+						var sk: Variant = UvFolkFace.skin_at(F, P)
+						if sk != null and not covered.has(P):
+							first[P] = FolkFaces.mix(sk, ec, k)
+			"monocle":  # one lens over the near eye's white, a rim round it, and a fine chain down the cheek from its lower rim
+				var M: Array = (metals.get(String(a.get("metal", "gold")), {}) as Dictionary).get("tones", ["#6a4a12", "#a8791e", "#dcb042", "#fff0a0"])
+				var e: Dictionary = K["eye_far" if K["flip"] else "eye_near"]
+				if e["shown"]:
+					var cs: Array = e["cols"]
+					var glass := FolkFaces.mix(Color(String(conf().get("white", "#ece6dc"))), Color(String(a.get("lens", "#cfe6f4"))), 160)
+					var back := int(cs[0]) if not K["flip"] else int(cs[-1])
+					over[Vector2i(m + back, ey)] = glass
+					var head: Dictionary = V["head"]
+					var rim: Array = [Vector2i(int(cs[0]) - 1, ey), Vector2i(int(cs[-1]) + 1, ey), Vector2i(int(cs[0]) - 1, ey + 1)]
+					for c: Variant in cs:
+						rim.append(Vector2i(int(c), ey + 2))
+					for r: Vector2i in rim:
+						var P := Vector2i(m + r.x, r.y)
+						if head.has(P) and not covered.has(P):
+							over[P] = Color(String(M[2]))
+					var q := Vector2i(int(cs[0]) - 1, ey + 3)  # the chain: down and back, a link a row, alternating tones
+					var n := 0
+					while n < int(a.get("chain", 4)) and head.has(Vector2i(m + q.x, q.y)):
+						over[Vector2i(m + q.x, q.y)] = Color(String(M[1 + (n % 2)]))
+						q += Vector2i(-1 if n % 2 == 1 else 0, 1)
+						n += 1
 			"glasses":  # lenses catching the light over the eyes' whites, a bridge over the nose, the near temple back to the ear
 				var M: Array = (metals.get(String(a.get("metal", "iron")), {}) as Dictionary).get("tones", ["#2c2c34", "#4a4a54", "#7a7a86", "#b0b0bc"])
 				var dark := Color(String(M[1]))
@@ -876,7 +930,7 @@ static func accessories(V: Dictionary, ears: Dictionary) -> Array:
 								var P := Vector2i(m + int(e["cols"][0]), K["brow"])  # the brow's outer end
 								if UvFolkFace.skin_at(F, P) != null and not covered.has(P):
 									over[P] = Color(String(M[3]))
-	return [under, over]
+	return [under, over, first]
 
 
 # A mark's colour on skin: depth 1, 2 shading (UvFolkFace.shaded), 3 a mole (two steps of 2), -1 lifted, -2 a scar's pale (the skin toward

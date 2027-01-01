@@ -1,0 +1,15 @@
+{
+ "title": "tight black curls to mid length ??",
+ "face": "halfling",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "generated": "Util/folk_hair.py",
+ "spec": {"style": "curly", "ramp": "black", "length": "mid", "curl": "tight", "seed": 13},
+ "joint": [9, 9],
+ "tolerance": 0,
+ "materials": {"hair": ["#15141c", "#262433", "#3a3648", "#555066"]},
+ "loose": {"back": [[1,7],[2,7],[3,7],[1,8],[2,8],[0,9],[1,9],[2,9],[3,9],[0,10],[1,10],[2,10],[0,11],[1,11],[0,12],[1,12],[0,13],[1,13],[2,13],[1,14]], "front": []},
+ "stiff": 50
+}

@@ -50,6 +50,9 @@ func test_seeded_and_rounded() -> void:
 		var a: Dictionary = FolkHair.hair(fc[0], fc[1], {"style": st, "seed": 3})["tones"]
 		var b: Dictionary = FolkHair.hair(fc[0], fc[1], {"style": st, "seed": 3})["tones"]
 		ok(a == b, "%s: the same spec gives the same pixels" % st)
+		if st == "bald":
+			ok(a.is_empty(), "bald: no hair at all")
+			continue
 		var rows := {}
 		for k: Vector2i in a:
 			if not rows.has(k.y):
@@ -262,3 +265,64 @@ func test_host_seam_carries_one_key() -> void:
 	t.follow(s, tables, 8)
 	ok(t._shown_hair == alone and t._lead == null, "a tree built anew and followed again starts clean (%s)" % [t._shown_hair])
 	s.free()
+
+
+
+# Round 23 (Jackson, 2027-01-01): "hair with longer / more components based on parameters", "long curly dark brown hair that frames the
+# face", "long wavy hair (curls / curl tightness tags or config?", "bald / very short hair options", "mustache", "short - medium beard".
+func test_hair_from_parameters() -> void:
+	var fc := FolkHair.face(PARTS + "smooth-face-ai.png")
+	var rows_of := func(t: Dictionary) -> int:
+		var lo := 1 << 20
+		var hi := -(1 << 20)
+		for k: Vector2i in t:
+			lo = mini(lo, k.y)
+			hi = maxi(hi, k.y)
+		return hi - lo + 1
+	var lens := []
+	for L: Variant in ["short", "chin", "shoulder", "mid", "long", "waist"]:
+		lens.append(rows_of.call(FolkHair.hair(fc[0], fc[1], {"style": "straight", "length": L, "seed": 1})["tones"]))
+	var rising := true
+	for i in lens.size() - 1:
+		rising = rising and int(lens[i + 1]) >= int(lens[i])
+	ok(rising and int(lens[-1]) > int(lens[0]) + 8, "length names hang longer in order (%s rows)" % str(lens))
+	ok(rows_of.call(FolkHair.hair(fc[0], fc[1], {"style": "straight", "length": 6.0})["tones"]) > int(lens[2]), "a length in rows works too (6 rows, a float as JSON gives it)")
+	var seg := func(c: Variant) -> int:
+		return int(FolkHair.defaults({"style": "curly", "curl": c})["seg_len"])
+	ok(seg.call("loose") == 4 and seg.call("medium") == 3 and seg.call("tight") == 2, "curl tightness names set the curl size")
+	ok(seg.call(10.0) == 4 and seg.call(90.0) == 2 and int(FolkHair.defaults({"style": "curly", "curl": "tight", "seg_len": 5})["seg_len"]) == 5, "curl 0..100 works, and a spec's own seg_len wins")
+	var tight: Dictionary = FolkHair.hair(fc[0], fc[1], {"style": "curly", "curl": "tight", "seed": 2})["tones"]
+	var loose: Dictionary = FolkHair.hair(fc[0], fc[1], {"style": "curly", "curl": "loose", "seed": 2})["tones"]
+	ok(tight != loose, "tight and loose curls draw differently")
+	var plain: Dictionary = FolkHair.hair(fc[0], fc[1], {"style": "curly", "length": "long", "seed": 3})
+	var framed: Dictionary = FolkHair.hair(fc[0], fc[1], {"style": "curly", "length": "long", "frame": 1, "seed": 3})
+	var side: Dictionary = fc[1]
+	var f := FolkHair.face_of(fc[0], side)
+	var front_over_face := 0
+	var past_front := 0
+	for k: Vector2i in framed["tones"]:
+		if String(framed["layer"][k]) == "front" and int(f["lo"]) + 2 <= k.x and k.x <= int(f["hi"]) and k.y > int(f["ey"]):
+			front_over_face += 1
+		if k.x > int(f["hi"]) and k.y > int(f["ey"]) and not (plain["tones"] as Dictionary).has(k):
+			past_front += 1
+	ok(front_over_face > 0 and past_front > 0, "framing locks: one over the near cheek (%d px), one past the face's front (%d px)" % [front_over_face, past_front])
+	ok(FolkHair.pieces(framed["tones"]) <= FolkHair.pieces(plain["tones"]) + 2, "the framing locks hang from the hair, not loose in the air")
+	var wavy: Dictionary = FolkHair.hair(fc[0], fc[1], {"style": "wavy", "seed": 4})["tones"]
+	var long: Dictionary = FolkHair.hair(fc[0], fc[1], {"style": "long", "seed": 4})["tones"]
+	var reach := func(t: Dictionary) -> int:
+		var m := 1 << 20
+		for k: Vector2i in t:
+			m = mini(m, k.x)
+		return m
+	ok(wavy != long and int(reach.call(wavy)) < int(reach.call(long)), "wavy hair swings a column further out than long hair's wave")
+	var buzz: Dictionary = FolkHair.hair(fc[0], fc[1], {"style": "buzz"})["tones"]
+	var crop: Dictionary = FolkHair.hair(fc[0], fc[1], {"style": "crop"})["tones"]
+	var straight: Dictionary = FolkHair.hair(fc[0], fc[1], {"style": "straight"})["tones"]
+	ok(buzz.size() > 0 and buzz.size() < crop.size() and crop.size() < straight.size(), "buzz < crop < short straight (%d, %d, %d px)" % [buzz.size(), crop.size(), straight.size()])
+	var mus: Dictionary = FolkHair.beard(fc[0], fc[1], {"length": "mustache"})["tones"]
+	var sh: Dictionary = FolkHair.beard(fc[0], fc[1], {"length": "short"})["tones"]
+	var med: Dictionary = FolkHair.beard(fc[0], fc[1], {"length": "medium"})["tones"]
+	var lg: Dictionary = FolkHair.beard(fc[0], fc[1], {"length": "long"})["tones"]
+	ok(mus.size() > 0 and mus.size() < sh.size(), "a moustache alone is smaller than a short beard")
+	ok(rows_of.call(sh) < rows_of.call(med) and rows_of.call(med) <= rows_of.call(lg), "short < medium <= long beard (%d, %d, %d rows)" % [rows_of.call(sh), rows_of.call(med), rows_of.call(lg)])
+	ok(FolkHair.beard_length({}, ["beard-medium"]) == "medium" and FolkHair.beard_length({}, ["mustache"]) == "mustache", "beard tags for the new lengths")

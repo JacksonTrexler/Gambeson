@@ -361,6 +361,8 @@ static func hat_px(cfg: Dictionary, pal: Dictionary, flop: Variant = null) -> Ar
 		return mitre_px(cfg, pal)
 	if cfg["kind"] == "cap":
 		return cap_px(cfg, pal)
+	if cfg["kind"] == "cowboy":
+		return cowboy_px(cfg, pal)
 	var marks: Variant = null
 	if flop != null and int(flop) != int(cfg["flop"]):
 		var base := hat_px(cfg, pal)
@@ -591,6 +593,57 @@ static func cap_px(cfg: Dictionary, pal: Dictionary) -> Array:
 	var sh := _shell(_rounded(rows_of), pal, rows)
 	_symbol_on(sh[0], sh[1], cfg, pal, _inner(sh[2], rows), C2 / 2, -rows - H / 2)
 	return [sh[0], sh[1]]
+
+
+# A cowboy hat (Util/folk_garb.py cowboy_px): the brim its widest, lowest row with its ends turned up, a band as wide as the crown,
+# the crown narrowing a column each side at its top, pinched down in the middle.
+static func cowboy_px(cfg: Dictionary, pal: Dictionary) -> Array:
+	var hat: Array = pal["hat"]
+	var trim: Array = pal["hat_trim"]
+	var pc: Array = pal["hat_pattern"]
+	var W := maxi(7, int(cfg["brim"]))
+	var CW := maxi(3, mini(int(cfg["crown"]), int(cfg["brim"]) - 2))
+	var H := maxi(2, int(cfg["tip"]))
+	var rows := maxi(1, int(cfg["trim_rows"]))
+	var lo := -((W - 1) / 2)
+	var hi := W / 2
+	var c0 := -((CW - 1) / 2)
+	var c1 := CW / 2
+	var px := {}
+	var comp := {"hat": {}, "trim": {}, "pattern": {}}
+	var put := func(p: Vector2i, c: Array, k: String) -> void:
+		px[p] = _col(c)
+		(comp[k] as Dictionary)[p] = true
+	for x in range(lo, hi + 1):
+		var t := 3 if x == lo else (1 if x == hi else (1 if c0 <= x and x <= c1 else 2))
+		put.call(Vector2i(x, 0), hat[t], "hat")
+	put.call(Vector2i(lo, -1), hat[3], "hat")
+	put.call(Vector2i(hi, -1), hat[2], "hat")
+	for r in rows:
+		var y := -1 - r
+		for x in range(c0, c1 + 1):
+			var t := 3 if x == c0 else (1 if x == c1 else 2)
+			if String(cfg["pattern"]) != "none" and r == rows - 1 and posmod(x - c0, 2) == 1 and c0 < x and x < c1:
+				put.call(Vector2i(x, y), pc[3], "pattern")
+			else:
+				put.call(Vector2i(x, y), trim[t], "trim")
+	var top := -rows - H
+	var mid := _fdiv(c0 + c1, 2)
+	for y in range(-rows - 1, top - 1, -1):
+		var a := c0 + 1 if y == top else c0
+		var b := c1 - 1 if y == top else c1
+		for x in range(a, b + 1):
+			if y == top and x == mid and b - a >= 2:
+				continue
+			var t := 2
+			if x == a or y == top:
+				t = 3
+			if x == b:
+				t = 1
+			if y == top + 1 and x == mid and b - a >= 2:
+				t = 1
+			put.call(Vector2i(x, y), hat[t], "hat")
+	return [px, comp]
 
 
 static func crop(px: Dictionary) -> Array:

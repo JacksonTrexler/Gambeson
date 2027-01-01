@@ -16,6 +16,7 @@ static var DIRS: Array[Vector2i] = FolkTables.vectors("hair.dirs")
 static var N4: Array[Vector2i] = FolkTables.vectors("hair.n4")
 static var LENGTHS: Dictionary = FolkTables.at("hair.lengths")
 static var BEARDS: Array = FolkTables.strings("hair.beards")
+static var CURL: Dictionary = FolkTables.at("hair.curl")
 static var STYLES: Array = FolkTables.strings("hair.styles")
 static var DROOP: Dictionary = FolkTables.int_keys("hair.droop")
 
@@ -170,14 +171,26 @@ static func clean(T: Dictionary, keep: Dictionary) -> Dictionary:
 
 
 # ---- hair ----
+# The style's defaults under the spec. curl (loose, medium, tight, or 0..100 loose to tight) sets seg_len unless the spec gives one.
 static func defaults(spec: Dictionary) -> Dictionary:
 	var s: Dictionary = (conf().get("styles", {}).get(String(spec.get("style", "straight")), {}) as Dictionary).duplicate()
 	s.merge(spec, true)
+	if spec.has("curl") and not spec.has("seg_len"):
+		var c: Variant = spec["curl"]
+		if c is String or c is StringName:
+			s["seg_len"] = int(CURL.get(String(c), s.get("seg_len", 3)))
+		else:
+			var v := pct(c, 50)
+			s["seg_len"] = int(CURL["loose"]) if v < 34 else (int(CURL["medium"]) if v < 67 else int(CURL["tight"]))
 	return s
 
 
+# Rows the loose hair hangs past the jaw: a length name (hair.lengths) or a number of rows (0..12).
 static func _length(s: Dictionary) -> int:
-	return int(LENGTHS.get(String(s.get("length", "short")), 0))
+	var v: Variant = s.get("length", "short")
+	if v is int or v is float:
+		return clampi(int(v), 0, 12)
+	return int(LENGTHS.get(String(v), 0))
 
 
 # The dome over the scalp: an integer ellipse rounding over the face, `volume` px wider each side, down to the row over the eyes; a
@@ -239,6 +252,7 @@ static func hang(f: Dictionary, s: Dictionary, rng: Rng) -> Dictionary:
 	var end := ey + 1 if L == 0 else bot + L
 	var x0 := lo - vol
 	var wave := int(s.get("wave", 1 if String(s.get("style", "")) == "long" else 0))
+	var wl := maxi(1, int(s.get("wave_len", 3)))
 	var jit := int(s.get("ends", 1))
 	for x in range(x0, back + 1):
 		var e := end
@@ -252,8 +266,10 @@ static func hang(f: Dictionary, s: Dictionary, rng: Rng) -> Dictionary:
 			if F.has(Vector2i(x, y)) and x > lo + 1:
 				continue
 			var sx := 0
-			if wave != 0 and y > bot:
+			if wave == 1 and y > bot:
 				sx = -1 if ((y - bot) / 3) % 2 == 1 else 0
+			elif wave >= 2 and y > bot:
+				sx = [0, -1, -2, -1][((y - bot) / wl) % 4]  # wavy: the curtain swings two columns and back
 			H[Vector2i(x + sx, y)] = true
 	return H
 
@@ -391,8 +407,10 @@ static func spikes(f: Dictionary, s: Dictionary, rng: Rng, D: Dictionary) -> Dic
 # A hair part for this face: {"tones": {Vector2i: 0..3}, "layer": {Vector2i: "core"|"back"|"front"}} in the face's coordinates.
 static func hair(face_px: Dictionary, side: Dictionary, spec: Dictionary) -> Dictionary:
 	var s := defaults(spec)
-	var f := face_of(face_px, side)
 	var st := String(s.get("style", "straight"))
+	if st == "bald":
+		return {"tones": {}, "layer": {}}
+	var f := face_of(face_px, side)
 	var rng := Rng.new(fnv("%s:%s:%d" % ["hair", st, int(s.get("seed", 0))]))
 	var cr := crown(f, s)
 	var D: Dictionary = cr[0]
@@ -404,6 +422,8 @@ static func hair(face_px: Dictionary, side: Dictionary, spec: Dictionary) -> Dic
 	var bot: int = f["bot"]
 	var L := _length(s)
 	var curly := st == "curly" or st == "coily"
+	if st == "buzz":
+		return buzz(f, D, cy)
 	var H := hang(f, s, rng) if not curly else {}
 	var M := D.duplicate()
 	M.merge(H, true)
@@ -429,6 +449,14 @@ static func hair(face_px: Dictionary, side: Dictionary, spec: Dictionary) -> Dic
 			T[k] = sp[k]
 			if not layer.has(k):
 				layer[k] = "core"
+	var framed := {}
+	if int(s.get("frame", 0)) > 0:
+		var fm := frame(f, s, rng, curly)
+		for k: Vector2i in _sorted(fm):
+			if not T.has(k) or String(fm[k][1]) == "front":
+				T[k] = fm[k][0]
+				layer[k] = fm[k][1]
+				framed[k] = true
 	var win := {}
 	for k: Vector2i in F:
 		if k.y <= cy and not D.has(k) and k.x > (lo + hi) / 2 - 1:
@@ -436,9 +464,9 @@ static func hair(face_px: Dictionary, side: Dictionary, spec: Dictionary) -> Dic
 	var fr := int(s.get("fringe", 1))
 	var out := {}
 	for k: Vector2i in _sorted(T):
-		if win.has(k):
+		if win.has(k) and not framed.has(k):
 			continue
-		if F.has(k) and k.y > cy and k.x > lo + 1:
+		if F.has(k) and k.y > cy and k.x > lo + 1 and not framed.has(k):
 			if not (fr >= 2 and k.y == cy + 1 and st == "wild" and k.x < hi):
 				continue
 			layer[k] = "front"
@@ -456,6 +484,74 @@ static func hair(face_px: Dictionary, side: Dictionary, spec: Dictionary) -> Dic
 	var ly := {}
 	for k: Vector2i in out:
 		ly[k] = layer[k] if layer.has(k) else layer.get(k + Vector2i(0, -1), "core")
+	return {"tones": out, "layer": ly}
+
+
+# Locks that frame the face (spec frame 1 or 2, their width): one past the face's front edge, behind it, from the top of the face down
+# to the hair's length, one over the near cheek from two rows under the eyes as far; curls on curly hair (Util/folk_hair.py frame).
+# -> {Vector2i: [tone, layer]}.
+static func frame(f: Dictionary, s: Dictionary, rng: Rng, curly: bool) -> Dictionary:
+	var fw := clampi(int(s.get("frame", 1)), 1, 2)
+	var L := _length(s)
+	var lo: int = f["lo"]
+	var hi: int = f["hi"]
+	var top: int = f["top"]
+	var ey: int = f["ey"]
+	var bot: int = f["bot"]
+	var end := bot + maxi(1, L)
+	var out := {}
+	var locks := [[hi + 1, top, "back"], [lo + 2, ey + 2, "front"]]
+	if curly:
+		var segl := maxi(2, int(s.get("seg_len", 3)))
+		for lk: Array in locks:
+			var ly := String(lk[2])
+			var sz := segl if ly == "back" else mini(segl, 3)
+			var y: int = int(lk[1]) - (sz - 1) / 2
+			var n := 0
+			while y + sz - 1 <= end + 1:
+				var cx: int = int(lk[0]) - (sz - 1) / 2 + (n % 2 if ly == "back" else -(n % 2))
+				if ly == "front":
+					cx = maxi(lo + 1, cx)
+				for p: Array in clump(sz):
+					if ly == "back" and cx + int(p[0]) <= hi:
+						continue
+					out[Vector2i(cx + int(p[0]), y + int(p[1]))] = [p[2], ly]
+				y += sz - 1
+				n += 1
+		return out
+	for lk: Array in locks:
+		var ly := String(lk[2])
+		for w in fw:
+			var x: int = int(lk[0]) + w
+			var e := end - (1 if w == fw - 1 and fw > 1 else 0) - rng.below(2)
+			for y in range(int(lk[1]), e + 1):
+				var t := 2
+				if y == e:
+					t = 1
+				elif ly == "back" and w == fw - 1:
+					t = 1
+				elif ly == "front" and w == 0 and y <= ey + 3:
+					t = 3
+				out[Vector2i(x, y)] = [t, ly]
+	return out
+
+
+# Very short hair: the dome pressed to the scalp, its outline shaded, the scalp under it stippled, a high hairline (Util/folk_hair.py buzz).
+static func buzz(f: Dictionary, D: Dictionary, cy: int) -> Dictionary:
+	var F: Dictionary = f["F"]
+	var cx := (int(f["lo"]) + int(f["hi"]) + 1) / 2
+	var out := {}
+	for k: Vector2i in _sorted(D):
+		var on_scalp := F.has(k) or F.has(k + Vector2i(0, 1)) or F.has(k + Vector2i(-1, 0)) or F.has(k + Vector2i(1, 0))
+		if not on_scalp or k.y > cy:
+			continue
+		if k.x >= cx and k.y >= cy - 1 and F.has(k):
+			continue
+		out[k] = 1 if not F.has(k) else (2 if posmod(k.x + k.y, 2) == 0 else 1)
+	out = clean(out, {})
+	var ly := {}
+	for k: Vector2i in out:
+		ly[k] = "core"
 	return {"tones": out, "layer": ly}
 
 
@@ -484,7 +580,7 @@ static func shade_base(f: Dictionary, s: Dictionary, M: Dictionary, D: Dictionar
 			t = 1
 		if y - int(tops[x]) == 1 and cx - 2 <= x and x <= cx + 1 and D.has(k) and t == 2 and st != "wild":
 			t = 3
-		if (st == "straight" or st == "long") and y > ey + 1 and posmod(x + streak, 3) == 0 and t == 2:
+		if (st == "straight" or st == "long" or st == "wavy") and y > ey + 1 and posmod(x + streak, 3) == 0 and t == 2:
 			t = 1
 		T[k] = t
 	return T
@@ -511,6 +607,8 @@ static func beard(face_px: Dictionary, side: Dictionary, spec: Dictionary, tags:
 	for k: Vector2i in _sorted(F):
 		var x := k.x
 		var y := k.y
+		if L == "mustache":
+			continue
 		if L == "stubble":
 			if (y == bot or (y == bot - 1 and x >= nx)) and x > jaw0:
 				T[k] = 1
@@ -525,16 +623,25 @@ static func beard(face_px: Dictionary, side: Dictionary, spec: Dictionary, tags:
 			T[Vector2i(nx + 1, my)] = 2
 		if L == "flowing":
 			T[Vector2i(nx, my)] = 1
-	var drop: int = {"stubble": 0, "short": 1, "long": 4, "flowing": 7}[L]
+		if L == "mustache":  # the moustache alone: over the mouth's corners and a row over them, its ends a pixel down
+			for x in range(nx - 2, nx + 2):
+				if F.has(Vector2i(x, my - 1)):
+					T[Vector2i(x, my - 1)] = 2
+			for x: int in [nx - 2, nx + 1]:
+				if F.has(Vector2i(x, my)):
+					T[Vector2i(x, my)] = 2
+	var drop: int = {"stubble": 0, "mustache": 0, "short": 1, "medium": 3, "long": 4, "flowing": 7}[L]
 	if drop > 0:
 		var w0 := nx - 3 + (1 if L == "short" else 0)
-		var w1 := hi - (1 if L == "short" else 0)
+		var w1 := hi - (1 if L == "short" or L == "medium" else 0)
 		if L == "flowing":
 			w0 = nx - 4
 		for y in range(bot + 1, bot + drop + 1):
 			var dep := y - bot
 			var a := w0
 			var b := w1
+			if L == "medium":
+				b -= 1 if dep >= 2 else 0
 			if L == "long" or L == "flowing":
 				a += (dep * 2) / 3 if L == "long" else dep / 2
 				b -= dep / 3
@@ -560,7 +667,7 @@ static func beard(face_px: Dictionary, side: Dictionary, spec: Dictionary, tags:
 			elif L == "flowing" and bot + 3 <= y and y <= bot + drop - 2 and x == mid + 2:
 				t = 1
 		out[k] = t
-		layer[k] = "core" if y <= bot + (1 if L in ["short", "long", "flowing"] else 0) else "front"
+		layer[k] = "core" if y <= bot + (1 if L in ["short", "medium", "long", "flowing"] else 0) else "front"
 	var keep := {}
 	for k: Vector2i in out:
 		if F.has(k):

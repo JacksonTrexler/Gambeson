@@ -23,9 +23,10 @@
   "hair": {
     "dirs": [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]],
     "n4": [[0, -1], [-1, 0], [1, 0], [0, 1]],
-    "lengths": {"short": 0, "shoulder": 3, "long": 8},
-    "beards": ["none", "stubble", "short", "long", "flowing"],
-    "styles": ["straight", "long", "curly", "coily", "wild"],
+    "lengths": {"short": 0, "chin": 1, "shoulder": 3, "mid": 5, "long": 8, "waist": 11},
+    "curl": {"loose": 4, "medium": 3, "tight": 2},
+    "beards": ["none", "stubble", "mustache", "short", "medium", "long", "flowing"],
+    "styles": ["straight", "long", "curly", "coily", "wild", "wavy", "crop", "buzz", "bald"],
     "droop": {"6": [5, 7], "5": [4, 4], "4": [3, 3], "7": [0, 0], "0": [1, 1]}
   },
   "garb": {

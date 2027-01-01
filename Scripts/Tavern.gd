@@ -39,8 +39,10 @@ const KEEP := ["head"]  # slots that always hold something (no None in their gri
 # colours below the grid, so a wizard, cleric or warlock is built here from components. The doll keeps them (UvDoll.garb, hair_spec,
 # beard_spec), so they survive the save.
 const GARB_SLOTS := ["hat", "robe"]
-const HAIR_STYLES := ["straight", "long", "curly", "coily", "wild"]  # FolkHair styles made for the figure's own face (hair_spec)
-const BEARD_LENGTHS := ["stubble", "short", "long", "flowing"]  # FolkHair beard lengths made for its face (beard_spec)
+const HAIR_STYLES := ["straight", "long", "wavy", "curly", "coily", "wild", "crop", "buzz", "bald"]  # FolkHair styles made for the figure's own face (hair_spec)
+const BEARD_LENGTHS := ["stubble", "mustache", "short", "medium", "long", "flowing"]  # FolkHair beard lengths made for its face (beard_spec)
+const HAIR_ROWS := [["length", ["short", "chin", "shoulder", "mid", "long", "waist"]], ["curl", ["loose", "medium", "tight"]],
+	["frame", [0, 1, 2]], ["fringe", [0, 1, 2]]]  # made hair's parameters, a row of pickers under the grid (docs/folk/hair.md, round 23)
 const FIGURE_PRESETS := ["g-wizard-gray-ai", "h-wizard-fire-ai", "j-cleric-sun-ai", "j-cleric-battle-ai", "k-warlock-violet-ai",
 		"k-warlock-horned-ai"]  # whole garb figures to start from, after the presets
 const FIGURES := "res://Assets/uv/folk/figures/%s.json"
@@ -892,6 +894,55 @@ func set_staff(slot: String, key: String, value: String) -> void:
 	_changed()
 
 
+# Made hair's parameters (Jackson, 2027-01-01: "hair with longer / more components based on parameters"): length, curl tightness
+# (curly and coily), locks framing the face, the fringe. Only for hair made for this face; each pick remakes it.
+func _fill_hair() -> void:
+	var hs: Dictionary = doll.spec().get("hair_spec", {}) if doll.spec().get("hair_spec") is Dictionary else {}
+	if hs.is_empty() or String(hs.get("style", "")) in ["bald", "buzz"]:
+		return
+	var s := FolkHair.defaults(hs)
+	var head := Label.new()
+	head.text = "Hair: %s" % String(hs.get("style", "straight"))
+	head.theme_type_variation = &"Small"
+	colours.add_child(head)
+	var picks := HFlowContainer.new()
+	picks.name = "HairParams"
+	colours.add_child(picks)
+	var curly := String(hs.get("style", "")) in ["curly", "coily"]
+	for row: Array in HAIR_ROWS:
+		var key := String(row[0])
+		if key == "curl" and not curly:
+			continue
+		var ob := OptionButton.new()
+		ob.name = "Hair_" + key
+		ob.theme_type_variation = &"SmallButton"
+		ob.tooltip_text = "hair " + key
+		var now := str(s.get(key, ""))
+		if key == "curl":
+			now = str(hs.get("curl", {4: "loose", 3: "medium", 2: "tight"}.get(int(s.get("seg_len", 3)), "medium")))
+		elif key in ["frame", "fringe"]:
+			now = str(int(s.get(key, 0)))
+		for c: Variant in row[1]:
+			ob.add_item("%s: %s" % [key.capitalize(), str(c)])
+			ob.set_item_metadata(ob.item_count - 1, c)
+			if str(c) == now:
+				ob.select(ob.item_count - 1)
+		ob.item_selected.connect(func(i: int) -> void: set_hair(key, ob.get_item_metadata(i)))
+		picks.add_child(ob)
+
+
+func set_hair(key: String, value: Variant) -> void:
+	var hs: Dictionary = (doll.spec().get("hair_spec", {}) as Dictionary).duplicate(true)
+	if hs.is_empty():
+		return
+	hs[key] = value
+	if key == "curl":
+		hs.erase("seg_len")
+	_put_spec(doll, "hair", hs)
+	status.text = "Hair %s: %s" % [key, str(value)]
+	_changed()
+
+
 func _fill_staff(slot: String) -> void:
 	var cur := staff_spec(slot)
 	var head := Label.new()
@@ -927,6 +978,8 @@ func _fill_colours() -> void:
 		_fill_garb(category)
 	if category in [FolkItems.MAIN, FolkItems.OFF] and rig == UvFolk.RIG:
 		_fill_staff(category)
+	if category == "hair" and rig == UvFolk.RIG:
+		_fill_hair()
 	for m in UvCatalog.materials(doll.spec()):
 		var line := HBoxContainer.new()
 		line.name = m
