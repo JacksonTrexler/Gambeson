@@ -151,15 +151,19 @@ smudge".
 
 Samples: r21-hair.gif (before and after), r21-roll-block.gif.
 
-## Round 22: steadier hair tips, filled strands
+## Round 22: steadier hair ends, filled strands
 
 Jackson, 2027-01-01: "hair parts need more redundancy / less movement at outer extremes for high movement".
 
-- **Tips held back:** when the hair is thrown hard (a push of 2, as on a run, a swing or a jump), the outer part of each strand (from
-  `UvFolk.HAIR_TIP_FROM` of its length down) moves up to `HAIR_TIP_DAMP` px less, the most at the very end. A light push (1) throws the
-  hair as the baked frames do.
-- **Redundancy:** every strand the throw moves keeps the cells it swung through filled with its own colour, so a thrown strand never
-  shows a gap or tears into a loose bit. `test_hair_tips_held_and_paths_filled` checks both.
-- The old head (FolkFacing off, the baked frames' parity) keeps the plain throw; the facing model's live hair gets the lag, the held
-  tips and the fill.
-- Sample: screenshots/tavern/r22-hair.gif.
+The live hair's loose parts are thrown by `FolkFacing.dangle` (each pixel travels further the lower it hangs), and curls by
+`FolkFacing.sway_curls`. Both read `dangle` in Assets/rigs/folk.d/79-facing.json:
+
+- **hard:** at a push of `from` (2) or more, as on a run, a swing or a jump, the extra dangle at the tip goes (`percent` 0) and the outer
+  ends, from `tip_from` (0.7) of the strand's length down, are held back up to `tip_hold` (1) px. A tip never travels further than the
+  push itself; a push of 2 that used to throw the tip 3 px now throws it 1 to 2. A light push (1) still dangles as before.
+- **throw:** curls are thrown at most 1 px further at motion intensity 2 and 3 (was 1 and 2).
+- **fill (redundancy):** every cell a thrown pixel swings through stays filled with that pixel's colour, under whatever is already drawn,
+  so a strand never shows a gap or tears into a loose bit mid-swing.
+
+Tests: folk_facing_test `test_hard_throw_holds_tips_and_fills`. Sample: screenshots/tavern/r22-hair.gif (the curly fighter; the
+barbarian's short spikes have no loose parts and are unchanged).

@@ -129,8 +129,16 @@
     0,
     0,
     1,
-    2
-   ]
+    1
+   ],
+   "_hard": "thrown hard (a push of from or more: a run, a swing, a jump): no extra dangle at the tip, and the outer ends (from tip_from of the strand's length) held back up to tip_hold px; fill keeps the cells a thrown pixel swung through filled, so a strand never shows a gap or tears loose (Jackson, 2027-01-01: \"hair parts need more redundancy / less movement at outer extremes for high movement\"). throw was [0, 0, 1, 2]: curls now thrown at most a pixel further.",
+   "hard": {
+    "from": 2,
+    "percent": 0,
+    "tip_from": 0.7,
+    "tip_hold": 1
+   },
+   "fill": true
   }
  },
  "emotes": {

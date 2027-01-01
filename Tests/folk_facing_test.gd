@@ -281,8 +281,8 @@ func test_dangle_and_curls() -> void:
 	var strand := {}
 	for y in range(0, 9):
 		strand[Vector2i(0, y)] = Color.RED
-	var lin := FolkFacing.dangle(strand, ["left", 2], 1, 0)
-	var dang := FolkFacing.dangle(strand, ["left", 2], 1, 60)
+	var lin := FolkFacing.dangle(strand, ["left", 1], 1, 0)
+	var dang := FolkFacing.dangle(strand, ["left", 1], 1, 60)
 	var tip := func(px: Dictionary) -> int:
 		var m := 0
 		for k: Vector2i in px:
@@ -305,6 +305,47 @@ func test_dangle_and_curls() -> void:
 	var wild := FolkFacing.sway_curls(curls, {"lean": 7, "intensity": 3}, side, 60)
 	ok(int(tip.call(_rows_at(wild, 11))) < int(tip.call(_rows_at(calm, 11))), "curls are thrown further at a higher intensity")
 	ok(FolkFacing.intensity({"lean": 8, "hair": ["left", 2], "air": 1}) == 3 and FolkFacing.intensity({}) == 0, "intensity from lean, the hair's push and air")
+
+
+# Round 22 (Jackson, 2027-01-01): "hair parts need more redundancy / less movement at outer extremes for high movement".
+func test_hard_throw_holds_tips_and_fills() -> void:
+	var strand := {}
+	for y in range(0, 9):
+		strand[Vector2i(0, y)] = Color.RED
+	var old_way := -roundi(2.0 * (1.0 + 0.6))  # the tip before: the push and 60% more
+	var hard := FolkFacing.dangle(strand, ["left", 2], 1, 60)
+	var hard3 := FolkFacing.dangle(strand, ["left", 3], 1, 60)
+	var tip_x := func(px: Dictionary) -> int:
+		var m := 0
+		for k: Vector2i in px:
+			if k.y == 8:
+				m = mini(m, k.x)
+		return m
+	ok(int(tip_x.call(hard)) > old_way and int(tip_x.call(hard)) >= -2, "thrown hard, the tip travels less than it did (%d px, was %d)" % [tip_x.call(hard), old_way])
+	ok(int(tip_x.call(hard3)) >= -3 and int(tip_x.call(hard3)) > -roundi(3.0 * 1.6), "thrown harder still, the tip no further than the push (%d)" % tip_x.call(hard3))
+	var mid_row := func(px: Dictionary, y: int) -> int:
+		var m := 0
+		for k: Vector2i in px:
+			if k.y == y:
+				m = mini(m, k.x)
+		return m
+	ok(int(mid_row.call(hard, 6)) <= int(tip_x.call(hard)), "the outer end is held back, not thrown past the strand above it")
+	var gaps := 0
+	for y in range(0, 9):
+		var xs: Array = []
+		for k: Vector2i in hard:
+			if k.y == y:
+				xs.append(k.x)
+		xs.sort()
+		if xs.is_empty():
+			gaps += 1
+		for i in xs.size() - 1:
+			if int(xs[i + 1]) - int(xs[i]) > 1:
+				gaps += 1
+	ok(gaps == 0, "every row of the thrown strand is filled from where it hung to where it swung (redundancy)")
+	ok(FolkHair.pieces(hard) == 1 and FolkHair.pieces(hard3) == 1, "the thrown strand stays one piece")
+	var light := FolkFacing.dangle(strand, ["left", 1], 1, 60)
+	ok(int(tip_x.call(light)) <= -1, "a light push still dangles (%d)" % tip_x.call(light))
 
 
 static func _rows_at(px: Dictionary, y: int) -> Dictionary:

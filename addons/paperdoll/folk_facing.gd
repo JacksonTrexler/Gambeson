@@ -554,7 +554,8 @@ static func ears(fig: Dictionary, V: Dictionary, f: int) -> Dictionary:
 # ---- hair that dangles ----
 
 # A loose hair part jostled j = [dir, degree] (UvFolk.jostle), its stiffness falling off down the chain: each pixel moves
-# round(degree x t x (1 + dangle% x t)) with t its depth over the deepest's, so the root holds and the far ends travel further.
+# round(degree x t x (1 + dangle% x t)) with t its depth over the deepest's, so the root holds and the far ends travel further. Thrown hard
+# (dangle.hard) the extra goes and the outer ends are held back instead; dangle.fill keeps the path each pixel swung through filled.
 static func dangle(px: Dictionary, j: Variant, eye_row: int, percent: int) -> Dictionary:
 	if not (j is Array) or (j as Array).size() < 2 or int(j[1]) <= 0 or not UvFolk.JOSTLE.has(String(j[0])):
 		return px
@@ -575,8 +576,14 @@ static func dangle(px: Dictionary, j: Variant, eye_row: int, percent: int) -> Di
 	var far := 1
 	for k: Vector2i in depth:
 		far = maxi(far, int(depth[k]))
+	var dc: Dictionary = conf().get("dangle", {})
+	var hard: Dictionary = dc.get("hard", {})
+	var is_hard := not hard.is_empty() and deg >= int(hard.get("from", 2))
+	if is_hard:
+		percent = int(hard.get("percent", percent))
 	var out := {}
 	var moved := {}
+	var swept := {}  # cell -> colour: the path a thrown pixel swung through (dangle.fill)
 	for k: Vector2i in hair:  # above the eyes on hanging hair: held
 		if not depth.has(k):
 			out[k] = px[k]
@@ -587,11 +594,20 @@ static func dangle(px: Dictionary, j: Variant, eye_row: int, percent: int) -> Di
 		var num := deg * dp * (100 * far + percent * dp)
 		var den := 100 * far * far
 		var m := (2 * num + den) / (2 * den)
+		if is_hard:  # thrown hard: the outer ends held back (dangle.hard)
+			var tf := float(hard.get("tip_from", 0.7))
+			var f := float(dp) / float(far)
+			if f > tf:
+				m -= roundi(float(hard.get("tip_hold", 1)) * clampf((f - tf) / maxf(0.001, 1.0 - tf), 0.0, 1.0))
+			m = clampi(m, 0, deg)
 		var t := k + d * m
 		if not hanging and t.y >= eye_row - 1:
 			t = k
 		out[t] = px[k]
 		moved[t] = true
+		if bool(dc.get("fill", false)):
+			for s in range(0, (t - k).length() as int):
+				swept[k + d * s] = px[k]
 	var fills := {}
 	for k: Vector2i in hair:  # a gap closed with the hair beside it (along the push, up to its whole length)
 		if out.has(k) or not depth.has(k):
@@ -601,6 +617,7 @@ static func dangle(px: Dictionary, j: Variant, eye_row: int, percent: int) -> Di
 				fills[k] = out[k + d]
 				break
 	out.merge(fills, false)
+	out.merge(swept, false)  # redundancy: a thrown strand stays whole along its path (never over a pixel already drawn)
 	return out
 
 
