@@ -457,6 +457,12 @@ static func hair(face_px: Dictionary, side: Dictionary, spec: Dictionary) -> Dic
 				T[k] = fm[k][0]
 				layer[k] = fm[k][1]
 				framed[k] = true
+	if int(s.get("tail", 0)) > 0:
+		var tl := tail(f, s, D)
+		for k: Vector2i in _sorted(tl):
+			if not T.has(k):
+				T[k] = tl[k]
+				layer[k] = "back"
 	var win := {}
 	for k: Vector2i in F:
 		if k.y <= cy and not D.has(k) and k.x > (lo + hi) / 2 - 1:
@@ -533,6 +539,33 @@ static func frame(f: Dictionary, s: Dictionary, rng: Rng, curly: bool) -> Dictio
 				elif ly == "front" and w == 0 and y <= ey + 3:
 					t = 3
 				out[Vector2i(x, y)] = [t, ly]
+	return out
+
+
+# A ponytail tied at the back of the crown, hanging `tail` rows behind the head and neck (Util/folk_hair.py tail). -> {Vector2i: tone}.
+static func tail(f: Dictionary, s: Dictionary, D: Dictionary) -> Dictionary:
+	var n := clampi(int(s.get("tail", 0)), 1, 10)
+	var lo: int = f["lo"]
+	var ey: int = f["ey"]
+	var back := 1 << 20
+	for k: Vector2i in D:
+		if k.y == ey - 1:
+			back = mini(back, k.x)
+	if back == 1 << 20:
+		back = lo
+	back -= 1
+	var out := {}
+	var y0 := ey - 1
+	out[Vector2i(back, y0)] = 0
+	out[Vector2i(back - 1, y0)] = 0
+	for i in range(1, n + 1):
+		var x := back - i / 4
+		var y := y0 + i
+		if i == n:
+			out[Vector2i(x - 1, y)] = 1
+			continue
+		out[Vector2i(x - 1, y)] = 2 if i % 3 != 0 else 1
+		out[Vector2i(x, y)] = 3 if i <= 2 else 2
 	return out
 
 

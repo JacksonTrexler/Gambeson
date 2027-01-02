@@ -1,0 +1,18 @@
+{
+ "title": "cane ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "leather": [
+   "#3d3428",
+   "#483828",
+   "#4f3b28"
+  ],
+  "metal": [
+   "#3c3e44",
+   "#5c5f66"
+  ]
+ },
+ "class": "staff"
+}

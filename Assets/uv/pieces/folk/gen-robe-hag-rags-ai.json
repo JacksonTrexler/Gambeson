@@ -1,0 +1,121 @@
+{
+ "title": "robe hag-rags ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "over",
+ "materials": {
+  "robe": [
+   "#26211d",
+   "#38312a",
+   "#4a4238",
+   "#5c5346"
+  ],
+  "robe_trim": [
+   "#0a0907",
+   "#1c1814",
+   "#2e2820",
+   "#40392c"
+  ],
+  "robe_pattern": [
+   "#c99b3d",
+   "#dbb343",
+   "#edcc48",
+   "#ffe74d"
+  ],
+  "hood": [
+   "#161311",
+   "#282321",
+   "#3a342c",
+   "#4c453a"
+  ],
+  "mantle": [
+   "#1a1717",
+   "#2c2725",
+   "#3e3830",
+   "#50493e"
+  ]
+ },
+ "material_tags": [
+  "fabric"
+ ],
+ "skirt": "long",
+ "skirt_len": "shin",
+ "skirt_w": 2,
+ "components": {
+  "trim": {
+   "material": "robe_trim",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "pattern": {
+   "material": "robe_pattern",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "hood": {
+   "material": "hood",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "mantle": {
+   "material": "mantle",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  }
+ },
+ "garb": {
+  "belt": "",
+  "belt_style": "sash",
+  "belt_tags": [],
+  "color": "#4a4238",
+  "density": 3,
+  "folds": 3,
+  "hem": "tattered",
+  "hood": "up",
+  "hood_color": "#3a342c",
+  "hood_depth": 1,
+  "hood_peak": 0,
+  "hood_style": "plain",
+  "hood_tags": [],
+  "horn_color": "#d8ccb0",
+  "horn_curl": "back",
+  "horn_tags": [],
+  "horns": 0,
+  "id": "hag-rags",
+  "length": "shin",
+  "mantle": "far",
+  "mantle_color": "#3e3830",
+  "mantle_tags": [],
+  "pattern": "none",
+  "pattern_color": "#f4d24a",
+  "pattern_tags": [],
+  "seed": 28,
+  "sleeves": "long",
+  "stole": "none",
+  "stole_color": "",
+  "stole_tags": [],
+  "symbol": "none",
+  "symbol_color": "",
+  "symbol_tags": [],
+  "tags": [
+   "fabric"
+  ],
+  "trim": "#2e2820",
+  "trim_rows": 1,
+  "trim_tags": [],
+  "wear": 3,
+  "width": 2
+ },
+ "garb_sig": "e24f3707",
+ "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
+ "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-hag-rags-skirt-ai.png"
+}

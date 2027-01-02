@@ -82,3 +82,8 @@ of pickers under the grid sets its length, curl (curly and coily), frame and fri
 Tests/folk_looks_test.gd (every preset draws; bald draws no hair; framing locks add hair; lipstick, eyeshadow, the monocle and dense
 freckles change the face; the cowboy hat's brim, upturned ends and crease, drawn as folk_garb.py wrote it; the plate colours), and
 Tests/folk_hair_test.gd test_hair_from_parameters (lengths, curl, frame, wavy, buzz, crop, the new beards).
+
+## Round 24 ??
+
+Ground items and support, the stab, pole swing, throw and chant, worn robes and witch hats, the reactive trim, the ponytail and the
+Lancin, Wearg, Coven and witch units: docs/folk/support.md.

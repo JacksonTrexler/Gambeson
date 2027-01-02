@@ -158,6 +158,75 @@
      "parry"
     ]
    },
+   "spear": {
+    "part": "Assets/parts/weapon/spear-nne-ai.png",
+    "tags": [
+     "hand_half",
+     "reach",
+     "point",
+     "ground",
+     "spear",
+     "throwable"
+    ],
+    "slide": true
+   },
+   "trident": {
+    "part": "Assets/parts/weapon/trident-nne-ai.png",
+    "tags": [
+     "hand_half",
+     "reach",
+     "point",
+     "ground",
+     "spear"
+    ],
+    "slide": true
+   },
+   "pitchfork": {
+    "part": "Assets/parts/weapon/pitchfork-nne-ai.png",
+    "tags": [
+     "hand_half",
+     "reach",
+     "point",
+     "ground",
+     "spear",
+     "farm"
+    ],
+    "slide": true
+   },
+   "cane": {
+    "part": "Assets/parts/weapon/cane-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "ground",
+     "cane",
+     "support",
+     "blunt"
+    ],
+    "preset": "staff"
+   },
+   "javelin": {
+    "part": "Assets/parts/weapon/javelin-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "light",
+     "point",
+     "throwable",
+     "reach"
+    ],
+    "preset": "standard"
+   },
+   "broomstick": {
+    "part": "Assets/parts/weapon/broomstick-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "reach",
+     "staff",
+     "focus",
+     "ground",
+     "broom"
+    ],
+    "slide": true
+   },
    "wand": {
     "part": "Assets/parts/weapon/wand-nne-ai.png",
     "tags": [
@@ -464,6 +533,13 @@
      "two_hand"
     ],
     "twohand"
+   ],
+   [
+    [
+     "hand_half",
+     "reach"
+    ],
+    "pole"
    ],
    [
     [

@@ -18,6 +18,8 @@ const ANIMS := [["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["attacking"
 		# the moves every style plays (docs/folk/moves.md); guard and cover by what the hands hold
 		["jump", "Jump"], ["guard", "Guard"], ["duck", "Duck"], ["duck_roll", "Roll"], ["duck_cover", "Cover"], ["sneak", "Sneak"],
 		["sneak_attack", "Backstab"], ["backflip", "Flip"], ["pirouette", "Pirouette"], ["twirl", "Twirl"],
+		# round 24 (docs/folk/moves.md): the polearm and thrown blows, the chant (knelt when the unit leans hard on its staff)
+		["stab", "Stab"], ["pole_swing", "Pole swing"], ["throw", "Throw"], ["chant", "Chant"],
 		# the guard impact (docs/folk/impact.md): one animation tuned by the Impact, Stagger and From pickers below
 		["guard_hit", "Guard hit"],
 		# a broken guard or a parried attack into a forced kneel, and the get-up (docs/folk/impact.md "Guard break and parried")
@@ -42,7 +44,7 @@ const GARB_SLOTS := ["hat", "robe"]
 const HAIR_STYLES := ["straight", "long", "wavy", "curly", "coily", "wild", "crop", "buzz", "bald"]  # FolkHair styles made for the figure's own face (hair_spec)
 const BEARD_LENGTHS := ["stubble", "mustache", "short", "medium", "long", "flowing"]  # FolkHair beard lengths made for its face (beard_spec)
 const HAIR_ROWS := [["length", ["short", "chin", "shoulder", "mid", "long", "waist"]], ["curl", ["loose", "medium", "tight"]],
-	["frame", [0, 1, 2]], ["fringe", [0, 1, 2]]]  # made hair's parameters, a row of pickers under the grid (docs/folk/hair.md, round 23)
+	["frame", [0, 1, 2]], ["fringe", [0, 1, 2]], ["tail", [0, 4, 6, 8]]]  # made hair's parameters, a row of pickers under the grid (docs/folk/hair.md, round 23)
 const FIGURE_PRESETS := ["g-wizard-gray-ai", "h-wizard-fire-ai", "j-cleric-sun-ai", "j-cleric-battle-ai", "k-warlock-violet-ai",
 		"k-warlock-horned-ai"]  # whole garb figures to start from, after the presets
 const FIGURES := "res://Assets/uv/folk/figures/%s.json"
@@ -920,7 +922,7 @@ func _fill_hair() -> void:
 		var now := str(s.get(key, ""))
 		if key == "curl":
 			now = str(hs.get("curl", {4: "loose", 3: "medium", 2: "tight"}.get(int(s.get("seg_len", 3)), "medium")))
-		elif key in ["frame", "fringe"]:
+		elif key in ["frame", "fringe", "tail"]:
 			now = str(int(s.get(key, 0)))
 		for c: Variant in row[1]:
 			ob.add_item("%s: %s" % [key.capitalize(), str(c)])
@@ -929,6 +931,27 @@ func _fill_hair() -> void:
 				ob.select(ob.item_count - 1)
 		ob.item_selected.connect(func(i: int) -> void: set_hair(key, ob.get_item_metadata(i)))
 		picks.add_child(ob)
+
+
+# How much the unit leans on its staff, cane or spear (Jackson, 2027-01-02: "parameters for how reliant a unit is on them"): 0 to 3,
+# kept in the doll's params (FolkHold.support_of reads params.support first).
+func _fill_support() -> void:
+	var ob := OptionButton.new()
+	ob.name = "Support"
+	ob.theme_type_variation = &"SmallButton"
+	ob.tooltip_text = "how much weight the unit puts on its staff, cane or spear"
+	var now := FolkHold.support_of(doll.spec())
+	for i in 4:
+		ob.add_item("Leans on it: %s" % ["no", "a little", "heavily", "fully (frail)"][i])
+		ob.set_item_metadata(i, i)
+	ob.select(now)
+	ob.item_selected.connect(func(i: int) -> void:
+		var p := doll.params.duplicate()
+		p["support"] = i
+		doll.params = p
+		status.text = "Leans on it: %d" % i
+		_changed())
+	colours.add_child(ob)
 
 
 func set_hair(key: String, value: Variant) -> void:
@@ -980,6 +1003,8 @@ func _fill_colours() -> void:
 		_fill_staff(category)
 	if category == "hair" and rig == UvFolk.RIG:
 		_fill_hair()
+	if category == FolkItems.MAIN and rig == UvFolk.RIG and FolkHold.staff_hand(doll.spec()) != "":
+		_fill_support()
 	for m in UvCatalog.materials(doll.spec()):
 		var line := HBoxContainer.new()
 		line.name = m

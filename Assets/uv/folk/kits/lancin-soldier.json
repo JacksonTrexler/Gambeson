@@ -1,0 +1,21 @@
+{
+ "_about": "A unit kit ?? (docs/folk/looks.md \"Unit kits\"; python3 Util/folk_looks.py kit lancin-soldier N): each key's choices with their weights, drawn per unit (seeded). Keys under a sex (female, male) apply to that sex only. Jackson, 2027-01-02: \"Lancin Soldier (chain with light plating / blue trim, spears) default medium-short blonde/platinum hair styles with tassel physics, lighter skin. parametized appearance weights as necessary with female lean: most Lancin foot-soldiers are adult women.\"",
+ "title": "Lancin foot-soldier",
+ "sex": {"female": 0.8, "male": 0.2},
+ "body": {"medium": 0.6, "small": 0.2, "tall": 0.2},
+ "build": {"female": {"torso_w": -1, "broad": 0}, "male": {}},
+ "eyes": {"female": {"almond": 0.45, "round": 0.35, "narrow": 0.2}, "male": {"round": 0.55, "narrow": 0.45}},
+ "brows": {"female": {"soft": 0.6, "arched": 0.4}, "male": {"straight": 0.6, "heavy": 0.4}},
+ "accessories": {"none": 0.55, "freckles": 0.25, "scar": 0.12, "studs": 0.08},
+ "hair_style": {"straight": 0.6, "crop": 0.25, "wavy": 0.15},
+ "hair_length": {"chin": 0.5, "short": 0.2, "shoulder": 0.3},
+ "hair_tail": {"female": {"0": 0.3, "6": 0.35, "8": 0.35}, "male": {"0": 0.8, "5": 0.2}},
+ "hair_color": {"blond": 0.5, "platinum": 0.5},
+ "beard": {"female": {"none": 1.0}, "male": {"none": 0.5, "stubble": 0.3, "short": 0.2}},
+ "skin": {"#f0cdb0": 0.35, "#e8c0a0": 0.35, "#d8a886": 0.2, "#c49a74": 0.1},
+ "eye": {"#3060c0": 0.45, "#4a7a3a": 0.3, "#6a5a4a": 0.25},
+ "textures": ["body-bare", "shirt-tunic", "pants-trousers", "boots-tall", "mail-shirt", "pauldrons", "vambraces", "belt"],
+ "ramps": {"armor": "silver", "armor2": "royal", "armor3": "azure", "shirt": "sky", "pants": "slate", "boots": "brown"},
+ "weapon": {"spear": 0.7, "javelin": 0.15, "trident": 0.15},
+ "offhand": {"none": 0.5, "round-shield": 0.4, "buckler": 0.1}
+}

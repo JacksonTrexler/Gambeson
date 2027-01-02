@@ -974,7 +974,41 @@ static func robe_px(cfg: Dictionary, pal: Dictionary) -> Array:
 					scomp["pattern"][p] = true
 					scomp["robe"].erase(p)
 					scomp["trim"].erase(p)
+	worn(cfg, rb, tex, comp, sk, scomp)
 	return [tex, comp, sk, scomp]
+
+
+static func _uv_sorted(d: Dictionary) -> Array:  # places as Python sorts tuples: by column, then row
+	var ks := d.keys()
+	ks.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x or (a.x == b.x and a.y < b.y))
+	return ks
+
+
+# Wear and tear (Util/folk_garb.py worn): patches on the skirt cloth, moth holes on the body and skirt, seeded, over plain cloth only.
+static func worn(cfg: Dictionary, rb: Array, tex: Dictionary, comp: Dictionary, sk: Dictionary, scomp: Dictionary) -> void:
+	var w := clampi(int(cfg.get("wear", 0)), 0, 3)
+	if w == 0:
+		return
+	var seed := int(cfg["seed"])
+	var cands := _uv_sorted(scomp["robe"])
+	if not cands.is_empty():
+		for i in 2 * w:
+			var p: Vector2i = cands[h3(seed * 13 + 5, i, 17) % cands.size()]
+			var tone: Array = rb[1] if i % 2 == 0 else rb[3]
+			var wide := 3 if w >= 3 and i % 3 == 2 else 2
+			for dy in 2:
+				for dx in wide:
+					var q := p + Vector2i(dx, dy)
+					if (scomp["robe"] as Dictionary).has(q):
+						sk[q] = _col(tone)
+			sk[p] = _col(rb[0])
+	for pair: Array in [[tex, _uv_sorted(comp["robe"]), 23], [sk, _uv_sorted(scomp["robe"]), 19]]:
+		var pool: Array = pair[1]
+		if pool.is_empty():
+			continue
+		for i in 3 * w:
+			var p: Vector2i = pool[h3(seed * 13 + 7, i, int(pair[2])) % pool.size()]
+			(pair[0] as Dictionary)[p] = _col(rb[0])
 
 
 # A robe from its config: [texture Image, sidecar, skirt Image].

@@ -66,6 +66,18 @@
       [],
       "duck_cover.arms"
      ]
+    ],
+    "chant": [
+     [
+      [
+       "support:3"
+      ],
+      "chant.kneel"
+     ],
+     [
+      [],
+      "chant.stand"
+     ]
     ]
    },
    "stages": {
@@ -230,7 +242,14 @@
    },
    "rest": {
     "sneak_attack": "sneak"
-   }
+   },
+   "thrown": {
+    "throw": [
+     3,
+     4
+    ]
+   },
+   "_round24": "Jackson, 2027-01-02: \"new 1.5h animations: throw, stab, swing pole-arm\", \"new animation: chant / eyes closed, muttering, free palms outstretched / arms otherwise relaxed. knelt if mobility need is high. head tilted down such that hair covers more of face / hood or hat brim would obscure face if present\". chant: chant.kneel for a unit leaning hard on its item (support 3), else chant.stand, a loop; throw: the item gone from the hand on thrown's keys (pose thrown); stab, pole_swing: phased as attacks. ??"
   }
  }
 }

@@ -59,9 +59,10 @@
   "trim": "#c8b890",
   "trim_rows": 1,
   "trim_tags": [],
+  "wear": 0,
   "width": 0
  },
- "garb_sig": "fd275b5e",
+ "garb_sig": "27859854",
  "garb_head": "Assets/uv/parts/folk/brown-hair-face-ai.png",
  "_garb": "Util/folk_garb.py hood: the robe's hood, up, fitted to garb_head; it takes the robe's tags, then its own"
 }

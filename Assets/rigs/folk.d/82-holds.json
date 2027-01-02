@@ -101,7 +101,8 @@
     "cleric_ward",
     "tome_chant",
     "tome_read",
-    "tome_cast"
+    "tome_cast",
+    "chant"
    ],
    "variants": true,
    "max_slide": 6,
@@ -182,7 +183,8 @@
      "staff_chant",
      "cleric_pray",
      "tome_read",
-     "tome_chant"
+     "tome_chant",
+     "chant"
     ]
    },
    "beside": {
@@ -190,6 +192,106 @@
     "margin": 2,
     "out": 4,
     "w": 90
+   },
+   "support": {
+    "_note": "Jackson, 2027-01-02: \"staffs still look like they're glued to a units hand instead of the unit being able to support weight on them ... parameters for how reliant a unit is on them. an old hermit / wizard on their last leg but not downed would likely place much of their weight on it. even healthy casters / cane / halberd / spear users would handle a weapon that touches the ground differently\". support 0..3 (the figure's \"support\", else the first of its tags here, else its item's (a cane 1), else 0): per level the body's lean toward the item and the trunk's hunch (degrees), the hand's rows up the shaft, the head's offset [forward, down], the item's foot planted further ahead (px), the walk's tempo; anims where it bears weight (with the weight and tired ones). A ground item (spear, trident, pitchfork, cane, broomstick, staff) in a sentry anim stands on the ground in one hand even where its set holds it in two. FolkHold.support_of. ??",
+    "tags": {
+     "frail": 3,
+     "infirm": 3,
+     "hunched": 3,
+     "elder": 2,
+     "old": 2,
+     "limping": 2,
+     "weary": 1
+    },
+    "items": {
+     "cane": 1
+    },
+    "lean": [
+     0,
+     5,
+     8,
+     11
+    ],
+    "hunch": [
+     0,
+     5,
+     10,
+     16
+    ],
+    "raise": [
+     0,
+     4,
+     6,
+     8
+    ],
+    "head": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    "foot_dx": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "walk_tempo": [
+     1.0,
+     0.9,
+     0.75,
+     0.6
+    ],
+    "anims": [
+     "idle",
+     "waiting",
+     "ready",
+     "guard",
+     "investigating",
+     "debuffed",
+     "dazed",
+     "walk",
+     "walk_in",
+     "walk_out",
+     "ready_in",
+     "ready_out",
+     "staff_chant",
+     "chant",
+     "cleric_pray",
+     "tome_read",
+     "tome_chant",
+     "cast",
+     "hurt",
+     "hit"
+    ],
+    "sentry": [
+     "idle",
+     "waiting",
+     "walk",
+     "walk_in",
+     "walk_out",
+     "investigating"
+    ],
+    "tilt": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "_tilt": "turns of the item's top back toward the body by level (0: a tall staff tilted back crosses the head and hat)"
    }
   }
  }

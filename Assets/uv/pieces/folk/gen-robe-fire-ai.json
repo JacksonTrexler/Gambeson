@@ -104,9 +104,10 @@
   "trim": "#4a1a12",
   "trim_rows": 1,
   "trim_tags": [],
+  "wear": 0,
   "width": 2
  },
- "garb_sig": "f38a3c6f",
+ "garb_sig": "82e7947d",
  "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
  "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-fire-skirt-ai.png"
 }

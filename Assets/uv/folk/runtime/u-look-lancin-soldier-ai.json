@@ -1,0 +1,48 @@
+{
+ "title": "Lancin foot-soldier: mail, light plate, blue trim, a spear; platinum hair in a ponytail ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "steady",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-tall-ai.png",
+  "Assets/uv/pieces/folk/mail-shirt-ai.png",
+  "Assets/uv/pieces/folk/pauldrons-ai.png",
+  "Assets/uv/pieces/folk/vambraces-ai.png",
+  "Assets/uv/pieces/folk/belt-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "hair_spec": {
+  "style": "straight",
+  "ramp": "#ddd6c0",
+  "length": "chin",
+  "tail": 7,
+  "seed": 31
+ },
+ "face": {
+  "eyes": "almond",
+  "brows": "soft"
+ },
+ "build": {
+  "torso_w": -1,
+  "broad": 0
+ },
+ "weapon": "Assets/parts/weapon/spear-nne-ai.png",
+ "offhand": "Assets/parts/weapon/round-shield-nne-ai.png",
+ "ramps": {
+  "skin": "#f0cdb0",
+  "eye": "#3060c0",
+  "hair": "#ddd6c0",
+  "armor": "silver",
+  "armor2": "royal",
+  "armor3": "azure",
+  "shirt": "sky",
+  "pants": "slate",
+  "boots": "brown"
+ }
+}

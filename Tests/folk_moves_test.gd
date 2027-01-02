@@ -69,7 +69,7 @@ func test_every_style_plays_every_move() -> void:
 				if not A.has(n):
 					missing.append("%s|%s|%s" % [st, ws, n])
 	ok(FolkMoves.names().size() >= 14 and missing.is_empty(), "%d moves for every style and set (missing %s)" % [FolkMoves.names().size(), missing.slice(0, 6)])
-	ok(FolkMoves.played_names() == ["backflip", "duck", "duck_cover", "duck_roll", "guard", "jump", "pirouette", "sneak", "sneak_attack", "sneak_in", "sneak_out", "twirl"],
+	ok(FolkMoves.played_names() == ["backflip", "chant", "duck", "duck_cover", "duck_roll", "guard", "jump", "pirouette", "pole_swing", "sneak", "sneak_attack", "sneak_in", "sneak_out", "stab", "throw", "twirl"],
 		"the names a unit plays (%s)" % [FolkMoves.played_names()])
 	for e: Array in _figs():
 		var T := UvFolk.tables(e[1], FolkSmooth.held_of(e[1]))

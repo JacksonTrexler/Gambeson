@@ -174,6 +174,15 @@
   "_note": "the animation manager's chain (DollLook.resolve): a state or action its figure's frames lack plays the first of these it has, then waiting, then default; '*' for a name not listed. Nothing ever errors: a figure with none of them keeps what it plays. A name with parts (downed.sword, light.thrust) falls back to its stem first (downed, light), and a flourished one (attacking!) to itself unflourished.",
   "walk": [
    "waiting"],
+  "throw": [
+   "attacking"],
+  "stab": [
+   "attacking"],
+  "pole_swing": [
+   "attacking"],
+  "chant": [
+   "staff_chant",
+   "cast"],
   "cast": [
    "attacking"],
   "investigating": [
@@ -387,6 +396,12 @@
    {
     "when": ["ambush", "offensive"],
     "action": "sneak_attack"},
+   {
+    "when": ["thrown", "offensive"],
+    "action": "throw"},
+   {
+    "when": ["chant"],
+    "action": "chant"},
    {
     "when": ["guard"],
     "action": "guard"},

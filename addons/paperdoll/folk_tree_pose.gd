@@ -237,7 +237,7 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 	var wlayer := {}
 	var clayer := {}  # a built staff's spell core in its socket (folk_staff.gd), drawn with the staff
 	var item_d := {}  # hand -> how far its item was moved from the hand (slid, stood on the ground, lifted onto a palm): its tip's energy too
-	if fig.get("weapon"):  # the main hand's item (docs/folk/runtime.md: any item, either hand)
+	if fig.get("weapon") and not pose.get("thrown", false):  # the main hand's item (docs/folk/runtime.md: any item, either hand); thrown: let go (the throw move)
 		var cache: Dictionary = ctx["weapon"]
 		if not cache.has("hand"):
 			cache["hand"] = FolkItems.main_hand(fig)
