@@ -281,6 +281,8 @@ def hat_px(cfg, pal, flop=None):
         return mitre_px(cfg, pal)
     if cfg["kind"] == "cap":
         return cap_px(cfg, pal)
+    if cfg["kind"] == "cowboy":
+        return cowboy_px(cfg, pal)
     if flop is not None and flop != cfg["flop"]:
         base, bcomp = hat_px(cfg, pal)
         marks = {p: base[p] for p in bcomp["pattern"]}
@@ -457,6 +459,51 @@ def cap_px(cfg, pal):
     cx = C2 // 2 if C2 >= 0 else -((-C2 + 1) // 2)
     inner = {p for p in body if p[1] <= -rows and all(q in body for q in ((p[0] - 1, p[1]), (p[0] + 1, p[1]), (p[0], p[1] - 1)))}
     _symbol_on(px, comp, cfg, pal, inner, cx, -rows - H // 2)
+    return px, comp
+
+
+def cowboy_px(cfg, pal):
+    """A cowboy hat: a brim `brim` wide (its bottom row, the widest and lowest: seat_helm), its two ends turned up a row, a band
+    trim_rows high as wide as `crown`, a crown `tip` rows over it a column narrower each side at the top, the top pinched down in the
+    middle (the crease). Lit from the upper left; a band studded with pattern_color every other pixel unless the pattern is none."""
+    hat, trim, pc = pal["hat"], pal["hat_trim"], pal["hat_pattern"]
+    W, CW, H = max(7, cfg["brim"]), max(3, min(cfg["crown"], cfg["brim"] - 2)), max(2, cfg["tip"])
+    rows = max(1, cfg["trim_rows"])
+    lo, hi = -((W - 1) // 2), W // 2
+    c0, c1 = -((CW - 1) // 2), CW // 2
+    px, comp = {}, {"hat": set(), "trim": set(), "pattern": set()}
+
+    def put(p, c, k):
+        px[p] = c + (255,)
+        comp[k].add(p)
+    for x in range(lo, hi + 1):  # the brim: lit on its left end, its front (right) end and the underside under the crown in shadow
+        t = 3 if x == lo else (1 if x == hi else (1 if c0 <= x <= c1 else 2))
+        put((x, 0), hat[t], "hat")
+    put((lo, -1), hat[3], "hat")  # the ends turned up
+    put((hi, -1), hat[2], "hat")
+    for r in range(rows):
+        y = -1 - r
+        for x in range(c0, c1 + 1):
+            t = 3 if x == c0 else (1 if x == c1 else 2)
+            if cfg["pattern"] != "none" and r == rows - 1 and (x - c0) % 2 == 1 and c0 < x < c1:
+                put((x, y), pc[3], "pattern")
+            else:
+                put((x, y), trim[t], "trim")
+    top = -rows - H
+    mid = (c0 + c1) // 2 if (c0 + c1) >= 0 else -((-(c0 + c1) + 1) // 2)
+    for y in range(-rows - 1, top - 1, -1):
+        a, b = (c0 + 1, c1 - 1) if y == top else (c0, c1)
+        for x in range(a, b + 1):
+            if y == top and x == mid and b - a >= 2:
+                continue  # the crease pinches the top down
+            t = 2
+            if x == a or (y == top):
+                t = 3
+            if x == b:
+                t = 1
+            if y == top + 1 and x == mid and b - a >= 2:
+                t = 1  # the crease's shadow
+            put((x, y), hat[t], "hat")
     return px, comp
 
 
@@ -953,9 +1000,21 @@ def circlet_px(head_px, eye_at, cfg, pal):
         out[(x, cy)] = ts[t] + (255,)
         comp["circlet"].add((x, cy))
         comp["horn"].discard((x, cy))
+    pk = int(cfg.get("peak", 0))  # a tiara's peak (docs/folk/runtime.md): a raised point over the brow's middle, its gem set in it
+    cx = (x0 + x1) // 2
+    if pk > 0:
+        pts = [((cx - 1, cy - 1), 2), ((cx, cy - 1), 3), ((cx + 1, cy - 1), 1)]
+        if pk >= 2:
+            pts.append(((cx, cy - 2), 3))
+        if pk >= 3:
+            pts += [((cx, cy - 3), 3), ((cx - 3, cy - 1), 2), ((cx + 3, cy - 1), 1)]
+        for p, t in pts:
+            out[p] = ts[t] + (255,)
+            comp["circlet"].add(p)
+            comp["horn"].discard(p)
     if cfg["gem"]:
         g = pal["circlet_gem"]
-        for p, t in (((x1 - 1, cy), 2), ((x1 - 1, cy - 1), 3)):
+        for p, t in ((((cx, cy - 1), 2), ((cx, cy), 3)) if pk > 0 else (((x1 - 1, cy), 2), ((x1 - 1, cy - 1), 3))):
             out[p] = g[t] + (255,)
             comp["gem"].add(p)
             comp["circlet"].discard(p)
@@ -1121,7 +1180,7 @@ def sway_prepare(fig, ctx):
     if side.get("slot") != "helmet" or "garb" not in side or "joint" in side:
         return
     cfg = norm(side["garb"], HAT)
-    if cfg["kind"] != "wizard":  # a mitre or a cap stands firm: no tip to swing
+    if cfg["kind"] != "wizard":  # a mitre, a cap or a cowboy hat stands firm: no tip to swing
         return
     back = 1 if cfg["flop_dir"] == "back" else -1
     chosen = {m: ramp_of(m, n) for m, n in ctx["ramps"].items() if m in side["materials"]}

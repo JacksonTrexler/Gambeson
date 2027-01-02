@@ -1,0 +1,17 @@
+{
+ "title": "medium dark brown beard ??",
+ "face": "messy",
+ "ai": true,
+ "slot": "beard",
+ "rig": "folk",
+ "kind": "beard",
+ "generated": "Util/folk_hair.py",
+ "spec": {"length": "medium", "ramp": "dark_brown"},
+ "joint": [4, 8],
+ "tolerance": 0,
+ "materials": {"hair": ["#1c110c", "#33211a", "#4d3226", "#694634"]},
+ "loose": {"back": [], "front": [[3,9],[4,9],[5,9],[4,10]]},
+ "sway": 1,
+ "root": 8,
+ "length": "medium"
+}

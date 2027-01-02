@@ -267,6 +267,35 @@ def declared(look):
     return cols
 
 
+GLOW_SLACK = 4  # per channel: a glow's wash then its halos (and overlapping halos) blend a pixel more than once, each blend rounding down
+
+
+def glow_mix(look, c):
+    """Whether c is a declared colour blended toward a glow's colour more than once (TileCompose.glow: the wash, then each halo over
+    it): on the line from a ramp tone to the glow colour, within GLOW_SLACK a channel of rounding."""
+    g = [p for p in look["parts"] if p["kind"] == "glow"]
+    if not g:
+        return False
+    base = set()
+    for p in look["parts"] + [look["edge"]]:
+        for slot in p["slots"]:
+            r = [tuple(t[:3]) for t in tf.ramp(p, slot, look)]
+            base |= set(r)
+            for a, b in zip(r, r[1:]):  # (a sheen's lift lands between a ramp's tones before the glow blends over it)
+                base |= {tuple(a[i] + (b[i] - a[i]) * k // 8 for i in range(3)) for k in range(1, 8)}
+    for p in g:
+        col = p["colour"][:3]
+        for b in base:
+            span = [col[i] - b[i] for i in range(3)]
+            big = max(range(3), key=lambda i: abs(span[i]))
+            if span[big] == 0:
+                continue
+            a = (c[big] - b[big]) / span[big]
+            if -0.02 <= a <= 1.02 and all(abs(b[i] + span[i] * a - c[i]) <= GLOW_SLACK for i in range(3)):
+                return True
+    return False
+
+
 def colours_of(look, windows=MACRO * MACRO, variants=4):
     seen = {}
     frames = tf.look_frames(look)
@@ -283,6 +312,7 @@ def check_offramp(tid, look, seen=None):
     seen = seen if seen is not None else colours_of(look)
     ok = declared(look)
     bad = {c: wh for c, wh in seen.items() if c not in ok}
+    bad = {c: wh for c, wh in bad.items() if not glow_mix(look, c)}
     if bad:
         c, (w, v, f) = next(iter(bad.items()))
         return [finding("OFFRAMP", tid, "%d colours in no declared ramp, e.g. #%02x%02x%02x in window %d variant %d" % (len(bad), c[0], c[1], c[2], w, v), [("tile",)])]

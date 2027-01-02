@@ -16,5 +16,11 @@
  },
  "class": "tome",
  "rig": "folk",
- "hold": "grip"
+ "hold": "grip",
+ "reads": true,
+ "pages": {
+  "open": "Assets/parts/weapon/tome-page-open-ai.png",
+  "turn": "Assets/parts/weapon/tome-page-turn-ai.png",
+  "turn2": "Assets/parts/weapon/tome-page-turn2-ai.png"
+ }
 }

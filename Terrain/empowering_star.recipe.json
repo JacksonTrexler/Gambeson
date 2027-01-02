@@ -1,0 +1,768 @@
+{
+	"events": [
+		{
+			"a": "Empowering Star ??",
+			"k": "name",
+			"p": "name",
+			"say": "name Empowering Star ??",
+			"t": "Name",
+			"v": [
+				"Empowering Star ??"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": null,
+					"parts": {
+						"arr": [
+							{
+								"gid": "2becdc5f4350ca3590a4cd49ef3fa170",
+								"res": "res://Assets/tiles/parts/circuitface.tres"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 0,
+					"ramps": {
+						"dict": [],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"g": [
+				[
+					"art",
+					{
+						"obj": "Resource",
+						"props": {
+							"alpha": {
+								"f": 1.0
+							},
+							"edge": null,
+							"parts": {
+								"arr": [
+									{
+										"gid": "2becdc5f4350ca3590a4cd49ef3fa170",
+										"res": "res://Assets/tiles/parts/circuitface.tres"
+									}
+								],
+								"of": [
+									24,
+									"Resource",
+									"res://Scripts/Tiles/TilePart.gd"
+								]
+							},
+							"priority": 0,
+							"ramps": {
+								"dict": [],
+								"types": [
+									[
+										21,
+										"",
+										""
+									],
+									[
+										21,
+										"",
+										""
+									]
+								]
+							},
+							"variation": 16
+						},
+						"script": "res://Scripts/Tiles/TileLook.gd"
+					}
+				]
+			],
+			"k": "ground",
+			"p": "art",
+			"say": "ground circuitface",
+			"t": "Ground",
+			"v": [
+				"Circuit face ??"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": {
+						"gid": "589748a68b96b7fc7bb5cfd4b6507297",
+						"res": "res://Assets/tiles/parts/edge_grid.tres"
+					},
+					"parts": {
+						"arr": [
+							{
+								"gid": "2becdc5f4350ca3590a4cd49ef3fa170",
+								"res": "res://Assets/tiles/parts/circuitface.tres"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 0,
+					"ramps": {
+						"dict": [],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"k": "edge",
+			"p": "art",
+			"say": "edge edge_grid",
+			"t": "Edge",
+			"v": [
+				"Grid edge ??"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": {
+						"gid": "589748a68b96b7fc7bb5cfd4b6507297",
+						"res": "res://Assets/tiles/parts/edge_grid.tres"
+					},
+					"parts": {
+						"arr": [
+							{
+								"gid": "2becdc5f4350ca3590a4cd49ef3fa170",
+								"res": "res://Assets/tiles/parts/circuitface.tres"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 5,
+					"ramps": {
+						"dict": [],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"k": "over",
+			"p": "art",
+			"say": "over 5",
+			"t": "Over",
+			"v": [
+				"5"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": {
+						"gid": "589748a68b96b7fc7bb5cfd4b6507297",
+						"res": "res://Assets/tiles/parts/edge_grid.tres"
+					},
+					"parts": {
+						"arr": [
+							{
+								"gid": "2becdc5f4350ca3590a4cd49ef3fa170",
+								"res": "res://Assets/tiles/parts/circuitface.tres"
+							},
+							{
+								"gid": "fd1835eb5c097577c7db85338e7f04bd",
+								"res": "res://Assets/tiles/parts/bevel.tres"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 5,
+					"ramps": {
+						"dict": [],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"g": [
+				[
+					"art",
+					{
+						"obj": "Resource",
+						"props": {
+							"alpha": {
+								"f": 1.0
+							},
+							"edge": {
+								"gid": "589748a68b96b7fc7bb5cfd4b6507297",
+								"res": "res://Assets/tiles/parts/edge_grid.tres"
+							},
+							"parts": {
+								"arr": [
+									{
+										"gid": "2becdc5f4350ca3590a4cd49ef3fa170",
+										"res": "res://Assets/tiles/parts/circuitface.tres"
+									},
+									{
+										"gid": "fd1835eb5c097577c7db85338e7f04bd",
+										"res": "res://Assets/tiles/parts/bevel.tres"
+									}
+								],
+								"of": [
+									24,
+									"Resource",
+									"res://Scripts/Tiles/TilePart.gd"
+								]
+							},
+							"priority": 5,
+							"ramps": {
+								"dict": [],
+								"types": [
+									[
+										21,
+										"",
+										""
+									],
+									[
+										21,
+										"",
+										""
+									]
+								]
+							},
+							"variation": 16
+						},
+						"script": "res://Scripts/Tiles/TileLook.gd"
+					}
+				]
+			],
+			"k": "part bevel",
+			"p": "art",
+			"say": "part bevel",
+			"t": "Part Bevel",
+			"v": [
+				"Bevel ??"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": {
+						"gid": "589748a68b96b7fc7bb5cfd4b6507297",
+						"res": "res://Assets/tiles/parts/edge_grid.tres"
+					},
+					"parts": {
+						"arr": [
+							{
+								"gid": "2becdc5f4350ca3590a4cd49ef3fa170",
+								"res": "res://Assets/tiles/parts/circuitface.tres"
+							},
+							{
+								"gid": "fd1835eb5c097577c7db85338e7f04bd",
+								"res": "res://Assets/tiles/parts/bevel.tres"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 5,
+					"ramps": {
+						"dict": [
+							[
+								{
+									"sn": "ground"
+								},
+								{
+									"sn": "circuit.empower"
+								}
+							]
+						],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"g": [
+				[
+					"art",
+					{
+						"obj": "Resource",
+						"props": {
+							"alpha": {
+								"f": 1.0
+							},
+							"edge": {
+								"gid": "589748a68b96b7fc7bb5cfd4b6507297",
+								"res": "res://Assets/tiles/parts/edge_grid.tres"
+							},
+							"parts": {
+								"arr": [
+									{
+										"gid": "2becdc5f4350ca3590a4cd49ef3fa170",
+										"res": "res://Assets/tiles/parts/circuitface.tres"
+									},
+									{
+										"gid": "fd1835eb5c097577c7db85338e7f04bd",
+										"res": "res://Assets/tiles/parts/bevel.tres"
+									}
+								],
+								"of": [
+									24,
+									"Resource",
+									"res://Scripts/Tiles/TilePart.gd"
+								]
+							},
+							"priority": 5,
+							"ramps": {
+								"dict": [
+									[
+										{
+											"sn": "ground"
+										},
+										{
+											"sn": "circuit.empower"
+										}
+									]
+								],
+								"types": [
+									[
+										21,
+										"",
+										""
+									],
+									[
+										21,
+										"",
+										""
+									]
+								]
+							},
+							"variation": 16
+						},
+						"script": "res://Scripts/Tiles/TileLook.gd"
+					}
+				]
+			],
+			"k": "tint",
+			"p": "art",
+			"say": "tint circuit.empower",
+			"t": "Tint",
+			"v": [
+				"Circuit.empower"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": {
+						"gid": "589748a68b96b7fc7bb5cfd4b6507297",
+						"res": "res://Assets/tiles/parts/edge_grid.tres"
+					},
+					"parts": {
+						"arr": [
+							{
+								"gid": "2becdc5f4350ca3590a4cd49ef3fa170",
+								"res": "res://Assets/tiles/parts/circuitface.tres"
+							},
+							{
+								"gid": "fd1835eb5c097577c7db85338e7f04bd",
+								"res": "res://Assets/tiles/parts/bevel.tres"
+							},
+							{
+								"gid": "c5b6782c8cf50195031dedbb5d8a1e41",
+								"res": "res://Assets/tiles/parts/glow.tres"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 5,
+					"ramps": {
+						"dict": [
+							[
+								{
+									"sn": "ground"
+								},
+								{
+									"sn": "circuit.empower"
+								}
+							]
+						],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"g": [
+				[
+					"art",
+					{
+						"obj": "Resource",
+						"props": {
+							"alpha": {
+								"f": 1.0
+							},
+							"edge": {
+								"gid": "589748a68b96b7fc7bb5cfd4b6507297",
+								"res": "res://Assets/tiles/parts/edge_grid.tres"
+							},
+							"parts": {
+								"arr": [
+									{
+										"gid": "2becdc5f4350ca3590a4cd49ef3fa170",
+										"res": "res://Assets/tiles/parts/circuitface.tres"
+									},
+									{
+										"gid": "fd1835eb5c097577c7db85338e7f04bd",
+										"res": "res://Assets/tiles/parts/bevel.tres"
+									},
+									{
+										"gid": "c5b6782c8cf50195031dedbb5d8a1e41",
+										"res": "res://Assets/tiles/parts/glow.tres"
+									}
+								],
+								"of": [
+									24,
+									"Resource",
+									"res://Scripts/Tiles/TilePart.gd"
+								]
+							},
+							"priority": 5,
+							"ramps": {
+								"dict": [
+									[
+										{
+											"sn": "ground"
+										},
+										{
+											"sn": "circuit.empower"
+										}
+									]
+								],
+								"types": [
+									[
+										21,
+										"",
+										""
+									],
+									[
+										21,
+										"",
+										""
+									]
+								]
+							},
+							"variation": 16
+						},
+						"script": "res://Scripts/Tiles/TileLook.gd"
+					}
+				],
+				[
+					"tags",
+					{
+						"arr": [
+							{
+								"sn": "light"
+							}
+						],
+						"of": [
+							21,
+							"",
+							""
+						]
+					}
+				]
+			],
+			"k": "glow",
+			"p": "art",
+			"say": "glow 1",
+			"t": "Glow",
+			"v": [
+				"1"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"alpha": {
+						"f": 1.0
+					},
+					"edge": {
+						"gid": "589748a68b96b7fc7bb5cfd4b6507297",
+						"res": "res://Assets/tiles/parts/edge_grid.tres"
+					},
+					"parts": {
+						"arr": [
+							{
+								"gid": "2becdc5f4350ca3590a4cd49ef3fa170",
+								"res": "res://Assets/tiles/parts/circuitface.tres"
+							},
+							{
+								"gid": "fd1835eb5c097577c7db85338e7f04bd",
+								"res": "res://Assets/tiles/parts/bevel.tres"
+							},
+							{
+								"gid": "c5b6782c8cf50195031dedbb5d8a1e41",
+								"res": "res://Assets/tiles/parts/glow.tres"
+							},
+							{
+								"gid": "c0c58186a9f333042e4898b1a0db4d8b",
+								"res": "res://Assets/tiles/parts/sym_chevrons.tres"
+							}
+						],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Tiles/TilePart.gd"
+						]
+					},
+					"priority": 5,
+					"ramps": {
+						"dict": [
+							[
+								{
+									"sn": "ground"
+								},
+								{
+									"sn": "circuit.empower"
+								}
+							]
+						],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								21,
+								"",
+								""
+							]
+						]
+					},
+					"variation": 16
+				},
+				"script": "res://Scripts/Tiles/TileLook.gd"
+			},
+			"g": [
+				[
+					"art",
+					{
+						"obj": "Resource",
+						"props": {
+							"alpha": {
+								"f": 1.0
+							},
+							"edge": {
+								"gid": "589748a68b96b7fc7bb5cfd4b6507297",
+								"res": "res://Assets/tiles/parts/edge_grid.tres"
+							},
+							"parts": {
+								"arr": [
+									{
+										"gid": "2becdc5f4350ca3590a4cd49ef3fa170",
+										"res": "res://Assets/tiles/parts/circuitface.tres"
+									},
+									{
+										"gid": "fd1835eb5c097577c7db85338e7f04bd",
+										"res": "res://Assets/tiles/parts/bevel.tres"
+									},
+									{
+										"gid": "c5b6782c8cf50195031dedbb5d8a1e41",
+										"res": "res://Assets/tiles/parts/glow.tres"
+									},
+									{
+										"gid": "c0c58186a9f333042e4898b1a0db4d8b",
+										"res": "res://Assets/tiles/parts/sym_chevrons.tres"
+									}
+								],
+								"of": [
+									24,
+									"Resource",
+									"res://Scripts/Tiles/TilePart.gd"
+								]
+							},
+							"priority": 5,
+							"ramps": {
+								"dict": [
+									[
+										{
+											"sn": "ground"
+										},
+										{
+											"sn": "circuit.empower"
+										}
+									]
+								],
+								"types": [
+									[
+										21,
+										"",
+										""
+									],
+									[
+										21,
+										"",
+										""
+									]
+								]
+							},
+							"variation": 16
+						},
+						"script": "res://Scripts/Tiles/TileLook.gd"
+					}
+				],
+				[
+					"look",
+					{
+						"h": 32,
+						"img": "Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/8oxs//KMbP/yjGz/8oxs//KMbP/yjGz/8oxs//KMbP/yjGz/8oxs//KMbP/yjGz/8oxs//KMbP/yjGz/8oxs//KMbP/yjGz/8oxs//KMbP/yjGz/8oxs//KMbP/yjGz/8oxs//KMbP/yjGz/8oxs//KMbP+KHiL/Sg8S/0oPEv/yjGz/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/ylA7/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/4oeIv9KDxL/Sg8S//KMbP/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8pQO//NWkH/ylA7/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/ih4i/0oPEv9KDxL/8oxs/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/KUDv/zVpB/89kR//NWkH/ylA7/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf+KHiL/Sg8S/0oPEv/yjGz/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/ylA7/81aQf/PZEf/0m5N/89kR//NWkH/ylA7/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/4oeIv9KDxL/Sg8S//KMbP/IRjX/yEY1/8hGNf/IRjX/yEY1/8pQO//NWkH/z2RH/9JuTf/eoGv/0m5N/89kR//NWkH/ylA7/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/ih4i/0oPEv9KDxL/8oxs/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8pQO//NWkH/z2RH/9JuTf/PZEf/zVpB/8pQO//IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf+KHiL/Sg8S/0oPEv/yjGz/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8pQO//NWkH/z2RH/81aQf/KUDv/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/4oeIv9KDxL/Sg8S//KMbP/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8pQO//NWkH/ylA7/8hGNf/IRjX//////8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/ih4i/0oPEv9KDxL/8oxs/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8pQO//IRjX/yEY1///////u8ff//////8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf+KHiL/Sg8S/0oPEv/yjGz/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf//////7vH3/+7x9//u8ff//////8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/4oeIv9KDxL/Sg8S//KMbP/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX//////+7x9//u8ff/7vH3/+7x9//u8ff//////8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/ih4i/0oPEv9KDxL/8oxs/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1///////u8ff/7vH3/+7x9/8qKjb//////+7x9//u8ff//////8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf+KHiL/Sg8S/0oPEv/yjGz/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf//////7vH3/+7x9//u8ff/Kio2/yoqNv/IRjX//////+7x9//u8ff//////8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/4oeIv9KDxL/Sg8S//KMbP/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX//////+7x9//u8ff/7vH3/yoqNv8qKjb//////8hGNf/IRjX//////+7x9//u8ff//////8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/ih4i/0oPEv9KDxL/8oxs/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf//////7vH3/+7x9/8qKjb/Kio2///////u8ff//////8hGNf/IRjX//////+7x9//u8ff/Kio2/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf+KHiL/Sg8S/0oPEv/yjGz/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1///////u8ff/Kio2/yoqNv//////7vH3/+7x9//u8ff//////8hGNf/IRjX//////+7x9/8qKjb/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/4oeIv9KDxL/Sg8S//KMbP/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX//////yoqNv8qKjb//////+7x9//u8ff/Kio2///////u8ff//////8hGNf/IRjX//////yoqNv/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/ih4i/0oPEv9KDxL/8oxs/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/Kio2///////u8ff/7vH3/yoqNv8qKjb/yEY1///////u8ff//////8hGNf/IRjX/Kio2/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf+KHiL/Sg8S/0oPEv/yjGz/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf//////7vH3/+7x9/8qKjb/Kio2/8hGNf/IRjX/yEY1///////u8ff//////8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/4oeIv9KDxL/Sg8S//KMbP/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX//////+7x9//u8ff/Kio2/yoqNv/IRjX/yEY1/8hGNf/IRjX/yEY1///////u8ff//////8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/ih4i/0oPEv9KDxL/8oxs/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/Kio2/yoqNv8qKjb/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/yoqNv8qKjb/Kio2/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8pQO/+KHiL/Sg8S/0oPEv/yjGz/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/KUDv/zVpB/4oeIv9KDxL/Sg8S//KMbP/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/ylA7/81aQf/PZEf/ih4i/0oPEv9KDxL/8oxs/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8pQO//NWkH/z2RH/9JuTf+KHiL/Sg8S/0oPEv/yjGz/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/KUDv/zVpB/89kR//Sbk3/3qBr/4oeIv9KDxL/Sg8S//KMbP/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/KUDv/zVpB/89kR//Sbk3/ih4i/0oPEv9KDxL/8oxs/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/IRjX/yEY1/8hGNf/KUDv/zVpB/89kR/+KHiL/Sg8S/0oPEv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv9KDxL/Sg8S/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/4oeIv+KHiL/ih4i/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/0oPEv9KDxL/Sg8S/w==",
+						"w": 32
+					}
+				]
+			],
+			"k": "part sym_chevrons",
+			"p": "art",
+			"say": "part sym_chevrons",
+			"t": "Part Sym Chevrons",
+			"v": [
+				"Chevron symbol ??"
+			]
+		},
+		{
+			"a": {
+				"arr": [
+					{
+						"gid": "9c63cb55f18232d64ef291acf9ba5e85",
+						"res": "res://Effects/empower.tres"
+					}
+				],
+				"of": [
+					24,
+					"Resource",
+					"res://Scripts/Effect.gd"
+				]
+			},
+			"k": "on_turn_end empower",
+			"p": "at_end",
+			"say": "on_turn_end empower",
+			"t": "On turn end Empower",
+			"v": [
+				"Empower"
+			]
+		}
+	],
+	"kind": "terrain"
+}

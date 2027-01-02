@@ -1,0 +1,869 @@
+{
+ "staffs": {
+  "_note": "Staffs built from parts (Util/folk_staff.py writes this; addons/paperdoll/folk_staff.gd reads it; docs/folk/weapons.md 'Staff builder'). heads: pixel maps per drawing (n, nne, ne): 1-4 wood, a-d metal, DMLH gem, o the socket, ^ the shaft's top. shafts: per pixel from the head down, wob (-0+), tone, left/right knots, twin (a second column). feet: from the bottom up. cores: the element drawn live in the socket (5x5 frames centred on it, 1 core .. 4 edge tone), rest between casts, lit while a spell is held. ??",
+  "woods": {
+   "oak": [
+    "#33261a",
+    "#4e3a26",
+    "#6a5236",
+    "#8a7048"
+   ],
+   "ash": [
+    "#4e463a",
+    "#6c604e",
+    "#8c7e68",
+    "#ae9f86"
+   ],
+   "ebony": [
+    "#221c20",
+    "#352c30",
+    "#4a3e42",
+    "#665658"
+   ],
+   "yew": [
+    "#3c1e18",
+    "#5a2e22",
+    "#784230",
+    "#965a40"
+   ],
+   "bone": [
+    "#58564c",
+    "#7a7666",
+    "#9c9682",
+    "#c0b9a2"
+   ]
+  },
+  "metals": {
+   "brass": [
+    "#5a4620",
+    "#86702f",
+    "#b29848",
+    "#dcc474"
+   ],
+   "iron": [
+    "#28282e",
+    "#42424a",
+    "#60606a",
+    "#88888f"
+   ],
+   "silver": [
+    "#565e6c",
+    "#848c9c",
+    "#b0b8c6",
+    "#e0e6ee"
+   ],
+   "gold": [
+    "#664610",
+    "#9c7416",
+    "#d0a42c",
+    "#f6dc7c"
+   ],
+   "bronze": [
+    "#462e16",
+    "#6a4826",
+    "#906438",
+    "#b48854"
+   ]
+  },
+  "gems": {
+   "ruby": [
+    "#5a1018",
+    "#9a1e2a",
+    "#d83a44",
+    "#ffb0b0"
+   ],
+   "sapphire": [
+    "#142a5e",
+    "#22489c",
+    "#3c78dc",
+    "#b4d8ff"
+   ],
+   "emerald": [
+    "#0e4024",
+    "#1a7040",
+    "#30a85c",
+    "#b0f0c4"
+   ],
+   "amethyst": [
+    "#3a2f6e",
+    "#5b4aa8",
+    "#8f7fe0",
+    "#e6e0ff"
+   ],
+   "topaz": [
+    "#6a3c0c",
+    "#b06c14",
+    "#f0a830",
+    "#fff0b0"
+   ]
+  },
+  "heads": {
+   "plain": {
+    "n": [
+     ".o.",
+     ".3.",
+     "321",
+     ".2.",
+     ".b.",
+     ".^."
+    ],
+    "nne": [
+     "..o",
+     ".3.",
+     "321",
+     ".2.",
+     ".b.",
+     "^.."
+    ],
+    "ne": [
+     "..o.",
+     ".33.",
+     ".21.",
+     "b...",
+     "^..."
+    ]
+   },
+   "crescent": {
+    "n": [
+     ".3...2.",
+     "3.....2",
+     "3..o..1",
+     "23...21",
+     ".23321.",
+     "...2...",
+     "...^..."
+    ],
+    "nne": [
+     "..3....",
+     ".3....2",
+     "3.....2",
+     "3..o..1",
+     "23...1.",
+     ".2321..",
+     ".2.....",
+     ".^....."
+    ],
+    "ne": [
+     "..3.....",
+     ".3......",
+     "3.......",
+     "3..o...2",
+     "3......1",
+     "23...21.",
+     ".2321...",
+     "^......."
+    ]
+   },
+   "cradle": {
+    "n": [
+     ".c...b.",
+     ".c.o.a.",
+     ".cb.ba.",
+     "..cba..",
+     "...2...",
+     "...^..."
+    ],
+    "nne": [
+     "..c...b",
+     ".c..o.a",
+     ".cb..ba",
+     "..cbba.",
+     "..2....",
+     "..^...."
+    ],
+    "ne": [
+     "..c....",
+     ".c...b.",
+     ".c.o..a",
+     ".cb..a.",
+     "..cba..",
+     ".2.....",
+     "^......"
+    ]
+   },
+   "fork": {
+    "n": [
+     "3...2",
+     "3.o.1",
+     ".3.2.",
+     "..2..",
+     "..^.."
+    ],
+    "nne": [
+     ".3...2",
+     ".3.o.1",
+     "..3.1.",
+     "..22..",
+     "..2...",
+     ".^...."
+    ],
+    "ne": [
+     "..3...",
+     ".3..2.",
+     ".3.o.1",
+     "..32..",
+     ".2....",
+     "^....."
+    ]
+   },
+   "ring": {
+    "n": [
+     ".cbb.",
+     "c...a",
+     "c.o.a",
+     "b...a",
+     ".baa.",
+     "..2..",
+     "..^.."
+    ],
+    "nne": [
+     "..cbb.",
+     ".c...a",
+     ".c.o.a",
+     ".b...a",
+     "..baa.",
+     "..2...",
+     ".^...."
+    ],
+    "ne": [
+     "..cbb.",
+     ".c...a",
+     ".c.o.a",
+     ".b...a",
+     "..baa.",
+     ".2....",
+     "^....."
+    ]
+   },
+   "crystal": {
+    "n": [
+     "..H..",
+     ".HLM.",
+     ".LoD.",
+     ".LMD.",
+     ".MMD.",
+     "c.D.a",
+     ".cba.",
+     "..^.."
+    ],
+    "nne": [
+     "...H.",
+     "..HLM",
+     "..LoD",
+     ".LMD.",
+     ".MMD.",
+     "c.D.a",
+     ".cba.",
+     ".^..."
+    ],
+    "ne": [
+     "....HH",
+     "...HLM",
+     "..LoMD",
+     ".LMDD.",
+     "cMDD..",
+     ".c.a..",
+     ".ba...",
+     "^....."
+    ]
+   }
+  },
+  "head_core": {
+   "plain": "none",
+   "crescent": "spell",
+   "cradle": "spell",
+   "fork": "spell",
+   "ring": "spell",
+   "crystal": "spell"
+  },
+  "gem_core": [
+   [
+    0,
+    -1,
+    "L"
+   ],
+   [
+    -1,
+    0,
+    "L"
+   ],
+   [
+    0,
+    0,
+    "M"
+   ],
+   [
+    1,
+    0,
+    "D"
+   ],
+   [
+    0,
+    1,
+    "D"
+   ]
+  ],
+  "shafts": {
+   "straight": {
+    "wob": "0",
+    "tone": "2",
+    "left": ".",
+    "right": "."
+   },
+   "gnarled": {
+    "wob": "0000000-------0000000000",
+    "tone": "3223212232221322321223212",
+    "left": ".3..........3...........",
+    "right": "......1...........1....."
+   },
+   "knotted": {
+    "wob": "0",
+    "tone": "22212222122",
+    "left": "...3.......",
+    "right": "....1......"
+   },
+   "twisted": {
+    "wob": "0",
+    "tone": "3321",
+    "left": ".",
+    "right": ".",
+    "twin": "1233"
+   },
+   "shod": {
+    "wob": "0",
+    "tone": "22da222222222da2222222",
+    "left": ".",
+    "right": "."
+   }
+  },
+  "feet": {
+   "plain": {
+    "tone": "1",
+    "left": ".",
+    "right": "."
+   },
+   "cap": {
+    "tone": "ab",
+    "left": "..",
+    "right": ".."
+   },
+   "spike": {
+    "tone": "cba",
+    "left": "..c",
+    "right": "..a"
+   }
+  },
+  "lines": {
+   "n": {
+    "top": 0,
+    "foot": 26
+   },
+   "nne": {
+    "top": 0,
+    "foot": 25
+   },
+   "ne": {
+    "top": 2,
+    "foot": 22
+   }
+  },
+  "canvas": [
+   24,
+   28
+  ],
+  "presets": {
+   "gnarled-crescent": {
+    "shaft": "gnarled",
+    "head": "crescent",
+    "foot": "plain",
+    "wood": "oak",
+    "metal": "brass",
+    "gem": "ruby",
+    "core": "spell"
+   },
+   "ash-cradle": {
+    "shaft": "straight",
+    "head": "cradle",
+    "foot": "cap",
+    "wood": "ash",
+    "metal": "silver",
+    "gem": "sapphire",
+    "core": "gem"
+   },
+   "yew-fork": {
+    "shaft": "knotted",
+    "head": "fork",
+    "foot": "plain",
+    "wood": "yew",
+    "metal": "bronze",
+    "gem": "emerald",
+    "core": "spell"
+   },
+   "ebony-ring": {
+    "shaft": "twisted",
+    "head": "ring",
+    "foot": "spike",
+    "wood": "ebony",
+    "metal": "iron",
+    "gem": "amethyst",
+    "core": "spell"
+   },
+   "iron-crystal": {
+    "shaft": "shod",
+    "head": "crystal",
+    "foot": "spike",
+    "wood": "ash",
+    "metal": "iron",
+    "gem": "sapphire",
+    "core": "gem"
+   }
+  },
+  "default": {
+   "shaft": "gnarled",
+   "head": "crescent",
+   "foot": "plain",
+   "wood": "oak",
+   "metal": "brass",
+   "gem": "ruby",
+   "core": "spell"
+  },
+  "titles": {
+   "shaft": {
+    "straight": "straight",
+    "gnarled": "gnarled",
+    "knotted": "knotted",
+    "twisted": "twisted",
+    "shod": "iron-shod"
+   },
+   "head": {
+    "plain": "plain",
+    "crescent": "crescent",
+    "cradle": "orb cradle",
+    "fork": "forked",
+    "ring": "ring",
+    "crystal": "crystal"
+   }
+  },
+  "cores": {
+   "embers": {
+    "_": "a ball of fire: a bright heart, a licking flame over it, flickering",
+    "lit": [
+     [
+      ".....",
+      "..3..",
+      ".323.",
+      ".212.",
+      "..3.."
+     ],
+     [
+      ".....",
+      ".3...",
+      ".223.",
+      ".212.",
+      "..3.."
+     ],
+     [
+      "..4..",
+      "..3..",
+      ".213.",
+      ".312.",
+      "..3.."
+     ],
+     [
+      ".....",
+      "...3.",
+      ".322.",
+      ".212.",
+      "..3.."
+     ]
+    ],
+    "rest": [
+     [
+      ".....",
+      ".....",
+      "..3..",
+      "..4..",
+      "....."
+     ],
+     [
+      ".....",
+      ".....",
+      "..4..",
+      "..3..",
+      "....."
+     ]
+    ]
+   },
+   "lightning": {
+    "_": "a crackling spark: a white point, arcs jumping round it",
+    "lit": [
+     [
+      ".....",
+      ".3...",
+      "..13.",
+      ".3...",
+      "....."
+     ],
+     [
+      ".....",
+      "...3.",
+      ".31..",
+      "...3.",
+      "....."
+     ],
+     [
+      "...3.",
+      "..3..",
+      "..1..",
+      "..3..",
+      ".3..."
+     ],
+     [
+      ".....",
+      ".3.3.",
+      "..1..",
+      ".3.3.",
+      "....."
+     ]
+    ],
+    "rest": [
+     [
+      ".....",
+      ".....",
+      "..3..",
+      ".....",
+      "....."
+     ],
+     [
+      ".....",
+      ".....",
+      "..4..",
+      ".....",
+      "....."
+     ]
+    ]
+   },
+   "frost": {
+    "_": "a frost shard: a pale diamond, a glint turning on it",
+    "lit": [
+     [
+      ".....",
+      "..2..",
+      ".213.",
+      "..3..",
+      "....."
+     ],
+     [
+      ".....",
+      "..3..",
+      ".312.",
+      "..2..",
+      "....."
+     ],
+     [
+      ".....",
+      "..2..",
+      ".312.",
+      "..3..",
+      "....."
+     ],
+     [
+      ".....",
+      "..3..",
+      ".213.",
+      "..2..",
+      "....."
+     ]
+    ],
+    "rest": [
+     [
+      ".....",
+      ".....",
+      "..3..",
+      "..4..",
+      "....."
+     ],
+     [
+      ".....",
+      ".....",
+      "..3..",
+      "..4..",
+      "....."
+     ]
+    ]
+   },
+   "radiant": {
+    "_": "a radiant mote: a white point and four rays, pulsing",
+    "lit": [
+     [
+      ".....",
+      "..3..",
+      ".313.",
+      "..3..",
+      "....."
+     ],
+     [
+      ".....",
+      "..2..",
+      ".212.",
+      "..2..",
+      "....."
+     ],
+     [
+      ".....",
+      ".4.4.",
+      "..1..",
+      ".4.4.",
+      "....."
+     ],
+     [
+      ".....",
+      "..2..",
+      ".212.",
+      "..2..",
+      "....."
+     ]
+    ],
+    "rest": [
+     [
+      ".....",
+      ".....",
+      "..2..",
+      ".....",
+      "....."
+     ],
+     [
+      ".....",
+      ".....",
+      "..3..",
+      ".....",
+      "....."
+     ]
+    ]
+   },
+   "shadow": {
+    "_": "a shadow wisp: a dark knot, a curl of smoke rising off it",
+    "lit": [
+     [
+      ".....",
+      "..3..",
+      ".434.",
+      ".343.",
+      "....."
+     ],
+     [
+      ".....",
+      ".3...",
+      ".443.",
+      ".344.",
+      "....."
+     ],
+     [
+      "..3..",
+      "...3.",
+      ".434.",
+      ".443.",
+      "....."
+     ],
+     [
+      ".....",
+      "..3..",
+      ".344.",
+      ".434.",
+      "....."
+     ]
+    ],
+    "rest": [
+     [
+      ".....",
+      ".....",
+      "..4..",
+      "..4..",
+      "....."
+     ],
+     [
+      ".....",
+      ".....",
+      "..4..",
+      ".....",
+      "....."
+     ]
+    ]
+   },
+   "arcane": {
+    "_": "an arcane orb: a round glow, a bright fleck circling",
+    "lit": [
+     [
+      ".....",
+      ".....",
+      ".213.",
+      ".334.",
+      "....."
+     ],
+     [
+      ".....",
+      ".....",
+      ".321.",
+      ".433.",
+      "....."
+     ],
+     [
+      ".....",
+      ".....",
+      ".332.",
+      ".412.",
+      "....."
+     ],
+     [
+      ".....",
+      ".....",
+      ".433.",
+      ".213.",
+      "....."
+     ]
+    ],
+    "rest": [
+     [
+      ".....",
+      ".....",
+      "..3..",
+      "..4..",
+      "....."
+     ],
+     [
+      ".....",
+      ".....",
+      "..4..",
+      "..3..",
+      "....."
+     ]
+    ]
+   },
+   "venom": {
+    "_": "a venom bead: a round drop, a drip gathering under it",
+    "lit": [
+     [
+      ".....",
+      ".....",
+      ".213.",
+      ".334.",
+      "....."
+     ],
+     [
+      ".....",
+      ".....",
+      ".213.",
+      ".334.",
+      "..4.."
+     ],
+     [
+      ".....",
+      ".....",
+      ".213.",
+      ".334.",
+      "..3.."
+     ],
+     [
+      ".....",
+      ".....",
+      ".313.",
+      ".234.",
+      "....."
+     ]
+    ],
+    "rest": [
+     [
+      ".....",
+      ".....",
+      "..3..",
+      "..4..",
+      "....."
+     ],
+     [
+      ".....",
+      ".....",
+      "..3..",
+      "..4..",
+      "....."
+     ]
+    ]
+   }
+  },
+  "elements": {
+   "fire": [
+    "embers",
+    "fire"
+   ],
+   "embers": [
+    "embers",
+    "fire"
+   ],
+   "storm": [
+    "lightning",
+    "storm"
+   ],
+   "lightning": [
+    "lightning",
+    "storm"
+   ],
+   "sparking": [
+    "lightning",
+    "storm"
+   ],
+   "frost": [
+    "frost",
+    "frost"
+   ],
+   "holy": [
+    "radiant",
+    "holy"
+   ],
+   "radiant": [
+    "radiant",
+    "holy"
+   ],
+   "buff": [
+    "radiant",
+    "buff"
+   ],
+   "shadow": [
+    "shadow",
+    "shadow"
+   ],
+   "arcane": [
+    "arcane",
+    "arcane"
+   ],
+   "nature": [
+    "venom",
+    "nature"
+   ],
+   "venom": [
+    "venom",
+    "nature"
+   ],
+   "curse": [
+    "venom",
+    "curse"
+   ]
+  },
+  "lit_stages": [
+   "charge",
+   "gather",
+   "hold",
+   "release",
+   "channel",
+   "sustain",
+   "cast"
+  ],
+  "keys": [
+   "shaft",
+   "head",
+   "foot",
+   "wood",
+   "metal",
+   "gem",
+   "core"
+  ]
+ }
+}

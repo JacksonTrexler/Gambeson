@@ -1,0 +1,57 @@
+{
+ "title": "energetic fighter with long bouncy curls ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "nimble",
+ "species": "human",
+ "body": "medium",
+ "modifiers": [
+  "energetic"
+ ],
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/cuirass-ai.png",
+  "Assets/uv/pieces/folk/gauntlets-ai.png",
+  "Assets/uv/pieces/folk/belt-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "hair_spec": {
+  "style": "curly",
+  "length": "long",
+  "seg_len": 4,
+  "seg_var": 0,
+  "volume": 2,
+  "sway": 2,
+  "ramp": "#c86a30",
+  "seed": 5
+ },
+ "weapon": "Assets/parts-sample/duelist-sword-nne-ai.png",
+ "offhand": "Assets/parts/weapon/round-shield-nne-ai.png",
+ "ramps": {
+  "skin": "#e0b090",
+  "eye": "#40a040",
+  "hair": "#c86a30",
+  "armor": "steel",
+  "pants": "slate",
+  "boots": "brown"
+ },
+ "material_tags": {
+  "hair": [
+   "bouncy"
+  ]
+ },
+ "part_tags": {
+  "arm_r": [
+   "fast_motion=2"
+  ],
+  "main": [
+   "light=#ffd8a0",
+   "light_radius=22",
+   "light_power=60",
+   "flicker=1"
+  ]
+ }
+}

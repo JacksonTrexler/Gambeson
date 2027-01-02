@@ -49,6 +49,18 @@
     "#9f461b",
     "#cb6729",
     "#ec9244"
+   ],
+   "dark_brown": [
+    "#1c110c",
+    "#33211a",
+    "#4d3226",
+    "#694634"
+   ],
+   "raven": [
+    "#0f0e15",
+    "#1d1b27",
+    "#2e2b3c",
+    "#47425a"
    ]
   },
   "styles": {
@@ -91,7 +103,28 @@
     "stiffness": 60,
     "spikes": 5,
     "spike_len": 3
-   }
+   },
+   "wavy": {
+    "crown": 1,
+    "volume": 1,
+    "length": "long",
+    "fringe": 1,
+    "wave": 2,
+    "wave_len": 3
+   },
+   "crop": {
+    "crown": 1,
+    "volume": 0,
+    "length": "short",
+    "fringe": 0
+   },
+   "buzz": {
+    "crown": 1,
+    "volume": 0,
+    "length": "short",
+    "fringe": 0
+   },
+   "bald": {}
   },
   "beard": {
    "sway": 1
@@ -106,7 +139,9 @@
    "beard-flowing": "flowing",
    "flowing-beard": "flowing",
    "wizard": "flowing",
-   "sage": "flowing"
+   "sage": "flowing",
+   "mustache": "mustache",
+   "beard-medium": "medium"
   },
   "parts": [
    {
@@ -297,7 +332,115 @@
     "tags": [
      "sage"
     ]
+   },
+   {
+    "id": "gen-hair-curly-long-darkbrown-frame",
+    "face": "smooth",
+    "kind": "hair",
+    "spec": {
+     "style": "curly",
+     "ramp": "dark_brown",
+     "length": "long",
+     "curl": "medium",
+     "frame": 1,
+     "seed": 11
+    },
+    "title": "long dark brown curls framing the face"
+   },
+   {
+    "id": "gen-hair-wavy-long-chestnut",
+    "face": "purple-hair",
+    "kind": "hair",
+    "spec": {
+     "style": "wavy",
+     "ramp": "chestnut",
+     "frame": 1,
+     "seed": 12
+    },
+    "title": "long chestnut waves"
+   },
+   {
+    "id": "gen-hair-curly-tight-mid-black",
+    "face": "halfling",
+    "kind": "hair",
+    "spec": {
+     "style": "curly",
+     "ramp": "black",
+     "length": "mid",
+     "curl": "tight",
+     "seed": 13
+    },
+    "title": "tight black curls to mid length"
+   },
+   {
+    "id": "gen-hair-curly-loose-waist-auburn",
+    "face": "smooth",
+    "kind": "hair",
+    "spec": {
+     "style": "curly",
+     "ramp": "auburn",
+     "length": "waist",
+     "curl": "loose",
+     "frame": 1,
+     "seed": 14
+    },
+    "title": "loose auburn curls to the waist"
+   },
+   {
+    "id": "gen-hair-crop-blond",
+    "face": "green-cap",
+    "kind": "hair",
+    "spec": {
+     "style": "crop",
+     "ramp": "blond"
+    },
+    "title": "cropped blond hair"
+   },
+   {
+    "id": "gen-hair-buzz-black",
+    "face": "smooth",
+    "kind": "hair",
+    "spec": {
+     "style": "buzz",
+     "ramp": "black"
+    },
+    "title": "black buzz cut"
+   },
+   {
+    "id": "gen-hair-long-raven-frame",
+    "face": "smooth",
+    "kind": "hair",
+    "spec": {
+     "style": "long",
+     "ramp": "raven",
+     "length": 10,
+     "frame": 2,
+     "fringe": 2,
+     "seed": 15
+    },
+    "title": "very long raven hair with bangs, framing the face"
+   },
+   {
+    "id": "gen-beard-mustache-brunette",
+    "face": "brown-hair",
+    "kind": "beard",
+    "spec": {
+     "length": "mustache",
+     "ramp": "brunette"
+    },
+    "title": "brunette moustache"
+   },
+   {
+    "id": "gen-beard-medium-darkbrown",
+    "face": "messy",
+    "kind": "beard",
+    "spec": {
+     "length": "medium",
+     "ramp": "dark_brown"
+    },
+    "title": "medium dark brown beard"
    }
-  ]
+  ],
+  "_round23": "Jackson, 2027-01-01: \"hair with longer / more components based on parameters\", \"long curly dark brown hair that frames the face\", \"long wavy hair (curls / curl tightness tags or config?\", \"bald / very short hair options\", \"mustache\", \"short - medium beard\". Styles wavy (long, wave 2: the curtain swings two columns every wave_len rows), crop (short, no volume, high hairline), buzz (the scalp's outline only, stippled), bald (no hair). length: a name (short 0, chin 1, shoulder 3, mid 5, long 8, waist 11) or rows past the jaw. curl: loose, medium, tight (or 0..100) sets a curly style's seg_len (4, 3, 2) unless the spec gives one. frame (1 or 2): locks that frame the face, one past its front edge behind it and one over the near cheek below the eyes, down to the hair's length (curls on curly hair). Beards: mustache (the moustache alone), medium (three rows under the chin, squared)."
  }
 }

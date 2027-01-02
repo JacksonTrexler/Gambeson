@@ -140,6 +140,8 @@ def part(a):
         was = tf.PART_DEF[k]
         if re.fullmatch(r"Vector2i?\(.*\)", v):  # a constructor as written: offset=Vector2i(10, 10)
             d.props.append("%s = %s" % (k, v))
+        elif isinstance(was, list) and k == "bleeds":  # ground part ids a grid edge creeps into
+            d.props.append("%s = Array[StringName]([%s])" % (k, ", ".join('&"%s"' % x.strip() for x in v.split(","))))
         elif isinstance(was, list):
             d.props.append("%s = Array[float]([%s])" % (k, ", ".join(repr(float(x)) for x in v.split(","))))
         elif isinstance(was, bool):

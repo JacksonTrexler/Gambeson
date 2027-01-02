@@ -50,11 +50,12 @@
   ],
   "horns": 0,
   "id": "gold-ruby",
+  "peak": 0,
   "tags": [
    "metallic"
   ]
  },
- "garb_sig": "ce321637",
+ "garb_sig": "9cb92d0f",
  "garb_head": "Assets/uv/parts/folk/smooth-face-ai.png",
  "_garb": "Util/folk_garb.py circlet: fitted to garb_head; its gem and horns take its tags, then their own"
 }

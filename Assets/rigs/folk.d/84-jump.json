@@ -1,0 +1,919 @@
+{
+ "_jump": "the jump attack (FolkCombat.with_jump, docs/folk/combat.md 'Jump attack'; AI-authored ??). Jackson, 2026-12-28: 'animation for 1.5h jump attack: unit tenses, crouches, smeared jump > unit in the air 1-2 hands above head with weapon raised above, mouth open > then smeared landing attack with unit ending in near knelt position, weapon ending in front held low, face tilted down such that hair covers it/face > recover / for 1h version use 1 hand with other adjusting for leverage / still holding offhand'. combat.jump.two: keys for a set held in two hands (two, hold: both hands on the weapon); one: the weapon arm, the other arm posing itself (own_hand: its item kept in hand) for balance in the air and braced at the landing. Each key a whole pose; phased like every attack (combat.phase.stages has the jump's stages; launch smears the body as it springs, phase.launch_smear) ??",
+ "combat": {
+  "jump": {
+   "title": "jump attack ??",
+   "fps": 12,
+   "one_sets": [
+    "bow"
+   ],
+   "two": [
+    {
+     "stage": "tense",
+     "lean": 3,
+     "ll": [
+      -6,
+      -18
+     ],
+     "lr": [
+      24,
+      0
+     ],
+     "two": true,
+     "hold": [
+      2,
+      1
+     ],
+     "w": 70,
+     "over": true,
+     "back": [
+      "ar"
+     ],
+     "head": [
+      0,
+      1
+     ],
+     "squint": 1,
+     "mouth": "closed"
+    },
+    {
+     "stage": "tense_hold",
+     "lean": 3,
+     "ll": [
+      -6,
+      -18
+     ],
+     "lr": [
+      24,
+      0
+     ],
+     "two": true,
+     "hold": [
+      2,
+      1
+     ],
+     "w": 70,
+     "over": true,
+     "back": [
+      "ar"
+     ],
+     "head": [
+      0,
+      1
+     ],
+     "squint": 1,
+     "mouth": "closed"
+    },
+    {
+     "stage": "coil",
+     "lean": 12,
+     "ll": [
+      40,
+      -30
+     ],
+     "lr": [
+      55,
+      -20
+     ],
+     "two": true,
+     "hold": [
+      0,
+      5
+     ],
+     "w": 200,
+     "over": true,
+     "back": [
+      "ar"
+     ],
+     "head": [
+      0,
+      1
+     ],
+     "squint": 1,
+     "mouth": "closed"
+    },
+    {
+     "stage": "launch",
+     "lean": -6,
+     "air": 3,
+     "ll": [
+      -10,
+      -4
+     ],
+     "lr": [
+      10,
+      8
+     ],
+     "two": true,
+     "hold": [
+      1,
+      -4
+     ],
+     "w": 110,
+     "over": true,
+     "back": [
+      "ar"
+     ],
+     "mouth": "open",
+     "hair": [
+      "down",
+      2
+     ]
+    },
+    {
+     "stage": "rise",
+     "lean": -4,
+     "air": 6,
+     "head": [
+      0,
+      1
+     ],
+     "ll": [
+      20,
+      -30
+     ],
+     "lr": [
+      45,
+      -10
+     ],
+     "two": true,
+     "hold": [
+      -1,
+      -9
+     ],
+     "w": 130,
+     "over": true,
+     "back": [
+      "ar"
+     ],
+     "mouth": "scream",
+     "eyes": "wide",
+     "gaze": 2,
+     "roll": 8,
+     "hair": [
+      "down",
+      1
+     ]
+    },
+    {
+     "stage": "peak",
+     "lean": -6,
+     "air": 7,
+     "head": [
+      -1,
+      1
+     ],
+     "ll": [
+      25,
+      -35
+     ],
+     "lr": [
+      50,
+      -15
+     ],
+     "two": true,
+     "hold": [
+      -2,
+      -9
+     ],
+     "w": 140,
+     "over": true,
+     "back": [
+      "ar"
+     ],
+     "mouth": "scream",
+     "eyes": "wide",
+     "gaze": 3,
+     "roll": 8,
+     "hair": [
+      "up",
+      1
+     ]
+    },
+    {
+     "stage": "swing",
+     "lean": 6,
+     "air": 4,
+     "ll": [
+      10,
+      -20
+     ],
+     "lr": [
+      40,
+      10
+     ],
+     "two": true,
+     "hold": [
+      5,
+      -5
+     ],
+     "w": 60,
+     "over": true,
+     "back": [
+      "ar"
+     ],
+     "mouth": "scream",
+     "eyes": "wide",
+     "hair": [
+      "up",
+      2
+     ]
+    },
+    {
+     "stage": "strike",
+     "lean": 14,
+     "ll": [
+      15,
+      -80
+     ],
+     "lr": [
+      75,
+      5
+     ],
+     "two": true,
+     "hold": [
+      6,
+      4
+     ],
+     "w": -45,
+     "over": true,
+     "back": [
+      "ar"
+     ],
+     "mouth": "open",
+     "hair": [
+      "up",
+      2
+     ],
+     "head": [
+      1,
+      1
+     ],
+     "roll": -8
+    },
+    {
+     "stage": "land",
+     "veil": 2,
+     "lean": 16,
+     "ll": [
+      12,
+      -85
+     ],
+     "lr": [
+      80,
+      5
+     ],
+     "two": true,
+     "hold": [
+      6,
+      6
+     ],
+     "w": -50,
+     "over": true,
+     "back": [
+      "ar"
+     ],
+     "roll": -15,
+     "gaze": 12,
+     "head": [
+      1,
+      1
+     ],
+     "eyes": "half",
+     "hair": [
+      "down",
+      2
+     ],
+     "sway": 2,
+     "hem": 1
+    },
+    {
+     "stage": "kneel",
+     "veil": 3,
+     "lean": 16,
+     "ll": [
+      12,
+      -85
+     ],
+     "lr": [
+      80,
+      5
+     ],
+     "two": true,
+     "hold": [
+      6,
+      6
+     ],
+     "w": -50,
+     "over": true,
+     "back": [
+      "ar"
+     ],
+     "roll": -15,
+     "gaze": 12,
+     "head": [
+      1,
+      1
+     ],
+     "eyes": "half",
+     "hair": [
+      "down",
+      1
+     ],
+     "sway": -1,
+     "hem": -1
+    },
+    {
+     "stage": "kneel_hold",
+     "veil": 3,
+     "lean": 16,
+     "ll": [
+      12,
+      -85
+     ],
+     "lr": [
+      80,
+      5
+     ],
+     "two": true,
+     "hold": [
+      6,
+      6
+     ],
+     "w": -50,
+     "over": true,
+     "back": [
+      "ar"
+     ],
+     "roll": -15,
+     "gaze": 12,
+     "head": [
+      1,
+      1
+     ],
+     "eyes": "half"
+    },
+    {
+     "stage": "rise_up",
+     "lean": 8,
+     "ll": [
+      20,
+      -30
+     ],
+     "lr": [
+      40,
+      -10
+     ],
+     "two": true,
+     "hold": [
+      5,
+      4
+     ],
+     "w": 10,
+     "over": true,
+     "back": [
+      "ar"
+     ],
+     "roll": -8,
+     "head": [
+      1,
+      0
+     ]
+    },
+    {
+     "stage": "recover",
+     "lean": 2,
+     "ll": [
+      -10,
+      -12
+     ],
+     "lr": [
+      16,
+      4
+     ],
+     "two": true,
+     "hold": [
+      3,
+      3
+     ],
+     "w": 40,
+     "over": true,
+     "back": [
+      "ar"
+     ]
+    }
+   ],
+   "one": [
+    {
+     "stage": "tense",
+     "lean": 3,
+     "ll": [
+      -6,
+      -18
+     ],
+     "lr": [
+      24,
+      0
+     ],
+     "ar": [
+      20,
+      80
+     ],
+     "w": 75,
+     "al": [
+      -10,
+      10
+     ],
+     "own_hand": true,
+     "palm_off": true,
+     "back": [
+      "ar"
+     ],
+     "head": [
+      0,
+      1
+     ],
+     "squint": 1,
+     "mouth": "closed"
+    },
+    {
+     "stage": "tense_hold",
+     "lean": 3,
+     "ll": [
+      -6,
+      -18
+     ],
+     "lr": [
+      24,
+      0
+     ],
+     "ar": [
+      20,
+      80
+     ],
+     "w": 75,
+     "al": [
+      -10,
+      10
+     ],
+     "own_hand": true,
+     "palm_off": true,
+     "back": [
+      "ar"
+     ],
+     "head": [
+      0,
+      1
+     ],
+     "squint": 1,
+     "mouth": "closed"
+    },
+    {
+     "stage": "coil",
+     "lean": 12,
+     "ll": [
+      40,
+      -30
+     ],
+     "lr": [
+      55,
+      -20
+     ],
+     "ar": [
+      -40,
+      -10
+     ],
+     "w": 200,
+     "al": [
+      30,
+      50
+     ],
+     "own_hand": true,
+     "palm_off": true,
+     "back": [
+      "ar"
+     ],
+     "head": [
+      0,
+      1
+     ],
+     "squint": 1,
+     "mouth": "closed"
+    },
+    {
+     "stage": "launch",
+     "lean": -6,
+     "air": 3,
+     "ll": [
+      -10,
+      -4
+     ],
+     "lr": [
+      10,
+      8
+     ],
+     "ar": [
+      120,
+      150
+     ],
+     "w": 110,
+     "al": [
+      -40,
+      -60
+     ],
+     "own_hand": true,
+     "palm_off": true,
+     "back": [
+      "ar"
+     ],
+     "mouth": "open",
+     "hair": [
+      "down",
+      2
+     ]
+    },
+    {
+     "stage": "rise",
+     "lean": -4,
+     "air": 6,
+     "ll": [
+      20,
+      -30
+     ],
+     "lr": [
+      45,
+      -10
+     ],
+     "ar": [
+      170,
+      190
+     ],
+     "w": 120,
+     "al": [
+      -80,
+      -60
+     ],
+     "own_hand": true,
+     "palm_off": true,
+     "back": [
+      "ar"
+     ],
+     "mouth": "scream",
+     "eyes": "wide",
+     "gaze": 2,
+     "roll": 8,
+     "hair": [
+      "down",
+      1
+     ]
+    },
+    {
+     "stage": "peak",
+     "lean": -3,
+     "air": 7,
+     "ll": [
+      25,
+      -35
+     ],
+     "lr": [
+      50,
+      -15
+     ],
+     "ar": [
+      190,
+      200
+     ],
+     "w": 135,
+     "al": [
+      -95,
+      -75
+     ],
+     "own_hand": true,
+     "palm_off": true,
+     "back": [
+      "ar"
+     ],
+     "mouth": "scream",
+     "eyes": "wide",
+     "gaze": 3,
+     "roll": 8,
+     "hair": [
+      "up",
+      1
+     ]
+    },
+    {
+     "stage": "swing",
+     "lean": 6,
+     "air": 4,
+     "ll": [
+      10,
+      -20
+     ],
+     "lr": [
+      40,
+      10
+     ],
+     "ar": [
+      120,
+      100
+     ],
+     "w": 60,
+     "over": true,
+     "al": [
+      -70,
+      -40
+     ],
+     "own_hand": true,
+     "palm_off": true,
+     "back": [
+      "ar"
+     ],
+     "mouth": "scream",
+     "eyes": "wide",
+     "hair": [
+      "up",
+      2
+     ]
+    },
+    {
+     "stage": "strike",
+     "lean": 14,
+     "ll": [
+      15,
+      -80
+     ],
+     "lr": [
+      75,
+      5
+     ],
+     "ar": [
+      70,
+      40
+     ],
+     "w": -45,
+     "over": true,
+     "al": [
+      10,
+      20
+     ],
+     "own_hand": true,
+     "palm_off": true,
+     "back": [
+      "ar"
+     ],
+     "mouth": "open",
+     "hair": [
+      "up",
+      2
+     ],
+     "head": [
+      1,
+      1
+     ],
+     "roll": -8
+    },
+    {
+     "stage": "land",
+     "veil": 2,
+     "lean": 16,
+     "ll": [
+      12,
+      -85
+     ],
+     "lr": [
+      80,
+      5
+     ],
+     "ar": [
+      60,
+      30
+     ],
+     "w": -50,
+     "over": true,
+     "al": [
+      30,
+      10
+     ],
+     "own_hand": true,
+     "palm_off": true,
+     "back": [
+      "ar"
+     ],
+     "roll": -15,
+     "gaze": 12,
+     "head": [
+      1,
+      1
+     ],
+     "eyes": "half",
+     "hair": [
+      "down",
+      2
+     ],
+     "sway": 2,
+     "hem": 1
+    },
+    {
+     "stage": "kneel",
+     "veil": 3,
+     "lean": 16,
+     "ll": [
+      12,
+      -85
+     ],
+     "lr": [
+      80,
+      5
+     ],
+     "ar": [
+      60,
+      30
+     ],
+     "w": -50,
+     "over": true,
+     "al": [
+      30,
+      10
+     ],
+     "own_hand": true,
+     "palm_off": true,
+     "back": [
+      "ar"
+     ],
+     "roll": -15,
+     "gaze": 12,
+     "head": [
+      1,
+      1
+     ],
+     "eyes": "half",
+     "hair": [
+      "down",
+      1
+     ],
+     "sway": -1,
+     "hem": -1
+    },
+    {
+     "stage": "kneel_hold",
+     "veil": 3,
+     "lean": 16,
+     "ll": [
+      12,
+      -85
+     ],
+     "lr": [
+      80,
+      5
+     ],
+     "ar": [
+      60,
+      30
+     ],
+     "w": -50,
+     "over": true,
+     "al": [
+      30,
+      10
+     ],
+     "own_hand": true,
+     "palm_off": true,
+     "back": [
+      "ar"
+     ],
+     "roll": -15,
+     "gaze": 12,
+     "head": [
+      1,
+      1
+     ],
+     "eyes": "half"
+    },
+    {
+     "stage": "rise_up",
+     "lean": 8,
+     "ll": [
+      20,
+      -30
+     ],
+     "lr": [
+      40,
+      -10
+     ],
+     "ar": [
+      40,
+      40
+     ],
+     "w": 20,
+     "al": [
+      10,
+      20
+     ],
+     "own_hand": true,
+     "palm_off": true,
+     "back": [
+      "ar"
+     ],
+     "roll": -8,
+     "head": [
+      1,
+      0
+     ]
+    },
+    {
+     "stage": "recover",
+     "lean": 2,
+     "ll": [
+      -10,
+      -12
+     ],
+     "lr": [
+      16,
+      4
+     ],
+     "ar": [
+      25,
+      50
+     ],
+     "w": 50,
+     "al": [
+      -15,
+      0
+     ],
+     "own_hand": true,
+     "palm_off": true,
+     "back": [
+      "ar"
+     ]
+    }
+   ]
+  },
+  "phase": {
+   "stages": {
+    "tense": {
+     "phase": "in",
+     "dur": 1.2,
+     "ease": "out",
+     "draw": 2
+    },
+    "tense_hold": {
+     "phase": "in",
+     "dur": 1.0,
+     "ease": "in",
+     "draw": 2
+    },
+    "coil": {
+     "phase": "in",
+     "dur": 1.5,
+     "ease": "in",
+     "draw": 2
+    },
+    "launch": {
+     "phase": "launch",
+     "dur": 0.45
+    },
+    "rise": {
+     "phase": "in",
+     "dur": 0.9,
+     "ease": "out",
+     "draw": 2
+    },
+    "peak": {
+     "phase": "in",
+     "dur": 1.1,
+     "ease": "in",
+     "draw": 2
+    },
+    "land": {
+     "phase": "out",
+     "dur": 0.7,
+     "ease": "out"
+    },
+    "kneel": {
+     "phase": "out",
+     "dur": 0.9,
+     "ease": "out"
+    },
+    "kneel_hold": {
+     "phase": "out",
+     "dur": 1.6,
+     "ease": "inout",
+     "draw": 2
+    },
+    "rise_up": {
+     "phase": "out",
+     "dur": 1.4,
+     "ease": "inout",
+     "draw": 3
+    }
+   },
+   "launch_smear": {
+    "main": 2,
+    "pelvis": 1,
+    "knee_l": 1,
+    "knee_r": 1
+   }
+  }
+ }
+}

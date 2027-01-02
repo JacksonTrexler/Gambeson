@@ -1,0 +1,31 @@
+{
+ "title": "night meadow tiles ??",
+ "ai": true,
+ "tiles": [
+  "grass",
+  "grass",
+  "grass",
+  "path",
+  "star moss"
+ ],
+ "materials": {
+  "grass": [
+   "#2c4a26",
+   "#36582c",
+   "#426a34",
+   "#56803e"
+  ],
+  "dirt": [
+   "#3e3426",
+   "#4c3f2c",
+   "#5c4c34",
+   "#6e5c40"
+  ],
+  "moss": [
+   "#24403a",
+   "#2c4c44",
+   "#365a50",
+   "#c8a040"
+  ]
+ }
+}

@@ -82,6 +82,16 @@ extends Paperdoll
 		beard_spec = v
 		emit_changed()
 
+@export var ears := {}:  # a folk figure's ears over its kin's (FolkFacing: type round, small, large, pointy, long, none; length for pointy and long)
+	set(v):
+		ears = v
+		emit_changed()
+
+@export var face := {}:  # a folk figure's face over its spec's (FolkFaceKit: shape, eye distance and height, nose, mouth and ear rows, eye shape, brows, nose and mouth kinds, accessories, jewelry)
+	set(v):
+		face = v
+		emit_changed()
+
 @export var preview: StringName = &"":  # the Inspector's live preview: this animation, playing (empty: the main ones on one sheet); not saved
 	set(v):
 		preview = v
@@ -165,8 +175,10 @@ static func dress(fig: Dictionary, on: Array) -> Dictionary:
 		if not p or not p.texture:
 			continue
 		var info := p.info()
-		var slot := String(info.get("slot", p.slot))
+		var slot := slot_of(p)
 		var path := p.texture.resource_path.trim_prefix("res://")
+		if path == "" and info.get("staff") is Dictionary:  # a staff built from parts, held in memory: its path is its spec (FolkStaff)
+			path = FolkStaff.path_of(info["staff"], String(info.get("pose", "nne")))
 		if is_piece(info):
 			stack.append([order.find(slot), stack.size(), path])
 		elif anchored.has(slot) or (slot in EXTRA_SLOTS and UvFolk.is_folk(fig)):
@@ -233,6 +245,12 @@ func spec() -> Dictionary:
 		if not beard_spec.is_empty():
 			fig["beard_spec"] = beard_spec.duplicate(true)
 			fig.erase("beard")
+		if not ears.is_empty():
+			fig["ears"] = ears.duplicate(true)
+		if not face.is_empty():  # over the spec's own face, key by key
+			var fc: Dictionary = (fig.get("face", {}) as Dictionary).duplicate(true) if fig.get("face") is Dictionary else {}
+			fc.merge(face.duplicate(true), true)
+			fig["face"] = fc
 		if not material_tags.is_empty():  # its own tags after the spec's, key by key (a "-x" takes the spec's x away)
 			var mt: Dictionary = (fig.get("material_tags", {}) as Dictionary).duplicate(true)
 			for k: Variant in material_tags:
@@ -266,6 +284,10 @@ func signature() -> String:
 	ck.sort()
 	if not garb.is_empty() or not hair_spec.is_empty() or not beard_spec.is_empty():  # (only then: every other doll's signature stays as it was)
 		sig += "|g=%s|hs=%s|bs=%s" % [JSON.stringify(garb, "", true), JSON.stringify(hair_spec, "", true), JSON.stringify(beard_spec, "", true)]
+	if not ears.is_empty():  # (only then: every other doll's signature stays as it was)
+		sig += "|ears=%s" % JSON.stringify(ears, "", true)
+	if not face.is_empty():
+		sig += "|face=%s" % JSON.stringify(face, "", true)
 	if not material_tags.is_empty():
 		var mk: Array = material_tags.keys()
 		mk.sort()
@@ -317,6 +339,8 @@ func copy() -> UvDoll:
 	d.garb = garb.duplicate(true)
 	d.hair_spec = hair_spec.duplicate(true)
 	d.beard_spec = beard_spec.duplicate(true)
+	d.ears = ears.duplicate(true)
+	d.face = face.duplicate(true)
 	d.worn = worn.duplicate()
 	return d
 
@@ -492,7 +516,7 @@ func to_dict() -> Dictionary:
 		"bare": Array(bare).map(func(b: StringName) -> String: return String(b)), "style": String(style),
 		"modifiers": Array(modifiers).map(func(m: StringName) -> String: return String(m)), "wind": wind, "species": String(species),
 		"build": build.duplicate(), "material_tags": material_tags.duplicate(true)}
-	for k: String in ["garb", "hair_spec", "beard_spec"]:  # (only when set: an older save reads the same)
+	for k: String in ["garb", "hair_spec", "beard_spec", "ears", "face"]:  # (only when set: an older save reads the same)
 		if not (get(k) as Dictionary).is_empty():
 			out[k] = (get(k) as Dictionary).duplicate(true)
 	return out
@@ -500,13 +524,32 @@ func to_dict() -> Dictionary:
 
 # How a save names a part: its .tres, else its image's file (a part made in code over a file), else the garb:// path of a garb part held
 # in memory (FolkGarb); "" for one with nothing to name it by.
+# The slot a part fills on this doll: its own, or the hand it was put in (meta folk_hand: either hand takes any item, FolkItems.in_hand).
+static func slot_of(p: SpritePart) -> String:
+	if p and p.has_meta(&"folk_hand"):
+		return String(p.get_meta(&"folk_hand"))
+	return String(p.info().get("slot", p.slot)) if p else ""
+
+
 static func part_path(p: SpritePart) -> String:
+	if p and p.has_meta(&"folk_hand"):  # held in the other hand: its path and the hand ("...#hand=weapon"), so a save keeps it
+		var q := p.duplicate() as SpritePart
+		q.remove_meta(&"folk_hand")
+		q.resource_path = ""
+		var base := p.resource_path if p.resource_path != "" and not p.resource_path.contains("::") else _part_path(q)
+		return base + "#hand=" + String(p.get_meta(&"folk_hand")) if base != "" else ""
+	return _part_path(p)
+
+
+static func _part_path(p: SpritePart) -> String:
 	if not p or not p.texture:
 		return ""
 	if p.resource_path != "" and not p.resource_path.contains("::"):
 		return p.resource_path
 	if p.texture.resource_path != "" and not p.texture.resource_path.contains("::"):
 		return p.texture.resource_path
+	if p.sidecar.get("staff") is Dictionary:  # a built staff (or a copy of one): its path is its spec (FolkStaff)
+		return FolkStaff.path_of(p.sidecar["staff"], String(p.sidecar.get("pose", "nne")))
 	for k: String in FolkGarb._mem:
 		if FolkGarb._mem[k] == p or (FolkGarb._mem[k] as SpritePart).texture == p.texture:
 			return k
@@ -515,6 +558,11 @@ static func part_path(p: SpritePart) -> String:
 
 # A part back from part_path(): a .tres, an image (with its sidecar, as UvFigure.part reads it) or a garb:// part still held. Null if gone.
 static func part_at(path: String) -> SpritePart:
+	if path.contains("#hand="):  # a part held in the other hand (part_path)
+		var base := part_at(path.get_slice("#", 0))
+		return FolkItems.in_hand(base, path.get_slice("#hand=", 1)) if base else null
+	if path.begins_with(FolkStaff.PREFIX):  # a built staff: its path rebuilds it
+		return FolkStaff.part(path)
 	if path.begins_with("garb://"):
 		return FolkGarb._mem.get(path)
 	if not ResourceLoader.exists(path):
@@ -572,7 +620,7 @@ static func from_dict(d: Variant) -> UvDoll:
 			if FolkBuild.BUILD.has(String(k)):
 				nbuild[String(k)] = int(d["build"][k]) if FolkBuild.BUILD[String(k)] is int else float(d["build"][k])
 	doll.build = nbuild
-	for k: String in ["garb", "hair_spec", "beard_spec"]:
+	for k: String in ["garb", "hair_spec", "beard_spec", "ears", "face"]:
 		if d.get(k) is Dictionary:
 			doll.set(k, UvDoll._ints(d[k]))
 	return doll

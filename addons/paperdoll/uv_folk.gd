@@ -25,7 +25,7 @@ static var GLEAM: Array = FolkTables.colors("skin.gleam")
 # a combat style's action (anims.json uv styles) -> the folk animation that plays it
 const ACT := {"thrust": "thrust", "slash": "attack", "slam": "slam", "brandish": "flourish", "triumph": "triumph", "guard": "guard",
 		"off-keel": "hurt"}
-const MOVES := ["walk", "run", "ready"]  # loops with frames that lead in from standing (_in) and back to it (_out)
+const MOVES := ["walk", "run", "ready", "sneak"]  # loops with frames that lead in from standing (_in) and back to it (_out)
 
 static var _rects := {}
 static var _skins := {}  # body and pose (as text) -> skin(): a look's tags or dye changing, or another unit of the same body, skins nothing anew
@@ -489,7 +489,7 @@ static func prepare(fig: Dictionary) -> Dictionary:
 	var ctx := {"chosen": chosen, "texs": texs, "head": head, "eye": eye if not head.is_empty() else null, "lids": {},
 		"hair": UvFigure.dressed(fig["hair"], chosen) if fig.get("hair") and covers == "none" else {},
 		"helm": UvFigure.dressed(fig["helmet"], chosen) if fig.get("helmet") else {},
-		"eye_at": PartData.v2(PartData.table("bodies")["bodies"]["medium"]["eyes"]["at"][0]), "weapon": {},
+		"eye_at": PartData.v2(PartData.table("bodies")["bodies"]["medium"]["eyes"]["at"][0]), "weapon": {"hand": FolkItems.main_hand(fig)} if fig.get("weapon") else {},
 		"head_at": Vector2i(-4, -8), "gap": 3, "darker": darker(fig.get("textures", []), chosen), "hair_at": Vector2i(-6, -10),
 		"helm_at": Vector2i(-6, -10), "skirt": "", "skirt_i": -1}
 	var ts: Array = fig.get("textures", [])
@@ -695,6 +695,63 @@ static func jostle(px: Dictionary, mask: Variant, j: Variant, eye_row: int, fixe
 	return out
 
 
+# The hair jostled with a middle that lags (Jackson, 2026-12-31: "hair still looks a little stiff, lets add intermediary between core and
+# child components that has limited movement"; the live tree only, the baked frames keep jostle). Three parts along the hair's depth
+# (as jostle measures it): the core (the top HAIR_MID[0] of it) holds; the middle (to HAIR_MID[1]) moves at most a pixel, the way the hair
+# was thrown a key ago (lag: the last key's push), so it trails; the strands below it (the children) hang from the middle and swing on
+# with this key's push, as jostle moves them. When the push keeps its way the middle goes that way too and it reads as before; when it
+# turns, the tips lead and the middle follows a key later, so a strand bends instead of tilting stiff as one piece.
+const HAIR_MID := [0.3, 0.65]
+
+
+static func jostle_lag(px: Dictionary, mask: Variant, j: Variant, lag: Variant, eye_row: int, fixed: Variant = null) -> Dictionary:
+	if not (lag is Array) or (lag as Array).size() < 2 or int(lag[1]) <= 0 or not JOSTLE.has(String(lag[0])):
+		return jostle(px, mask, j, eye_row, fixed)
+	var dl: Vector2i = JOSTLE[String(lag[0])]
+	var hair: Array = px.keys().filter(func(k: Vector2i) -> bool: return (mask == null or (mask as Dictionary).has(k)) and not (fixed != null and (fixed as Dictionary).has(k)))
+	if hair.is_empty():
+		return jostle(px, mask, j, eye_row, fixed)
+	var hanging := hair.any(func(k: Vector2i) -> bool: return k.y >= eye_row)
+	if not hanging:
+		return jostle(px, mask, j, eye_row, fixed)  # (a tuft above the eyes has no middle to speak of)
+	var depth := {}
+	var far := 1
+	for k: Vector2i in hair:
+		if k.y >= eye_row:
+			depth[k] = k.y - eye_row + 1
+			far = maxi(far, int(depth[k]))
+	var base := jostle(px, mask, j, eye_row, fixed)  # the children's swing, from this key's push
+	var dj := Vector2i.ZERO
+	var deg := 0
+	if j is Array and (j as Array).size() >= 2 and JOSTLE.has(String(j[0])):
+		dj = JOSTLE[String(j[0])]
+		deg = int(j[1])
+	if dj == dl:
+		return base  # the push keeps its way: the middle went that way already
+	var out := {}
+	for k: Vector2i in px:
+		if not depth.has(k):
+			out[k] = px[k]
+	var moved := {}
+	for k: Vector2i in depth:
+		var f := float(depth[k]) / float(far)
+		var t := k
+		if f >= float(HAIR_MID[0]):
+			t += dl  # the middle, a pixel the old way (and the strands hanging from it with it)
+		if f >= float(HAIR_MID[1]) and deg > 0:
+			var g := (f - float(HAIR_MID[1])) / (1.0 - float(HAIR_MID[1]))
+			t += dj * roundi(deg * g)  # the children swing on this key's way from where the middle is
+		out[t] = px[k]
+		moved[t] = true
+	var fills := {}
+	for k: Vector2i in depth:  # a gap closed with the hair beside it
+		for d: Vector2i in [dl, dj]:
+			if d != Vector2i.ZERO and not out.has(k) and out.has(k - d) and out.has(k + d):
+				fills[k] = out[k + d] if moved.has(k + d) else out[k - d]
+	out.merge(fills, true)
+	return out
+
+
 static func _eyes(ctx: Dictionary, which: String) -> Dictionary:
 	var lids: Dictionary = ctx["lids"]
 	if not lids.has(which):
@@ -810,7 +867,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 		UvFigure.put(img, sqb, Vector2i.ZERO)
 		FolkMaterials.claim(own, img, sqb, FolkMaterials.HAIR, neck)
 	if fig.get("weapon") and not over:
-		_held(img, fig, ctx, fr, o, grip, own)
+		_held(img, fig, ctx, fr, o, grip, own, pose)
 	var hands := {}
 	var texs: Array = ctx["texs"]
 	var lut := _lut(ctx)
@@ -881,7 +938,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 			inside[k] = rank[k]
 	shaded(img, ctx, inside, trunk)
 	if fig.get("weapon") and over:
-		_held(img, fig, ctx, fr, o, grip, own)
+		_held(img, fig, ctx, fr, o, grip, own, pose)
 		UvFigure.put(img, hands, Vector2i.ZERO)
 		if own != null:
 			for k: Vector2i in hands:
@@ -977,20 +1034,23 @@ static func _gaze(pose: Dictionary) -> Array:
 	return [off.call(d - 1) + extra, off.call(d + 1) + extra]
 
 
-static func _held(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, more: int, own: Variant = null) -> void:
+static func _held(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, more: int, own: Variant = null, pose := {}) -> void:
 	var cache: Dictionary = ctx["weapon"]
 	if not cache.has("hand"):
 		cache["hand"] = UvFigure.weapon(fig["weapon"], 0, ctx["chosen"])[1]
 	var hand: Array = fr[String(cache["hand"])]
-	var g := posmod(int(hand[2]) + more, 16)
+	var g := 0 if FolkItems.upright(fig["weapon"]) else posmod(int(hand[2]) + more, 16)  # a symbol or an orb in the main hand stays upright
 	if not cache.has(g):
 		cache[g] = UvFigure.weapon(fig["weapon"], g, ctx["chosen"])[0]
-	UvFigure.put(img, cache[g], o + Vector2i(int(hand[0]), int(hand[1])))
+	var hat := o + Vector2i(int(hand[0]), int(hand[1]))
+	var wpx: Dictionary = FolkTreePose._moved(cache[g], hat)
+	if pose.has("staff_ground") and FolkHold.staff_hand(fig) == String(cache["hand"]):  # the live tree's grounded staff (folk_hold.gd), as it draws it
+		wpx = FolkHold.grounded(wpx, hat, pose["staff_ground"], fr, o)[0]
+	UvFigure.put(img, wpx, Vector2i.ZERO)
 	if own != null:  # material tags: the weapon's pixels (FolkMaterials)
-		var at := o + Vector2i(int(hand[0]), int(hand[1]))
 		var placed := {}
-		for k: Vector2i in cache[g]:
-			placed[k + at] = true
+		for k: Vector2i in wpx:
+			placed[k] = true
 		FolkMaterials.claim(own, img, placed, FolkMaterials.WEAPON, Vector2i.ZERO)
 
 
@@ -998,7 +1058,7 @@ static func _gleam(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 	var tip := o + Vector2i(int(fr["hand_r"][0]), int(fr["hand_r"][1]))
 	if fig.get("weapon"):
 		var hand: Array = fr[String(ctx["weapon"]["hand"])]
-		var wpx: Dictionary = ctx["weapon"][posmod(int(hand[2]) + more, 16)]
+		var wpx: Dictionary = ctx["weapon"].get(0 if FolkItems.upright(fig["weapon"]) else posmod(int(hand[2]) + more, 16), {})
 		var far := Vector2i.ZERO
 		var best := -1
 		for k: Vector2i in wpx:
@@ -1026,6 +1086,7 @@ static func compose(fig: Dictionary, pad := 0) -> Array[Image]:
 		for p: Dictionary in A[n]["frames"]:
 			var pose := FolkBuild.posed(fig, full(style, p), st, n, k)  # its species and the response to the frame's motion (FolkBuild)
 			pose = FolkGrip.gripped(fig, pose)  # both hands on a two-handed weapon, or the off-hand item held (docs/folk/weapons.md)
+			pose = FolkItems.held(fig, pose, n)  # the hand items' tags on the arms (docs/folk/runtime.md)
 			if fx.has(str(i)):
 				pose = pose_plus(pose, fx[str(i)])
 			out.append(frame(fig, ctx, pose, {"a": n, "k": k}, pad))  # a, k: the animation and frame (material tags' motion)
@@ -1044,7 +1105,7 @@ static func played(style: String, wset: String) -> Dictionary:
 		_played_rig = Rg
 	var key := style + "|" + wset
 	if not _played.has(key):
-		_played[key] = FolkIdiom.with_routines(armed(anims(style), wset), style)
+		_played[key] = FolkMoves.with_moves(FolkCombat.with_jump(FolkCombat.with_combos(FolkIdiom.with_routines(armed(anims(style), wset), style)), wset), wset)  # each attack's follow-up, the jump attack (docs/folk/combat.md), the moves (docs/folk/moves.md)
 	return _played[key]
 
 
@@ -1090,6 +1151,8 @@ static func tables(fig: Dictionary, held: StringName) -> Dictionary:
 	for n: String in out.keys():
 		if (n in plays or n.contains(".") or n in ["attack", "thrust", "slam"]) and not out[n].get("loop", false):
 			out[n + "!"] = UvDoll._flourished(out[n], uv.get("flourish", {}))
+	FolkCombat.tables(out, fig, held)  # combos and the tags' flourishes (docs/folk/combat.md)
+	FolkMoves.tables(out, fig, held)  # the moves timed in phases, guard and duck_cover by what the hands hold (docs/folk/moves.md)
 	if out.has("idle"):
 		out["default"] = {"fps": 5.0, "loop": false, "frames": [out["idle"]["frames"][0]]}
 	return out
@@ -1104,8 +1167,13 @@ static func pose_of(fig: Dictionary, sub: Dictionary) -> Dictionary:
 	var k := clampi(int(sub.get("k", 0)), 0, fr.size() - 1)
 	var st := stand(style)
 	var p := FolkBuild.posed(fig, full(style, fr[k]), st, n, k)  # its species and the response to the frame's motion (FolkBuild)
+	p = FolkArms.purposeful(fig, p, A, n, k)  # a cast's support arm braces, its casting arm drives; driven strides (folk_arms.gd)
+	p = FolkCombat.before_grip(fig, p, sub, n)  # a flourish's pose, the weapon held by state (docs/folk/combat.md)
 	p = FolkGrip.gripped(fig, p)  # both hands on a two-handed weapon, or the off-hand item held (docs/folk/weapons.md)
-	return modified(winded(p, fig.get("wind"), k), fig.get("modifiers", []), n, k, st)
+	p = FolkItems.held(fig, p, n)  # the hand items' tags on the arms (docs/folk/runtime.md)
+	p = FolkCombat.after(fig, modified(winded(p, fig.get("wind"), k), fig.get("modifiers", []), n, k, st), n, k)  # the off hand by state, the float
+	p = FolkHold.held(fig, p, n, k)  # palm-up holds, the staff's foot on the ground (folk_hold.gd; the tree draws them)
+	return FolkArms.limp(fig, p, A, n, k)  # an arm without full control hangs toward gravity and inertia (the ability table)
 
 
 # A wind (up, down, left or right) over a pose: the hair blown its way, strongly and then not at all, frame by frame (rustling).
@@ -1130,6 +1198,9 @@ static func _weapon_set(fig: Dictionary, held: StringName = &"") -> String:
 	var gs := FolkGrip.weapon_set(fig)  # the set its grip in use plays (docs/folk/weapons.md)
 	if gs != "":
 		return gs
+	var ip: Variant = FolkItems.preset(fig)  # a catalogue item's set by its tags (docs/folk/runtime.md)
+	if ip != null:
+		return String(ip)
 	if fig.get("weapon"):
 		var info := UvFigure.part(fig["weapon"]).info()
 		if info.has("folk_set"):

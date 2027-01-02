@@ -1,0 +1,46 @@
+{
+ "title": "barbarian with a two-handed greataxe ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "heavy",
+ "body": "large",
+ "species": "human",
+ "build": {
+  "arm_w": 1,
+  "torso_w": 1
+ },
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/baldric-ai.png",
+  "Assets/uv/pieces/folk/belt-ai.png",
+  "Assets/uv/pieces/folk/vambraces-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "hair_spec": {
+  "style": "wild",
+  "ramp": "#a03020",
+  "seed": 8,
+  "stiffness": 40
+ },
+ "beard_spec": {
+  "length": "short",
+  "ramp": "#a03020"
+ },
+ "weapon": "Assets/parts/weapon/greataxe-nne-ai.png",
+ "ramps": {
+  "skin": "#c08a60",
+  "eye": "black",
+  "hair": "#a03020",
+  "pants": "umber",
+  "boots": "brown",
+  "armor2": "leather"
+ },
+ "part_tags": {
+  "arm_r": [
+   "fast_motion=3"
+  ]
+ }
+}

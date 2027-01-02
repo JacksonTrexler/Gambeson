@@ -305,6 +305,7 @@ var hp := 0:
 			over_max = 0
 		hp_changed.emit(was, v)
 		_landed(was, v)
+		_ability_check()
 
 
 # What comes of its HP going from was to v (the hp setter; fall()): nothing while its death is put off
@@ -3027,8 +3028,16 @@ func hit(raw: float, tags: Array[StringName], by: Unit = null, rounds := 0) -> i
 		hold_illusory(roundi(taken * clampf(blow.illusory, 0.0, 1.0)), blow.rounds, by)
 		if blow.get("aware", false) and illusory > 0:
 			illusory_aware = true
-	if taken > 0:
-		animate(&"hit")
+	var guarded := &"guard" in mine and folk_tree != null  # into its raised guard: the guard impact, tuned by how hard it lands (guard_hit)
+	if taken > 0 or guarded:
+		var show := func() -> void:
+			if is_instance_valid(self) and is_alive():
+				if not (guarded and guard_hit(raw, taken, by)):
+					animate(&"hit")
+		if by and by != self and is_instance_valid(by) and by.strikes_live():  # shown on the attacker's strike drawing
+			by.on_strike(show)
+		else:
+			show.call()
 	if by and by != self and taken > 0:
 		by.wrongs[faction] = by.wrongs.get(faction, 0) + 1
 		altered()
@@ -5525,6 +5534,7 @@ func afflict(e: Effect, turns: int, at_rank := 1, source: Variant = null) -> App
 		_arrange()  # its slots follow (a disarmed weapon's granted slots are gone)
 	if e.stat in ["level", "disarm", "constitution", "hardy"]:
 		refit()  # and its max HP
+	_ability_check()  # stunned, winded ...: its arms' will (FolkArms)
 	return timed[e]
 
 
@@ -6295,14 +6305,14 @@ func _dress() -> void:
 	animate(was if sprite.sprite_frames.has_animation(was) else &"waiting")
 
 
-const LIVE_SETTING := "gambeson/folk/live_tree"  # project setting: every folk unit on the live tree (default off)
+const LIVE_SETTING := FolkRuntime.SETTING  # project setting: every folk unit on the live tree (default on; off: baked frames, the fallback)
 var folk_tree: FolkTree  # its live part tree while live_tree() is on (a child of its sprite, which it follows frame for frame)
 var _tree_sig := ""
 
 
 # Whether its folk figure draws as a live part tree (its export, or the project setting for every unit).
 func live_tree() -> bool:
-	return live_folk or bool(ProjectSettings.get_setting(LIVE_SETTING, false))
+	return live_folk or FolkRuntime.live()
 
 
 # Its folk figure as a FolkTree following its sprite (the sprite plays on, every animation rule its own, its baked pixels hidden): the
@@ -6319,6 +6329,8 @@ func _live_tree() -> void:
 			folk_tree = null
 			_tree_sig = ""
 			sprite.self_modulate.a = 1.0
+			if FolkRuntime.is_clock(sprite.sprite_frames):  # it played a timing track: its frames baked now (the fallback)
+				_dress()
 		return
 	var sig := (d as UvDoll).signature()
 	if not folk_tree:
@@ -6327,11 +6339,13 @@ func _live_tree() -> void:
 		folk_tree.isolated = true
 		sprite.add_child(folk_tree)
 		sprite.move_child(folk_tree, 0)  # under its banner and any live effect
+	_held_class = (d as UvDoll).held_class()
 	if sig != _tree_sig:
 		_tree_sig = sig
 		folk_tree.build(f)
+		folk_tree.injury = injury.duplicate()  # (kept over a new look)
 		folk_tree.follow(sprite, UvFolk.tables(folk_tree.fig, (d as UvDoll).held_class()), UvDoll.PAD)
-	sprite.self_modulate.a = 0.0  # the baked frame stays the clock (and FolkFx's host); the tree draws it
+	sprite.self_modulate.a = 0.0  # the sprite plays the timing track (FolkRuntime.clock) and hosts FolkFx; the tree draws it
 
 
 # Plays the animation for `state` (ANIMS) at the pace its moods set: a one-shot (attacking, hit,
@@ -6346,9 +6360,14 @@ func animate(state := &"waiting", blow := {}) -> StringName:
 		if state == &"waiting" and blow.is_empty() and not sprite.is_playing() and sprite.sprite_frames.has_animation(then):
 			sprite.play(then)
 			return then
+	if knelt and state == &"waiting" and blow.is_empty() and sprite.sprite_frames.has_animation(&"knelt"):
+		if sprite.animation != &"knelt" and not (sprite.is_playing() and String(sprite.animation).get_slice("@", 0) in ["guard_break", "parried"]):
+			sprite.play(&"knelt")  # held on its knees until it rises
+		return sprite.animation
 	var frames := sprite.sprite_frames
 	var want := DollLook.state(self, state)  # how it fares at rest (downed, dazed); an action of its own (a roar) plays as itself
 	var named: StringName = ANIMS.get(want, want)
+	named = FolkCombat.combo(_combo, named, Time.get_ticks_msec(), FolkRate.tempo_of(folk_tree.fig, String(named)) if folk_tree else 1.0)  # a second attack soon after: its follow-up (docs/folk/combat.md); its window as slow as the tempo
 	if DollLook.flourish(blow):
 		named = StringName(String(named) + "!")
 	var anim := DollLook.resolve(frames, named)  # one its frames lack: the declared fallback chain (anims.json fallbacks)
@@ -6365,15 +6384,184 @@ func animate(state := &"waiting", blow := {}) -> StringName:
 		if lead != &"":
 			sprite.set_meta(&"then", anim)
 			sprite.play(lead)
+			if not blow.is_empty():
+				_strike_in(anim, anim_length(lead))
 			return anim
 		sprite.play(anim)
 		if frames.get_animation_loop(anim) and frames.get_frame_count(anim) > 2:
 			sprite.frame = posmod(hash(name), frames.get_frame_count(anim))  # a loop (twitchy) starts at the unit's own frame: duplicates don't jitter as one
+	if not blow.is_empty():
+		_strike_in(anim)
 	return anim
+
+
+# ---- the guard impact (docs/folk/impact.md) ----
+# A blow into its raised guard plays the guard impact tuned by how hard it lands: impact and stagger from the blow before the guard as a
+# share of its max HP and the size between them (FolkImpact.levels), from its walk when it is moving (the walk's drawing it is on).
+# Returns whether it played one (only a folk unit on the live tree does).
+func guard_hit(raw: float, taken: int, by: Unit = null) -> bool:
+	if folk_tree == null or sprite == null or not FolkRuntime.is_clock(sprite.sprite_frames):
+		return false
+	var share := raw / maxf(1.0, float(max_hp))
+	var lv := FolkImpact.levels(share, taken, (by.size - size) if by and is_instance_valid(by) else 0)
+	var moving := String(sprite.animation).begins_with("walk") and sprite.is_playing()
+	if share >= float(FolkBreak.C().get("break_share", 0.5)):  # a blow past what a guard holds: the guard breaks, a forced kneel (rise())
+		return _knocked_down("guard_break@move,%d" % sprite.frame if moving else "guard_break")
+	var n := FolkImpact.name_of(lv.x, lv.y, "move" if moving else "stand", sprite.frame if moving else 0)
+	FolkImpact.ensure(sprite.sprite_frames, folk_tree.host_tables, folk_tree.fig, n)
+	sprite.play(StringName(n))
+	return true
+
+
+# ---- guard break, parried, the forced kneel and the get-up (docs/folk/impact.md "Guard break and parried") ----
+var knelt := false  # forced to its knees (a broken guard, a parried attack): it kneels until its side's turn comes round (rise())
+
+
+# Its attack turned aside: the weapon arm thrown back, a stumble, a forced kneel. Nothing in the rules parries yet; a parry skill calls it.
+func parried() -> bool:
+	return _knocked_down("parried")
+
+
+func _knocked_down(n: String) -> bool:
+	if folk_tree == null or sprite == null or not FolkRuntime.is_clock(sprite.sprite_frames):
+		return false
+	for x: String in [n, "knelt", "get_up"]:
+		FolkImpact.ensure(sprite.sprite_frames, folk_tree.host_tables, folk_tree.fig, x)
+	knelt = true
+	sprite.set_meta(&"then", &"knelt")  # once the fall is over, the kneel held (animate())
+	sprite.play(StringName(n))
+	return true
+
+
+# Up off its knees (its side's turn begins: Battle): the get-up, then whatever it does next.
+func rise() -> void:
+	if not knelt:
+		return
+	knelt = false
+	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation(&"get_up"):
+		sprite.set_meta(&"then", &"waiting")
+		sprite.play(&"get_up")
+
+
+# ---- its blows land on its strike drawing (docs/folk/runtime.md "Tempo") ----
+# A folk unit on the live tree plays its attack after the battle has worked the blow out, and the attack takes a while (its wind-up, at
+# the tempo): what its target shows of the blow (the wince, the red flash, its hurt animation) waits for the drawing where the blow lands
+# (FolkRate.hit_key: the strike's contact; a cast's release), not for the battle's sums, which are done at once.
+const STRIKE_WAIT := 0.3  # seconds a target's reaction waits, at most, for an attack that never comes to show the blow
+var _on_strike: Array = []  # reactions to its blows waiting for its strike drawing
+var _strike_gen := 0
+var _held_class: StringName = &""
+
+
+# Whether its blows wait for its strike drawing: a folk figure on the live tree, in a scene.
+func strikes_live() -> bool:
+	return folk_tree != null and sprite != null and is_inside_tree()
+
+
+# A reaction to one of its blows, shown on its strike drawing (or after STRIKE_WAIT if it plays none). Asked while its action already
+# plays (the reaction worked out after the action began): on the strike drawing still to come, or at once if that has shown.
+func on_strike(react: Callable) -> void:
+	_on_strike.append(react)
+	if _on_strike.size() == 1:
+		var now := Time.get_ticks_msec()
+		if now < _strike_due:
+			get_tree().create_timer(float(_strike_due - now) / 1000.0).timeout.connect(_struck.bind(_strike_gen))
+		elif now < _strike_end:
+			_struck(_strike_gen)
+		else:
+			get_tree().create_timer(STRIKE_WAIT).timeout.connect(_struck.bind(_strike_gen))
+
+
+# Shows react on cause's release or strike drawing when cause is a folk unit on the live tree acting now (its blow, its cast: on_strike),
+# else at once. Every look one unit's action brings on another (a wince, a hit, a cheer at a buff, relief at a heal or a cleanse) goes
+# through here, so it starts on the drawing the action lands on (docs/folk/magic.md "Action and reaction").
+func react_to(by: Variant, react: Callable) -> void:
+	if by is Unit and is_instance_valid(by) and (by as Unit).strikes_live() and is_inside_tree():
+		(by as Unit).on_strike(react)
+	else:
+		react.call()
+
+
+var cause: Unit = null  # the unit whose action is landing on it now (Battle._apply sets it round a cast's steps): its reactions wait for that action's release (react_to)
+var _strike_due := 0  # msec when its playing action's strike or release drawing shows (_strike_in)
+var _strike_end := 0  # msec when that action's animation ends
+
+
+# Shows what waits for its strike in t seconds (now if its animation has no strike drawing).
+func _strike_in(anim: StringName, before := 0.0) -> void:
+	var t := hit_time(anim) if folk_tree else -1.0
+	if t >= 0.0:  # kept for reactions asked after the action began (on_strike)
+		_strike_due = Time.get_ticks_msec() + roundi((before + t) * 1000.0)
+		_strike_end = Time.get_ticks_msec() + roundi((before + anim_length(anim)) * 1000.0)
+	else:
+		_strike_due = 0
+		_strike_end = 0
+	if _on_strike.is_empty():
+		return
+	if t < 0.0 or not is_inside_tree():
+		_struck(_strike_gen)
+		return
+	_strike_gen += 1
+	get_tree().create_timer(before + t).timeout.connect(_struck.bind(_strike_gen))
+
+
+func _struck(gen: int) -> void:
+	if gen != _strike_gen or _on_strike.is_empty():
+		return
+	_strike_gen += 1
+	var r := _on_strike.duplicate()
+	_on_strike.clear()
+	for c: Callable in r:
+		if c.is_valid():
+			c.call()
+
+
+# How long an animation its sprite plays lasts (seconds: the timing track's frames at its speed, the tempo and its pace in).
+func anim_length(anim: StringName) -> float:
+	var f := sprite.sprite_frames if sprite else null
+	if not f or not f.has_animation(anim):
+		return 0.0
+	var s := 0.0
+	for i in f.get_frame_count(anim):
+		s += f.get_frame_duration(anim, i)
+	return s / maxf(f.get_animation_speed(anim) * absf(sprite.speed_scale), 0.01)
+
+
+# When in an animation its blow lands (seconds from its start; FolkRate.hit_key on its live tree's table, timed as its timing track
+# plays it), or -1 for one without a strike drawing.
+func hit_time(anim: StringName) -> float:
+	var f := sprite.sprite_frames if sprite else null
+	if not folk_tree or not f or not f.has_animation(anim):
+		return -1.0
+	var subs: Array = (folk_tree.host_tables.get(String(anim), {}) as Dictionary).get("frames", [])
+	var k := FolkRate.hit_key(subs, {} if FolkRate.phased(subs) else UvFolk.played(UvFolk.style_of(folk_tree.fig), UvFolk.weapon_set(folk_tree.fig, _held_class)))
+	if k < 0 or k >= f.get_frame_count(anim):
+		return -1.0
+	var s := 0.0
+	for i in k:
+		s += f.get_frame_duration(anim, i)
+	return s / maxf(f.get_animation_speed(anim) * absf(sprite.speed_scale), 0.01)
+
+
+var _combo := {}  # FolkCombat.combo: when it last attacked and how many in a row
 
 
 func _pace() -> void:
 	sprite.speed_scale = anim_pace()
+	_ability_check()
+
+
+var _ability_sig := ""  # its ability states as last dressed (DollLook.ability_states)
+
+
+# Its figure dressed anew when its ability states change (very weak, exhausted, stunned ...: how much will its arms have; FolkArms).
+func _ability_check() -> void:
+	if not doll is UvDoll or not is_node_ready() or not live_tree() or not sprite or not sprite.sprite_frames:
+		return
+	var sig := ",".join(PackedStringArray(Array(DollLook.ability_states(self)).map(func(m: StringName) -> String: return String(m))))
+	if sig != _ability_sig:
+		_ability_sig = sig
+		_dress.call_deferred()
 
 
 # A live effect laid over whatever its sprite plays (folk figures: Assets/rigs/folk.json effects): spike (it jerks up, eyes shut),
@@ -6410,21 +6598,24 @@ var _flash_tw: Tween
 # ranks came off.
 func _felt_relief(_u: Unit, ranks: int) -> void:
 	if ranks > 0:
-		emote(&"relief", clampf(0.35 + 0.15 * ranks, 0.0, 1.0))
+		react_to(cause, func() -> void: emote(&"relief", clampf(0.35 + 0.15 * ranks, 0.0, 1.0)))
 
 
 # An effect put on it (afflict()): a new buff cheers, as strongly as it changes the unit; a new debuff frightens, shakes or aches it.
 func _felt(e: Effect, rank: int, turns: int, fresh: bool) -> void:
 	if not fresh or turns <= 0 or not doll is UvDoll or not is_node_ready():
 		return
-	emote(FolkReact.effect_emote(e), FolkReact.effect_impact(self, e, rank))
+	react_to(cause, func() -> void: emote(FolkReact.effect_emote(e), FolkReact.effect_impact(self, e, rank)))  # on the caster's release
 
 
 # HP back (recovered): relief, or gratitude for a big heal from someone else; the lower it was, the more it means.
 func _felt_heal(_u: Unit, pool: Variant, n: int) -> void:
+	if pool is StringName and pool == &"hp" and n > 0 and not injury.is_empty():
+		_injured(injury, hp, true)  # healing washes the blood off and the face cleaner
 	if pool is StringName and pool == &"hp" and n > 0 and doll is UvDoll and is_node_ready():
 		var k := FolkReact.impact(n, max_hp) * (1.5 - 0.5 * clampf(float(hp) / maxf(max_hp, 1.0), 0.0, 1.0))
-		emote(FolkReact.heal_emote(k, healed_by != null and healed_by != self), clampf(k, 0.0, 1.0))
+		var thanks := healed_by != null and healed_by != self
+		react_to(healed_by if healed_by != null else cause, func() -> void: emote(FolkReact.heal_emote(k, thanks), clampf(k, 0.0, 1.0)))  # on the healer's release
 
 
 # A pose change kept on a folk figure at run time over whatever it plays (any folk pose keys: gaze, tilt, gaze_add, hair, lean...),
@@ -6523,8 +6714,18 @@ func look_toward(at: Vector2, turn_head := false) -> void:
 func _winced(_u: Unit, blow: Dictionary) -> void:
 	if float(blow.get("damage", 0)) <= 0.0:
 		return
+	var by0: Variant = blow.get("by")
+	if not blow.get("struck", false) and by0 is Unit and is_instance_valid(by0) and by0 != self and (by0 as Unit).strikes_live():
+		var b2 := blow.duplicate()  # shown on the attacker's strike drawing (on_strike)
+		b2["struck"] = true
+		b2["hp_after"] = hp - float(blow["damage"])
+		(by0 as Unit).on_strike(func() -> void:
+			if is_instance_valid(self):
+				_winced(_u, b2))
+		return
 	var k := FolkReact.impact(float(blow["damage"]), max_hp)  # how hard the blow is for it: the flash's depth, the wince's strength
 	flash_hit(k)
+	_injured(FolkFaces.blow_injury(injury, blow.get("tags", []), k), float(blow.get("hp_after", hp - float(blow["damage"]))))
 	var s := FolkReact.strength(k)
 	if float(blow.get("damage", 0)) >= max_hp * 0.25 and doll is UvDoll:
 		wound(&"skin", 6.0)  # a heavy blow (a quarter of its health or more) draws blood for a while
@@ -6540,8 +6741,28 @@ func _winced(_u: Unit, blow: Dictionary) -> void:
 		var dx: float = (by as Unit).global_position.x - global_position.x
 		if absf(dx) < 1.0:
 			wince(&"flinch", s)
-		else:  # the effects are posed facing right: a flipped sprite mirrors them
-			wince(&"hit_left" if (dx < 0.0) != sprite.flip_h else &"hit_right", s)
+		else:  # the effects are posed facing right (a flipped sprite mirrors them): from behind it reels forward, from the front back
+			wince(&"hit_back" if (dx < 0.0) != sprite.flip_h else &"hit_front", s)
+
+
+# Its injuries as its folk figure shows them (folk_faces.gd): blood from physical blows (FolkFaces.blow_injury), a bloody nose from blunt
+# ones, a bloody mouth from heavy ones, and its face dirtier the more of its health is gone. Healed to three quarters, the blood goes.
+var injury := {}
+
+
+func _injured(keys: Dictionary, now_hp: float, healed := false) -> void:
+	var out := keys.duplicate()
+	if healed and now_hp * 4.0 >= max_hp * 3.0:
+		for b: String in ["blood", "blood_nose", "blood_mouth"]:
+			out.erase(b)
+	var d := FolkFaces.dirt_level(now_hp, max_hp)
+	if d > 0:
+		out["dirt"] = d
+	else:
+		out.erase("dirt")
+	injury = out
+	if folk_tree:
+		folk_tree.injure(injury)
 
 
 # Its animations' speed: ANIM_PACE of each of its moods, multiplied.

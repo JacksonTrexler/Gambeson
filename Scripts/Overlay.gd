@@ -13,6 +13,7 @@ const TILE := 32.0
 const CASTER_SIZE := 0.05  # tiles a point of the caster's size adds to a skill's range (Battle.skill_range()), drawn as its circle
 const TARGET_SIZE := 0.02  # and of the target's
 const STEP_TIME := 0.07  # seconds per tile when a unit walks
+const JUMP_TIME := 0.9  # a step over a ledge taken as a jump takes the jump's length, at most this (docs/folk/moves.md)
 const GOLD := Ui.GOLD
 const MOVE := Ui.MOVE
 const FOE := Ui.FOE
@@ -1259,13 +1260,21 @@ func walk(u: Unit, from: Vector2i, path: Array[Vector2i]) -> void:
 	var map := hud.battle.map
 	u.position = map.map_to_local(from)
 	var tw := u.create_tween()
-	u.animate(&"walk")  # its walk plays while it goes (a figure without one waits: DollLook.resolve), then it rests
+	var gait := DollLook.walk_anim(u)  # sneak while hidden (anims.json moves, docs/folk/moves.md)
+	u.animate(gait)  # its walk plays while it goes (a figure without one waits: DollLook.resolve), then it rests
+	var over := DollLook.over_anim(u)  # a step up or down a ledge: the jump, for a unit that knows a jump skill
+	var hs: Dictionary = hud.battle.heights
 	var at := from
 	for c in path:
 		if c.x != at.x:
 			tw.tween_callback(u.face_x.bind(c.x - at.x))  # each step turns its sprite the way it goes (flip, don't draw twice)
+		var leap := over != &"" and hs.has(at) and hs.has(c) and int(hs[at]) != int(hs[c])
+		if leap:
+			tw.tween_callback(u.animate.bind(over))
 		at = c
-		tw.tween_property(u, "position", map.map_to_local(c), STEP_TIME)
+		tw.tween_property(u, "position", map.map_to_local(c), clampf(u.anim_length(over), STEP_TIME, JUMP_TIME) if leap else STEP_TIME)
+		if leap:
+			tw.tween_callback(u.animate.bind(gait))
 	tw.tween_callback(u.animate)
 	tw.tween_callback(func() -> void: u.facing = u.facing)  # at rest, the way it faces again
 	tw.set_speed_scale(_speed)

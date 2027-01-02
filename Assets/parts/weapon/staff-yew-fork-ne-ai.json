@@ -1,0 +1,42 @@
+{
+ "title": "knotted forked staff ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "leather": [
+   "#3c1e18",
+   "#5a2e22",
+   "#784230",
+   "#965a40"
+  ],
+  "trim": [
+   "#462e16",
+   "#6a4826",
+   "#906438",
+   "#b48854"
+  ],
+  "accessory": [
+   "#0e4024",
+   "#1a7040",
+   "#30a85c",
+   "#b0f0c4"
+  ]
+ },
+ "class": "staff",
+ "slide": true,
+ "staff": {
+  "shaft": "knotted",
+  "head": "fork",
+  "foot": "plain",
+  "wood": "yew",
+  "metal": "bronze",
+  "gem": "emerald",
+  "core": "spell"
+ },
+ "socket": [
+  20,
+  4
+ ],
+ "pose": "ne"
+}

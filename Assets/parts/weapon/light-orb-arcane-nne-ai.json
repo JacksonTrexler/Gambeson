@@ -1,0 +1,18 @@
+{
+ "title": "arcane light orb ??",
+ "ai": true,
+ "slot": "offhand",
+ "body": "medium",
+ "materials": {
+  "accessory": [
+   "#f4f0ff",
+   "#c8b8ff",
+   "#8c74f0",
+   "#5a3fb0"
+  ]
+ },
+ "class": "tome",
+ "rig": "folk",
+ "hold": "present",
+ "light_orb": "arcane"
+}

@@ -17,6 +17,10 @@ extends SceneTree
 # (god map Moat paint stone 3,4-8,4 stamp shrine 10,2) says WorldOps.lines_for(): "name Moat", then the verbs, a line each.
 # kind `icon` (IconOps, docs/plans/wt12-iconops.md): the pixel editor's strokes on the icon of a thing, `--for kind:id` (or a recipe's "for"), saved as Save does:
 # `god build icon --for skill:hex --say "pen e0705a 1,1 5,1" --say "fill 74b4e8 20,20"`; `god icon words [verb]`. A refused line saves nothing (exit 1).
+# kind `bioforge` (BioOps, docs/plans/review-12.md): the lines go through Bioforge's verbs on a BioDoc, then what its Save writes: every frame
+# changed into the overlay Assets/rigs/folk.d/50-bioforge.json (Bioforge.save_rig_edit, BioDoc.anim_edit), and a painted piece if any
+# (Assets/uv/pieces/folk/<piece>-ai.png), and what its save/export lines say (an Animation, a sheet in user://exports); --to <dir> writes
+# them all under dir. `god build bioforge --say "anim walk" --say "frame 3" --say "bend knee_l 20"`.
 
 const ALIASES := {"map": "map", "piece": "setpiece"}  # god map / god piece, god build map|piece (WorldOps); kind `scenario` is the Journeyforge Scenario tab
 var builders := {"skill": SkillBuilder, "effect": EffectBuilder, "item": ItemBuilder, "terrain": TerrainBuilder, "unit": UnitBuilder, "setpiece": SetPieceBuilder, "journey": JourneyBuilder, "starter": StarterBuilder, "scenario": ScenarioTab, "map": ScenarioBuilder}
@@ -34,6 +38,8 @@ func _build(args: PackedStringArray) -> int:
 	# --- end wt4-share
 	if kind == "icon":
 		return _icon(args)
+	if kind == "bioforge":
+		return _bio(_options(args))
 	var said: Array = []  # god tile's (god map's, god piece's) name and words, before its first --flag
 	var world := false  # said are a map's or a piece's (WorldOps), not a tile's
 	if kind in ALIASES:
@@ -116,6 +122,47 @@ func _build(args: PackedStringArray) -> int:
 	return 0
 
 
+# Bioforge's lines (a recipe's or --say's) on a fresh BioDoc, then its edits written as Save writes them. Exit 0 when something was written.
+func _bio(opt: Dictionary) -> int:
+	var doc := BioDoc.new()
+	var ops := BioOps.new(doc, ForgeLog.new())
+	if opt.has("words"):
+		return _words_of(ops, str(opt.words) if opt.words is String else "")
+	var says: Array = opt.get("say", [])
+	if says.is_empty() and (not opt.has("recipe") or not FileAccess.file_exists(str(opt.recipe))):
+		printerr("god build bioforge --recipe <file> | --say \"<verb> <words>\": no such recipe")
+		return 2
+	var text := FileAccess.get_file_as_string(str(opt.recipe)) if opt.has("recipe") else JSON.stringify({kind = "bioforge", say = says})
+	if not ForgeLog.apply_recipe(doc, text, ops):
+		printerr("%s: not a recipe" % opt.get("recipe", "--say"))
+		return 2
+	if not ops.refused.is_empty():
+		for r: Dictionary in ops.refused:
+			printerr("%s: %s%s" % [r.line, r.why, " (%s)" % ", ".join(r.near) if not r.near.is_empty() else ""])
+		return 1
+	var root := str(opt.to).trim_suffix("/") + "/" if opt.has("to") else "res://"
+	var wrote := PackedStringArray()
+	var edit := doc.edits()
+	if not edit.is_empty():
+		var path := root + Bioforge.OVERLAY.trim_prefix("res://")
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+		Bioforge.save_rig_edit(edit, path)
+		wrote.append(path)
+	if doc.painted():
+		wrote.append(BioDoc.write_piece(doc.paint, doc.slot, doc.piece, root + Bioforge.PIECES.trim_prefix("res://")))
+	for path in Bioforge.write_outs(doc, root, opt.has("to")):  # the file actions said (save anim, export anim/sheet), as the buttons write them
+		if not path in wrote:
+			wrote.append(path)
+	if wrote.is_empty():
+		if doc.edited.values().any(func(h: Dictionary) -> bool: return bool(h.get("shared", false))):
+			print("bioforge: the overlay already holds these frames (nothing to write)")  # a move's recipe replayed again: idempotent (docs/folk/moves.md)
+			return 0
+		printerr("bioforge: the lines changed no frame, painted nothing and wrote no file")
+		return 1
+	print("added %s%s" % [", ".join(wrote), " (then python3 Util/folk.py bake)" if not edit.is_empty() else ""])
+	return 0
+
+
 # The verbs a builder's Ops has (one a line: the verb, its words, what it does), or what each word of `verb` may be now, on a blank.
 func _words(b: Builder, verb: String) -> int:
 	return _list(b.ops_for(b.blank(), null), verb)
@@ -125,6 +172,10 @@ func _list(o: Ops, verb: String) -> int:
 	if o == null:
 		printerr("no verbs for this kind yet")
 		return 2
+	return _words_of(o, verb)
+
+
+func _words_of(o: Ops, verb: String) -> int:
 	var table := o.verbs()
 	if verb == "":
 		for v: StringName in table:

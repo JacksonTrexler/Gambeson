@@ -34,6 +34,13 @@ Input: a face part's pixels (its silhouette) and sidecar (`joint`, `eye_at`, `ey
 | curly | strands of curls over the crown | seg_len (curl size, avg), seg_count (curls per back strand, avg), seg_var, segments |
 | coily | curly, tighter (seg_len 2), more volume, coils staggered brick-wise | as curly |
 | wild | locks out of the crown | stiffness (0 limp .. 100 or 0..1), spikes (count), spike_len |
+| wavy | long, the curtain swinging two columns and back | wave (2), wave_len (3) |
+| crop | short, no volume, a high hairline | as straight |
+| buzz | the dome pressed to the scalp, stippled | (none) |
+| bald | no hair | (none) |
+
+Round 23 (looks.md): `length` also takes chin, mid, waist or a number of rows; `curl` (loose, medium, tight, or 0..100) sets a curly
+style's `seg_len`; `frame` (1, 2) adds locks framing the face; beards add mustache and medium.
 
 - **Curly / coily** are strands: one from every `seg_len - 1` columns across the crown, running down one curl per segment. A curl is
   an integer disc (2 a square, 3 a plus, 4-5 rounded) lit on its first row's left half and shaded on its last row and right edge; curls
@@ -75,6 +82,13 @@ beard-flowing: flowing; dwarf, beard-long: long; beard, beard-short: short; stub
 - Unused hair art found, not yet harvested (candidates for `folk.py harvest-head`): `Assets/sorted/sheet-astral-auto/`
   unit-head-hair-dark-brown, unit-sm-head-sandy, unit-sm-head-white-hair, unit-body-white-hair, unit-body-pink-hair, and the humanoid
   `Assets/parts-sample/duelist-hair-medium*-ai` / `journeyer-hair-medium-ai`.
+
+## On the live tree: facing and dangle
+
+docs/folk/facing.md: every hair layer is column-remapped per facing (compressed on the far side, widened on the near side, a profile a
+column longer at the back; a left facing the mirror), loose strands dangle more down their chain (`FolkFacing.dangle`: the far ends
+travel further than the root), and curls are thrown further at a higher motion intensity (`FolkFacing.sway_curls`). The baked
+renderers keep the jostle and sway above.
 
 ## Determinism
 

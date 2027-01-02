@@ -1,0 +1,1207 @@
+{
+ "items": {
+  "_about": "Hand items: any item in either hand (docs/folk/runtime.md; python3 Util/folk_items.py build writes this). ??",
+  "catalogue": {
+   "duelist-sword": {
+    "part": "Assets/parts-sample/duelist-sword-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "blade"
+    ]
+   },
+   "dagger": {
+    "part": "Assets/parts/weapon/dagger-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "light",
+     "blade",
+     "point"
+    ]
+   },
+   "axe": {
+    "part": "Assets/parts/weapon/axe-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "blade"
+    ]
+   },
+   "mace": {
+    "part": "Assets/parts/weapon/mace-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "blunt"
+    ]
+   },
+   "warhammer": {
+    "part": "Assets/parts/weapon/warhammer-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "heavy"
+    ]
+   },
+   "bastard-sword": {
+    "part": "Assets/parts/weapon/bastard-sword-nne-ai.png",
+    "tags": [
+     "hand_half",
+     "blade"
+    ]
+   },
+   "claymore": {
+    "part": "Assets/parts/weapon/claymore-nne-ai.png",
+    "tags": [
+     "two_hand",
+     "blade",
+     "greatsword"
+    ]
+   },
+   "halberd": {
+    "part": "Assets/parts/weapon/halberd-nne-ai.png",
+    "tags": [
+     "two_hand",
+     "reach"
+    ],
+    "slide": true
+   },
+   "maul": {
+    "part": "Assets/parts/weapon/maul-nne-ai.png",
+    "tags": [
+     "two_hand",
+     "heavy"
+    ]
+   },
+   "staff": {
+    "part": "Assets/parts/weapon/staff-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "reach",
+     "staff",
+     "focus"
+    ],
+    "slide": true
+   },
+   "bow": {
+    "part": "Assets/parts/weapon/bow-n-ai.png",
+    "tags": [
+     "two_hand",
+     "bow"
+    ]
+   },
+   "holy-symbol": {
+    "part": "Assets/parts/weapon/holy-symbol-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "focus",
+     "held_up",
+     "upright"
+    ]
+   },
+   "tome": {
+    "part": "Assets/parts/weapon/tome-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "focus",
+     "upright",
+     "reads"
+    ]
+   },
+   "lantern": {
+    "part": "Assets/parts/weapon/lantern-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "hang",
+     "upright"
+    ]
+   },
+   "coin-pouch": {
+    "part": "Assets/parts/weapon/coin-pouch-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "hang",
+     "upright"
+    ]
+   },
+   "buckler": {
+    "part": "Assets/parts/weapon/buckler-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "shield",
+     "upright",
+     "buckler",
+     "light"
+    ]
+   },
+   "round-shield": {
+    "part": "Assets/parts/weapon/round-shield-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "shield",
+     "upright"
+    ]
+   },
+   "tower-shield": {
+    "part": "Assets/parts/weapon/tower-shield-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "shield",
+     "upright",
+     "heavy",
+     "tower"
+    ]
+   },
+   "parry-dagger": {
+    "part": "Assets/parts/weapon/parry-dagger-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "light",
+     "blade",
+     "point",
+     "parry"
+    ]
+   },
+   "wand": {
+    "part": "Assets/parts/weapon/wand-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "light",
+     "point",
+     "focus"
+    ],
+    "preset": "auto"
+   },
+   "orb": {
+    "part": "Assets/parts/weapon/orb-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "focus",
+     "held_up",
+     "upright"
+    ],
+    "tip": [
+     0,
+     -3
+    ],
+    "preset": "auto"
+   },
+   "light-orb": {
+    "part": "Assets/parts/weapon/light-orb-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "focus",
+     "held_up",
+     "light",
+     "upright"
+    ],
+    "tip": [
+     0,
+     -3
+    ],
+    "preset": "auto",
+    "palm": true,
+    "palm_upper": [
+     10,
+     20
+    ],
+    "palm_fore": [
+     55,
+     65
+    ],
+    "light_orb": "light",
+    "part_tags": [
+     "glow=#d8f4ff",
+     "light_radius=32",
+     "light_power=85",
+     "flicker=1"
+    ]
+   },
+   "light-orb-flame": {
+    "part": "Assets/parts/weapon/light-orb-flame-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "focus",
+     "held_up",
+     "light",
+     "upright"
+    ],
+    "tip": [
+     0,
+     -3
+    ],
+    "preset": "auto",
+    "palm": true,
+    "palm_upper": [
+     10,
+     20
+    ],
+    "palm_fore": [
+     55,
+     65
+    ],
+    "light_orb": "flame",
+    "part_tags": [
+     "glow=#ff9a40",
+     "light_radius=34",
+     "light_power=95",
+     "flicker=3"
+    ]
+   },
+   "light-orb-spark": {
+    "part": "Assets/parts/weapon/light-orb-spark-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "focus",
+     "held_up",
+     "light",
+     "upright"
+    ],
+    "tip": [
+     0,
+     -3
+    ],
+    "preset": "auto",
+    "palm": true,
+    "palm_upper": [
+     10,
+     20
+    ],
+    "palm_fore": [
+     55,
+     65
+    ],
+    "light_orb": "spark",
+    "part_tags": [
+     "glow=#d0d8ff",
+     "light_radius=30",
+     "light_power=85",
+     "flicker=3"
+    ]
+   },
+   "light-orb-frost": {
+    "part": "Assets/parts/weapon/light-orb-frost-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "focus",
+     "held_up",
+     "light",
+     "upright"
+    ],
+    "tip": [
+     0,
+     -3
+    ],
+    "preset": "auto",
+    "palm": true,
+    "palm_upper": [
+     10,
+     20
+    ],
+    "palm_fore": [
+     55,
+     65
+    ],
+    "light_orb": "frost",
+    "part_tags": [
+     "glow=#a0dcff",
+     "light_radius=30",
+     "light_power=75",
+     "flicker=0"
+    ]
+   },
+   "light-orb-radiant": {
+    "part": "Assets/parts/weapon/light-orb-radiant-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "focus",
+     "held_up",
+     "light",
+     "upright"
+    ],
+    "tip": [
+     0,
+     -3
+    ],
+    "preset": "auto",
+    "palm": true,
+    "palm_upper": [
+     10,
+     20
+    ],
+    "palm_fore": [
+     55,
+     65
+    ],
+    "light_orb": "radiant",
+    "part_tags": [
+     "glow=#fff0a0",
+     "light_radius=36",
+     "light_power=95",
+     "flicker=1"
+    ]
+   },
+   "light-orb-shadow": {
+    "part": "Assets/parts/weapon/light-orb-shadow-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "focus",
+     "held_up",
+     "light",
+     "upright"
+    ],
+    "tip": [
+     0,
+     -3
+    ],
+    "preset": "auto",
+    "palm": true,
+    "palm_upper": [
+     10,
+     20
+    ],
+    "palm_fore": [
+     55,
+     65
+    ],
+    "light_orb": "shadow",
+    "part_tags": [
+     "glow=#7a50c0",
+     "light_radius=30",
+     "light_power=-75",
+     "flicker=1"
+    ]
+   },
+   "light-orb-arcane": {
+    "part": "Assets/parts/weapon/light-orb-arcane-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "focus",
+     "held_up",
+     "light",
+     "upright"
+    ],
+    "tip": [
+     0,
+     -3
+    ],
+    "preset": "auto",
+    "palm": true,
+    "palm_upper": [
+     10,
+     20
+    ],
+    "palm_fore": [
+     55,
+     65
+    ],
+    "light_orb": "arcane",
+    "part_tags": [
+     "glow=#b090ff",
+     "light_radius=32",
+     "light_power=85",
+     "flicker=1"
+    ]
+   },
+   "light-orb-venom": {
+    "part": "Assets/parts/weapon/light-orb-venom-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "focus",
+     "held_up",
+     "light",
+     "upright"
+    ],
+    "tip": [
+     0,
+     -3
+    ],
+    "preset": "auto",
+    "palm": true,
+    "palm_upper": [
+     10,
+     20
+    ],
+    "palm_fore": [
+     55,
+     65
+    ],
+    "light_orb": "venom",
+    "part_tags": [
+     "glow=#a0f070",
+     "light_radius=28",
+     "light_power=75",
+     "flicker=2"
+    ]
+   }
+  },
+  "_presets": "tag presets: the first rule whose tags the main-hand item all has names its weapon set (the old per-weapon sets); an upright item (a symbol, an orb, a tome) takes none: the style's own arms",
+  "presets": [
+   [
+    [
+     "upright"
+    ],
+    ""
+   ],
+   [
+    [
+     "bow"
+    ],
+    "bow"
+   ],
+   [
+    [
+     "two_hand",
+     "reach"
+    ],
+    "pole"
+   ],
+   [
+    [
+     "two_hand",
+     "heavy"
+    ],
+    "maul"
+   ],
+   [
+    [
+     "two_hand"
+    ],
+    "twohand"
+   ],
+   [
+    [
+     "hand_half"
+    ],
+    "bastard"
+   ],
+   [
+    [
+     "staff"
+    ],
+    "staff"
+   ],
+   [
+    [
+     "heavy"
+    ],
+    "heavy"
+   ],
+   [
+    [
+     "one_hand"
+    ],
+    "standard"
+   ]
+  ],
+  "_classes": "tags of a part the catalogue doesn't list, from its sidecar's class (then its grip and hold add theirs)",
+  "classes": {
+   "blade": [
+    "one_hand",
+    "blade"
+   ],
+   "dagger": [
+    "one_hand",
+    "light",
+    "blade",
+    "point"
+   ],
+   "axe": [
+    "one_hand",
+    "blade"
+   ],
+   "heavy": [
+    "one_hand",
+    "heavy"
+   ],
+   "polearm": [
+    "two_hand",
+    "reach"
+   ],
+   "staff": [
+    "one_hand",
+    "reach",
+    "staff",
+    "focus"
+   ],
+   "bow": [
+    "two_hand",
+    "bow"
+   ],
+   "tome": [
+    "one_hand",
+    "upright"
+   ],
+   "shield": [
+    "one_hand",
+    "shield",
+    "upright"
+   ],
+   "unarmed": [
+    "one_hand"
+   ]
+  },
+  "_holds": "the off hand's hold by its item's tags (the first that matches; grips.offhand.holds has the arm angles); a sidecar's own hold wins",
+  "holds": [
+   [
+    "shield",
+    "cover"
+   ],
+   [
+    "hang",
+    "hang"
+   ],
+   [
+    "held_up",
+    "present"
+   ],
+   [
+    "upright",
+    "grip"
+   ],
+   [
+    "reach",
+    "grip"
+   ],
+   [
+    "one_hand",
+    "guard"
+   ]
+  ],
+  "_carry": "a held_up item in the main hand: carried before the body (the far arm at this hold plus half the frame's swing) in these animations",
+  "carry": {
+   "anims": [
+    "idle",
+    "walk",
+    "run",
+    "ready",
+    "waiting",
+    "walk_in",
+    "walk_out",
+    "run_in",
+    "run_out",
+    "ready_in",
+    "ready_out"
+   ],
+   "hold": [
+    12,
+    96
+   ],
+   "follow": 0.5
+  },
+  "_off_turn": "an off-hand item that isn't upright (a dagger, a wand) points this many 22.5 degree turns from its rest (forward and up)",
+  "off_turn": 1,
+  "gate": "focus",
+  "_light_orbs": "the light orbs (docs/folk/magic.md \"Light orbs\"; FolkLightOrb): per element its words, tones and frames; float: rows clear of the palm; bob: rows up by frame (not in no_bob, whose bodies bob already); glint: the share its light lifts the pixels beside it, 1 px then 2 px away",
+  "light_orbs": {
+   "elements": {
+    "light": {
+     "words": [
+      "light",
+      "magic",
+      "plain",
+      "wisp"
+     ],
+     "tones": [
+      "#ffffff",
+      "#e0fbff",
+      "#a0e0f0",
+      "#5aa0c8"
+     ],
+     "frames": [
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".....",
+       ".223.",
+       ".212.",
+       ".323.",
+       "....."
+      ],
+      [
+       "..4..",
+       ".223.",
+       "42124",
+       ".323.",
+       "..4.."
+      ],
+      [
+       "..4..",
+       ".223.",
+       "42124",
+       ".323.",
+       "..4.."
+      ],
+      [
+       ".....",
+       ".223.",
+       ".212.",
+       ".323.",
+       "....."
+      ],
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       ".434.",
+       "....."
+      ]
+     ]
+    },
+    "flame": {
+     "words": [
+      "flame",
+      "fire",
+      "embers"
+     ],
+     "tones": [
+      "#fff4c0",
+      "#ffc444",
+      "#f0741c",
+      "#a83418"
+     ],
+     "frames": [
+      [
+       "..3..",
+       ".323.",
+       ".212.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".3...",
+       ".323.",
+       ".212.",
+       ".434.",
+       "....."
+      ],
+      [
+       "..2..",
+       ".323.",
+       ".212.",
+       ".434.",
+       "....."
+      ],
+      [
+       "...3.",
+       ".323.",
+       ".212.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".....",
+       ".232.",
+       ".212.",
+       ".434.",
+       "....."
+      ],
+      [
+       "..3..",
+       ".323.",
+       ".212.",
+       ".434.",
+       "....."
+      ],
+      [
+       "...3.",
+       ".323.",
+       ".212.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".3...",
+       ".323.",
+       ".212.",
+       ".434.",
+       "....."
+      ]
+     ]
+    },
+    "spark": {
+     "words": [
+      "spark",
+      "lightning",
+      "storm",
+      "sparking"
+     ],
+     "tones": [
+      "#ffffe8",
+      "#fff070",
+      "#c0c8ff",
+      "#6070d0"
+     ],
+     "frames": [
+      [
+       ".....",
+       "3424.",
+       ".212.",
+       ".4243",
+       "....."
+      ],
+      [
+       "...3.",
+       ".324.",
+       ".212.",
+       ".423.",
+       ".3..."
+      ],
+      [
+       ".....",
+       ".4243",
+       ".212.",
+       "3424.",
+       "....."
+      ],
+      [
+       ".3...",
+       ".324.",
+       ".212.",
+       ".423.",
+       "...3."
+      ],
+      [
+       ".....",
+       ".424.",
+       "32123",
+       ".424.",
+       "....."
+      ],
+      [
+       "..3..",
+       ".324.",
+       ".212.",
+       ".423.",
+       "..3.."
+      ],
+      [
+       ".....",
+       "34243",
+       ".212.",
+       ".424.",
+       "....."
+      ],
+      [
+       "...3.",
+       ".324.",
+       ".212.",
+       "3423.",
+       "....."
+      ]
+     ]
+    },
+    "frost": {
+     "words": [
+      "frost",
+      "ice",
+      "cold"
+     ],
+     "tones": [
+      "#f4ffff",
+      "#b8ecff",
+      "#6cb8f0",
+      "#3a6cc0"
+     ],
+     "frames": [
+      [
+       ".....",
+       ".124.",
+       ".213.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".....",
+       ".314.",
+       ".213.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".....",
+       ".321.",
+       ".213.",
+       ".434.",
+       "....."
+      ],
+      [
+       "....2",
+       ".324.",
+       ".211.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       ".431.",
+       "....."
+      ],
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       ".414.",
+       "....."
+      ],
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       ".134.",
+       "....."
+      ],
+      [
+       ".....",
+       ".324.",
+       ".113.",
+       ".434.",
+       "3...."
+      ]
+     ]
+    },
+    "radiant": {
+     "words": [
+      "radiant",
+      "holy",
+      "sun"
+     ],
+     "tones": [
+      "#fffff0",
+      "#fff0a8",
+      "#f0c850",
+      "#b08a30"
+     ],
+     "frames": [
+      [
+       ".....",
+       ".323.",
+       ".212.",
+       ".323.",
+       "....."
+      ],
+      [
+       ".....",
+       ".323.",
+       ".212.",
+       ".323.",
+       "....."
+      ],
+      [
+       "..3..",
+       ".323.",
+       "32123",
+       ".323.",
+       "..3.."
+      ],
+      [
+       "..2..",
+       ".222.",
+       "22122",
+       ".222.",
+       "..2.."
+      ],
+      [
+       "..3..",
+       ".323.",
+       "32123",
+       ".323.",
+       "..3.."
+      ],
+      [
+       ".....",
+       ".424.",
+       ".212.",
+       ".424.",
+       "....."
+      ],
+      [
+       "4...4",
+       ".323.",
+       ".212.",
+       ".323.",
+       "4...4"
+      ],
+      [
+       ".....",
+       ".323.",
+       ".212.",
+       ".323.",
+       "....."
+      ]
+     ]
+    },
+    "shadow": {
+     "words": [
+      "shadow",
+      "dark",
+      "void"
+     ],
+     "tones": [
+      "#e8d8f0",
+      "#a080c0",
+      "#603c88",
+      "#301c50"
+     ],
+     "frames": [
+      [
+       ".....",
+       ".234.",
+       ".343.",
+       ".434.",
+       "....."
+      ],
+      [
+       "..3..",
+       ".234.",
+       ".343.",
+       ".434.",
+       "....."
+      ],
+      [
+       "...3.",
+       ".234.",
+       ".343.",
+       ".434.",
+       "....."
+      ],
+      [
+       "...4.",
+       ".234.",
+       ".343.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".....",
+       ".234.",
+       ".343.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".3...",
+       ".234.",
+       ".343.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".4...",
+       ".234.",
+       ".343.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".....",
+       ".234.",
+       ".343.",
+       ".434.",
+       "....."
+      ]
+     ]
+    },
+    "arcane": {
+     "words": [
+      "arcane",
+      "mana"
+     ],
+     "tones": [
+      "#f4f0ff",
+      "#c8b8ff",
+      "#8c74f0",
+      "#5a3fb0"
+     ],
+     "frames": [
+      [
+       ".3...",
+       ".324.",
+       ".213.",
+       ".434.",
+       "....."
+      ],
+      [
+       "...3.",
+       ".324.",
+       ".213.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".....",
+       ".3242",
+       ".213.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       ".4342",
+       "....."
+      ],
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       ".434.",
+       "...1."
+      ],
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       ".434.",
+       ".1..."
+      ],
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       "2434.",
+       "....."
+      ],
+      [
+       ".....",
+       "2324.",
+       ".213.",
+       ".434.",
+       "....."
+      ]
+     ]
+    },
+    "venom": {
+     "words": [
+      "venom",
+      "nature",
+      "poison"
+     ],
+     "tones": [
+      "#f0ffd8",
+      "#b4ec6c",
+      "#5cb848",
+      "#2c7838"
+     ],
+     "frames": [
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".....",
+       ".224.",
+       ".213.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       ".434.",
+       "..4.."
+      ],
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       ".434.",
+       "..3.."
+      ],
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       ".333.",
+       "..3.."
+      ],
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".....",
+       ".224.",
+       ".213.",
+       ".434.",
+       "....."
+      ],
+      [
+       ".....",
+       ".324.",
+       ".213.",
+       ".434.",
+       "....."
+      ]
+     ]
+    }
+   },
+   "float": 2,
+   "bob": [
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   "no_bob": [
+    "walk",
+    "run"
+   ],
+   "glint": [
+    35,
+    15
+   ],
+   "box": [
+    5,
+    5
+   ],
+   "centre": [
+    2,
+    2
+   ]
+  }
+ },
+ "grips": {
+  "offhand": {
+   "holds": {
+    "present": [
+     20,
+     64
+    ],
+    "guard": [
+     -4,
+     56
+    ]
+   }
+  }
+ }
+}

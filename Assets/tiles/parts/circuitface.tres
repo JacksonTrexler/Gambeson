@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TilePart" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="1_tilepart"]
+
+[resource]
+script = ExtResource("1_tilepart")
+id = &"circuitface"
+name = "Circuit face ??"
+kind = &"ground"
+slots = Dictionary[StringName, StringName]({&"ground": &"circuit.star"})
+scale = 4
+octaves = 1
+cuts = Array[float]([-1.0, -0.5, 1.5])
+noise_seed = 409

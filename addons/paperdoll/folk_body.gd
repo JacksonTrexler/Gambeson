@@ -92,7 +92,7 @@ signal posed  # a joint changed (Bioforge redraws its handles)
 	set(v):
 		eyes = v
 		_dirty()
-@export_enum("own", "closed", "open", "gasp", "smile", "grin", "frown", "exhale", "grimace", "none") var mouth := "own":  # own: the head's own (docs/folk/face.md)
+@export_enum("own", "closed", "open", "gasp", "smile", "grin", "frown", "exhale", "grimace", "scream", "none") var mouth := "own":  # own: the head's own (docs/folk/face.md)
 	set(v):
 		mouth = v
 		_dirty()
@@ -286,7 +286,11 @@ func image() -> Image:
 	if not _cache.has(key):
 		if _cache.size() > 512:
 			_cache.clear()
-		_cache[key] = UvFolk.frame(fig, _ctx["dressed"], p, {"a": anim, "k": frame_k}, UvDoll.PAD)  # a, k: material tags' motion (drips, fabric)
+		var sub := {"a": anim, "k": frame_k}  # a, k: material tags' motion (drips, fabric)
+		if FolkRuntime.live():  # drawn as the live part tree draws it (its render(): the parts composited), items in both hands and all
+			_cache[key] = FolkRuntime._padded(FolkTreePose.render(FolkTreePose.cut(fig, _ctx["dressed"], p, sub)), UvDoll.PAD)
+		else:
+			_cache[key] = UvFolk.frame(fig, _ctx["dressed"], p, sub, UvDoll.PAD)
 	return _cache[key]
 
 

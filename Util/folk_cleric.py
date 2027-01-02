@@ -159,12 +159,12 @@ STYLE_ANIMS = {
         F("lift", own_hand=True, al=R0, ar=[40, 120], w=110, lean=-1, look="ne", ll=[-10, -6], lr=[12, 7]),
         F("raise", own_hand=True, al=RU, ar=[130, -140], w=180, lean=-2, ll=[-10, -5], lr=[13, 8], gravity="high"),
         F("swing", own_hand=True, al=R0, ar=[140, 144], w=65, lean=1, ll=[-14, -16], lr=[18, 8]),
-        F("strike", own_hand=True, al=[8, 40], ar=[66, 80], w=-10, gleam=True, lean=4, tilt=0, ll=[-17, -24], lr=[22, 9],
+        F("strike", own_hand=True, al=[8, 40], ar=[66, 80], w=-45, gleam=True, lean=4, tilt=0, ll=[-17, -24], lr=[22, 9],
           gravity="low", hair=["left", 1]),
         F("impact", own_hand=True, al=[8, 40], ar=[56, 70], w=-36, lean=4, tilt=0, ll=[-17, -24], lr=[22, 9],
           gravity="low"),
         F("follow", own_hand=True, al=[8, 44], ar=[40, 50], w=-50, lean=3, ll=[-15, -20], lr=[20, 8]),
-        F("recoil", own_hand=True, al=R0, ar=[28, 44], w=20, lean=1.5, ll=[-12, -12], lr=[15, 7]),
+        F("recoil", own_hand=True, al=R0, ar=[28, 44], w=45, lean=1.5, ll=[-12, -12], lr=[15, 7]),
         F("recover", own_hand=True, al=R0, ar=[20, 34], w=70, lean=0.5, ll=[-10, -8], lr=[11, 6])]},
     # thrust: the staff (or weapon) drawn back at the hip, then jabbed out level, the near hand steadying on the symbol
     "thrust": lambda: {"fps": 14, "frames": [
@@ -244,7 +244,6 @@ LEVEL = [70, 70]  # far hand out, a little lower (10, -13)
 STAFF_UP = [75, 140]  # far hand raised before the face (8, -17): a staff upright, its head just under the cell's top
 SYM = [45, 45]  # the symbol held out before the chest (1, -10): its top a row over the neck
 SYM_OUT = [55, 55]  # as far out as the near hand reaches (2, -11)
-ALOFT = [165, 165]  # the symbol held up over the head (-2, -22): the arm behind the head, the symbol over it
 OH = {"own_hand": True}
 HOLD = {"al": REST, "ar": SIDE, "w": 86}
 
@@ -263,6 +262,8 @@ def C(stage, tw=None, **k):
             g = {"al": copy.deepcopy(f["al"]), "ar": copy.deepcopy(f["ar"]), "w": f.get("w", 86), "back": ["ar"], "over": f.get("over", False)}
             if t == "onehand":  # a mace or hammer stays down at the side while the near hand lifts the symbol
                 g.update({"ar": copy.deepcopy(SIDE), "w": 86})
+            if t == "tome":  # the near hand holds the open tome where the tweak sets it (folk_tome TWEAKS.tome)
+                del g["al"]
             e = f.get("energy")
             if isinstance(e, dict):  # the energy back where the frame put it (the tweak swapped its hand and pushed it out); its size kept, so a charge still grows
                 g["energy"] = {"at": e.get("at", "hand_l"), "dx": e.get("dx", 0), "dy": e.get("dy", 0)}
@@ -305,6 +306,24 @@ def PRAY_TW(energy, ar=(24, 2)):
         d["energy"] = energy
     return {"staff": dict(d), "onehand": dict(d)}
 
+FIST_UP = HIGH  # bare hands: the fist raised up and out, clear of the face (raised behind the head, its light sat on the hair: review-8)
+
+
+def SMITE_TW(ar, w):
+    """Smiting with a weapon: raised behind the head and brought down (a bare fist goes up and out instead), drawn as the untweaked frame."""
+    d = {"ar": list(ar), "w": w}
+    return {"staff": dict(d), "onehand": dict(d), "tome": dict(d)}
+
+
+def SMITE_KEYS():
+    """A smite is a weapon swing, so a two-handed weapon (plant, half: folk_tome) swings it as a one-handed weapon does, not planted on the
+    ground, and a tome's reader (tome) keeps the tome at the chest, its weapon swung (review-9: planted, the smite lit the ground; with a
+    tome, the bare fist's frames hid the mace behind the head and lit the face)."""
+    with open(os.path.join(ROOT, "Assets/rigs/folk.d/50-magic.json")) as f:
+        oh = json.load(f)["compose"]["tweaks"]["onehand"]
+    keys = {k: copy.deepcopy(oh[k]) for k in ("swap", "set", "ops") if k in oh}
+    return {"plant": dict(keys), "half": copy.deepcopy(keys), "tome": {"ops": []}}
+
 CASTS = {
     "cleric_pray": {
         "title": "pray: down on one knee, the hands together (a weapon planted at the side), a soft light on them ??", "fps": 8,
@@ -330,11 +349,11 @@ CASTS = {
             C("lift", ar=[50, 110], lean=-0.5, eyes="half",
               tw={"staff": {"ar": [50, 110], "w": 100}, "onehand": {"al": [30, 52]}}),
             C("gather", ar=[90, 150], lean=-1, look="ne", energy={"kind": "mote", "size": 1, "at": "hand_r"},
-              tw={"staff": {"ar": [60, 120], "w": 92, "energy": {"at": "tip"}}, "onehand": {"al": [120, 150], "energy": {"at": "hand_l", "dx": 1, "dy": -3}}}),
+              tw={"staff": {"ar": [60, 120], "w": 92, "energy": {"at": "tip"}}, "onehand": {"al": SYM, "energy": {"at": "hand_l", "dx": 2, "dy": -1}}}),
             C("charge", ar=HIGH, lean=-1.5, gaze=2, mouth="open", energy={"kind": "orb", "size": 1, "at": "hand_r", "dy": -1}, **SET,
-              tw={"staff": {"ar": STAFF_UP, "w": 90, "energy": {"at": "tip", "dy": 2}}, "onehand": {"al": ALOFT, "energy": {"at": "hand_l", "dx": 0, "dy": -4}}}),
+              tw={"staff": {"ar": STAFF_UP, "w": 90, "energy": {"at": "tip", "dy": 2}}, "onehand": {"al": SYM_OUT, "energy": {"at": "hand_l", "dx": 3, "dy": -1}}}),
             C("peak", ar=HIGH, lean=-1.5, gaze=2, eyes="half", energy={"kind": "flash", "size": 1, "at": "hand_r", "dy": -1}, **SET,
-              tw={"staff": {"ar": STAFF_UP, "w": 90, "energy": {"at": "tip", "dy": 2}}, "onehand": {"al": ALOFT, "energy": {"at": "hand_l", "dx": 0, "dy": -4}}}),
+              tw={"staff": {"ar": STAFF_UP, "w": 90, "energy": {"at": "tip", "dy": 2}}, "onehand": {"al": SYM_OUT, "energy": {"at": "hand_l", "dx": 3, "dy": -1}}}),
             C("release", ar=REACH, lean=1, mouth="closed", energy=[{"kind": "orb", "size": 1, "at": "hand_r", "dx": 1}] + motes(2, 6, -1), **SET,
               tw={"staff": {"ar": REACH, "w": 45, "energy": [{"kind": "orb", "size": 1, "at": "tip"}] + motes(2, 1, 2, "tip")},
                   "onehand": {"al": SYM_OUT, "energy": [{"kind": "orb", "size": 1, "at": "hand_l", "dx": 2}] + motes(2, 6, -1, "hand_l")}}),
@@ -369,20 +388,22 @@ CASTS = {
             C("settle", lean=0, tw={"staff": {}, "onehand": {}})]},
     "cleric_smite": {
         "title": "smite: the weapon (or fist) raised, lit, and brought down ??", "fps": 14,
-        "variants": ["charged"], "charged_ops": [{"op": "over", "at": "follow", "add": {"energy": -1}}],
+        "variants": ["charged"], "charged_ops": [{"op": "over", "at": "follow", "add": {"energy": -1}}], "tweaks": T2 + ["tome"],
+        "tweak_keys": SMITE_KEYS(),
         "frames": [
-            C("lift", ar=[40, 120], w=110, lean=-1, look="ne"),
-            C("gather", ar=[130, -140], w=180, lean=-2, gravity="high", energy={"kind": "mote", "size": 1, "at": "tip"}, ll=[-10, -5], lr=[13, 8]),
-            C("charge", ar=[125, -135], w=180, lean=-2, eyes="squint", mouth="closed", gravity="high",
-              energy={"kind": "orb", "size": 1, "at": "tip"}, ll=[-10, -5], lr=[13, 8]),
-            C("peak", ar=[125, -135], w=180, lean=-2.5, eyes="squint", gravity="high",
-              energy={"kind": "flash", "size": 2, "at": "tip"}, ll=[-10, -5], lr=[13, 8]),
-            C("release", ar=[66, 80], w=-10, lean=4, mouth="exhale", tilt=0, gravity="low", hair=["left", 1],
-              energy={"kind": "flash", "size": 1, "at": "tip", "dx": -2}, ll=[-17, -24], lr=[22, 9]),
+            C("lift", ar=[40, 120], w=110, lean=-1, look="ne", tw=SMITE_TW([40, 120], 110)),
+            C("gather", ar=FIST_UP, w=180, lean=-2, gravity="high", energy={"kind": "mote", "size": 1, "at": "tip"}, ll=[-10, -5], lr=[13, 8],
+              tw=SMITE_TW([130, -140], 180)),
+            C("charge", ar=FIST_UP, w=180, lean=-2, eyes="squint", mouth="closed", gravity="high",
+              energy={"kind": "orb", "size": 1, "at": "tip"}, ll=[-10, -5], lr=[13, 8], tw=SMITE_TW([125, -135], 180)),
+            C("peak", ar=FIST_UP, w=180, lean=-2.5, eyes="squint", gravity="high",
+              energy={"kind": "flash", "size": 2, "at": "tip"}, ll=[-10, -5], lr=[13, 8], tw=SMITE_TW([125, -135], 180)),
+            C("release", ar=[66, 80], w=-45, lean=4, mouth="exhale", tilt=0, gravity="low", hair=["left", 1],
+              energy={"kind": "flash", "size": 1, "at": "tip", "dx": -2}, ll=[-17, -24], lr=[22, 9], tw=SMITE_TW([66, 80], -45)),
             C("follow", ar=[56, 70], w=-36, lean=4, tilt=0, gravity="low",
-              energy={"kind": "burst", "size": 1, "at": "tip", "dx": -2}, ll=[-17, -24], lr=[22, 9]),
-            C("ease", ar=[30, 46], w=20, lean=1.5, ll=[-12, -12], lr=[15, 7]),
-            C("settle", ar=[20, 34], w=70, lean=0.5, ll=[-10, -8], lr=[11, 6])]},
+              energy={"kind": "burst", "size": 1, "at": "tip", "dx": -2}, ll=[-17, -24], lr=[22, 9], tw=SMITE_TW([56, 70], -36)),
+            C("ease", ar=[30, 46], w=45, lean=1.5, ll=[-12, -12], lr=[15, 7], tw=SMITE_TW([30, 46], 45)),
+            C("settle", ar=[20, 34], w=70, lean=0.5, ll=[-10, -8], lr=[11, 6], tw=SMITE_TW([20, 34], 70))]},
     "cleric_curse": {
         "title": "curse: a dark rite: the hand drawn back, a shadow gathered, then cast out at the foe ??", "fps": 10,
         "variants": ["charged"], "tweaks": T2,
@@ -454,6 +475,8 @@ def casts():
         if "held_ops" in a:  # its own held loop in place of the stock one
             a.setdefault("variant_ops", {})["held"] = a.pop("held_ops")
         A[n] = a
+    import folk_tome
+    folk_tome.cleric_extras(A)  # a two-handed weapon planted, the 1.5-handed prayer, an open tome (docs/folk/tome.md)
     return {"_about": "the cleric's signature casts (Util/folk_cleric.py build writes it; docs/folk/cleric.md): composed animations for the "
                       "cleric style alone, each 8 frames (lift, gather: in from idle; ease, settle: out to it) with charged variants. ??",
             "compose": {"anims": A, "stamps": halos()}}

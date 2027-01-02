@@ -11,7 +11,10 @@
     ],
     "tweaks": [
      "staff",
-     "onehand"
+     "onehand",
+     "plant",
+     "half",
+     "tome"
     ],
     "frames": [
      {
@@ -69,6 +72,24 @@
          "ar"
         ],
         "over": false
+       },
+       "half": {
+        "ll": [
+         -10,
+         -6
+        ],
+        "lr": [
+         10,
+         6
+        ],
+        "gravity": "mid",
+        "lean": 0.5
+       },
+       "tome": {
+        "ar": [
+         -20,
+         30
+        ]
        }
       }
      },
@@ -128,6 +149,47 @@
          "ar"
         ],
         "over": false
+       },
+       "half": {
+        "plant": {
+         "x": 2,
+         "over": true,
+         "turn": -67.5
+        },
+        "two": true,
+        "hilt": 1,
+        "ll": [
+         -10,
+         -6
+        ],
+        "lr": [
+         10,
+         6
+        ],
+        "gravity": "mid",
+        "lean": 0.5,
+        "drop": [
+         "tilt"
+        ],
+        "energy": {
+         "at": "hand_r",
+         "dx": 0,
+         "dy": 4,
+         "kind": "orb"
+        }
+       },
+       "tome": {
+        "ar": [
+         10,
+         40
+        ],
+        "w": 86,
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 3,
+         "dy": -3
+        }
        }
       }
      },
@@ -202,6 +264,47 @@
          "at": "hand_l",
          "dx": 1
         }
+       },
+       "half": {
+        "plant": {
+         "x": 2,
+         "over": true,
+         "turn": -67.5
+        },
+        "two": true,
+        "hilt": 1,
+        "ll": [
+         -10,
+         -6
+        ],
+        "lr": [
+         10,
+         6
+        ],
+        "gravity": "mid",
+        "lean": 0.5,
+        "drop": [
+         "tilt"
+        ],
+        "energy": {
+         "at": "hand_r",
+         "dx": 0,
+         "dy": 4,
+         "kind": "orb"
+        }
+       },
+       "tome": {
+        "ar": [
+         10,
+         40
+        ],
+        "w": 86,
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 3,
+         "dy": -3
+        }
        }
       }
      },
@@ -275,6 +378,47 @@
         "energy": {
          "at": "hand_l",
          "dx": 1
+        }
+       },
+       "half": {
+        "plant": {
+         "x": 2,
+         "over": true,
+         "turn": -67.5
+        },
+        "two": true,
+        "hilt": 1,
+        "ll": [
+         -10,
+         -6
+        ],
+        "lr": [
+         10,
+         6
+        ],
+        "gravity": "mid",
+        "lean": 0.5,
+        "drop": [
+         "tilt"
+        ],
+        "energy": {
+         "at": "hand_r",
+         "dx": 0,
+         "dy": 4,
+         "kind": "orb"
+        }
+       },
+       "tome": {
+        "ar": [
+         10,
+         40
+        ],
+        "w": 86,
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 3,
+         "dy": -3
         }
        }
       }
@@ -357,6 +501,47 @@
           "dx": 1
          }
         ]
+       },
+       "half": {
+        "plant": {
+         "x": 2,
+         "over": true,
+         "turn": -67.5
+        },
+        "two": true,
+        "hilt": 1,
+        "ll": [
+         -10,
+         -6
+        ],
+        "lr": [
+         10,
+         6
+        ],
+        "gravity": "mid",
+        "lean": 0.5,
+        "drop": [
+         "tilt"
+        ],
+        "energy": {
+         "at": "hand_r",
+         "dx": 0,
+         "dy": 4,
+         "kind": "orb"
+        }
+       },
+       "tome": {
+        "ar": [
+         10,
+         40
+        ],
+        "w": 86,
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 3,
+         "dy": -3
+        }
        }
       }
      },
@@ -441,6 +626,47 @@
           "dx": 1
          }
         ]
+       },
+       "half": {
+        "plant": {
+         "x": 2,
+         "over": true,
+         "turn": -67.5
+        },
+        "two": true,
+        "hilt": 1,
+        "ll": [
+         -10,
+         -6
+        ],
+        "lr": [
+         10,
+         6
+        ],
+        "gravity": "mid",
+        "lean": 0.5,
+        "drop": [
+         "tilt"
+        ],
+        "energy": {
+         "at": "hand_r",
+         "dx": 0,
+         "dy": 4,
+         "kind": "orb"
+        }
+       },
+       "tome": {
+        "ar": [
+         10,
+         40
+        ],
+        "w": 86,
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 3,
+         "dy": -3
+        }
        }
       }
      },
@@ -498,6 +724,24 @@
          "ar"
         ],
         "over": false
+       },
+       "half": {
+        "ll": [
+         -10,
+         -6
+        ],
+        "lr": [
+         10,
+         6
+        ],
+        "gravity": "mid",
+        "lean": 0.5
+       },
+       "tome": {
+        "ar": [
+         -20,
+         30
+        ]
        }
       }
      },
@@ -693,7 +937,10 @@
     ],
     "tweaks": [
      "staff",
-     "onehand"
+     "onehand",
+     "plant",
+     "half",
+     "tome"
     ],
     "frames": [
      {
@@ -787,8 +1034,8 @@
        },
        "onehand": {
         "al": [
-         120,
-         150
+         45,
+         45
         ],
         "ar": [
          18,
@@ -801,8 +1048,8 @@
         "over": false,
         "energy": {
          "at": "hand_l",
-         "dx": 1,
-         "dy": -3
+         "dx": 2,
+         "dy": -1
         }
        }
       }
@@ -860,8 +1107,8 @@
        },
        "onehand": {
         "al": [
-         165,
-         165
+         55,
+         55
         ],
         "ar": [
          18,
@@ -874,8 +1121,8 @@
         "over": false,
         "energy": {
          "at": "hand_l",
-         "dx": 0,
-         "dy": -4
+         "dx": 3,
+         "dy": -1
         }
        }
       }
@@ -933,8 +1180,8 @@
        },
        "onehand": {
         "al": [
-         165,
-         165
+         55,
+         55
         ],
         "ar": [
          18,
@@ -947,8 +1194,8 @@
         "over": false,
         "energy": {
          "at": "hand_l",
-         "dx": 0,
-         "dy": -4
+         "dx": 3,
+         "dy": -1
         }
        }
       }
@@ -1074,6 +1321,32 @@
           "size": 1,
           "at": "hand_l",
           "dx": 8,
+          "dy": 1,
+          "phase": 2
+         }
+        ]
+       },
+       "tome": {
+        "energy": [
+         {
+          "kind": "orb",
+          "size": 1,
+          "at": "hand_r",
+          "dx": 1
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_r",
+          "dx": 4,
+          "dy": -2,
+          "phase": 1
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_r",
+          "dx": 6,
           "dy": 1,
           "phase": 2
          }
@@ -1214,6 +1487,34 @@
           "phase": 3
          }
         ]
+       },
+       "tome": {
+        "energy": [
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_r",
+          "dx": 3,
+          "dy": 1,
+          "phase": 1
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_r",
+          "dx": 5,
+          "dy": 4,
+          "phase": 2
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_r",
+          "dx": 7,
+          "dy": 1,
+          "phase": 3
+         }
+        ]
        }
       }
      },
@@ -1317,6 +1618,26 @@
           "phase": 2
          }
         ]
+       },
+       "tome": {
+        "energy": [
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_r",
+          "dx": 5,
+          "dy": 3,
+          "phase": 1
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_r",
+          "dx": 7,
+          "dy": 6,
+          "phase": 2
+         }
+        ]
        }
       }
      },
@@ -1393,7 +1714,10 @@
     ],
     "tweaks": [
      "staff",
-     "onehand"
+     "onehand",
+     "plant",
+     "half",
+     "tome"
     ],
     "frames": [
      {
@@ -1514,6 +1838,11 @@
          "at": "hand_l",
          "dx": 2
         }
+       },
+       "tome": {
+        "energy": {
+         "at": "hand_r"
+        }
        }
       }
      },
@@ -1587,6 +1916,11 @@
          "at": "hand_l",
          "dx": 3
         }
+       },
+       "tome": {
+        "energy": {
+         "at": "hand_r"
+        }
        }
       }
      },
@@ -1658,6 +1992,11 @@
         "energy": {
          "at": "hand_l",
          "dx": 3
+        }
+       },
+       "tome": {
+        "energy": {
+         "at": "hand_r"
         }
        }
       }
@@ -1771,6 +2110,11 @@
           "phase": 1
          }
         ]
+       },
+       "tome": {
+        "energy": {
+         "at": "hand_r"
+        }
        }
       }
      },
@@ -1883,6 +2227,11 @@
           "phase": 3
          }
         ]
+       },
+       "tome": {
+        "energy": {
+         "at": "hand_r"
+        }
        }
       }
      },
@@ -2013,6 +2362,80 @@
     "variants": [
      "charged"
     ],
+    "tweaks": [
+     "staff",
+     "onehand",
+     "tome"
+    ],
+    "tweak_keys": {
+     "plant": {
+      "swap": true,
+      "set": {
+       "ar": [
+        14,
+        30
+       ],
+       "w": 40,
+       "back": [
+        "ar"
+       ]
+      },
+      "ops": [
+       {
+        "op": "over",
+        "at": [
+         "flash",
+         "release",
+         "follow"
+        ],
+        "add": {
+         "al": [
+          -24,
+          -14
+         ]
+        },
+        "energy": {
+         "dx": 6
+        }
+       }
+      ]
+     },
+     "half": {
+      "swap": true,
+      "set": {
+       "ar": [
+        14,
+        30
+       ],
+       "w": 40,
+       "back": [
+        "ar"
+       ]
+      },
+      "ops": [
+       {
+        "op": "over",
+        "at": [
+         "flash",
+         "release",
+         "follow"
+        ],
+        "add": {
+         "al": [
+          -24,
+          -14
+         ]
+        },
+        "energy": {
+         "dx": 6
+        }
+       }
+      ]
+     },
+     "tome": {
+      "ops": []
+     }
+    },
     "frames": [
      {
       "stage": "lift",
@@ -2029,13 +2452,56 @@
       "al": [
        10,
        50
-      ]
+      ],
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         40,
+         120
+        ],
+        "w": 110,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         40,
+         120
+        ],
+        "w": 110,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "tome": {
+        "ar": [
+         40,
+         120
+        ],
+        "w": 110,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
      },
      {
       "stage": "gather",
       "ar": [
-       130,
-       -140
+       105,
+       160
       ],
       "w": 180,
       "lean": -2,
@@ -2058,13 +2524,71 @@
       "al": [
        10,
        50
-      ]
+      ],
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         130,
+         -140
+        ],
+        "w": 180,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dx": 0,
+         "dy": 0
+        }
+       },
+       "onehand": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         130,
+         -140
+        ],
+        "w": 180,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dx": 0,
+         "dy": 0
+        }
+       },
+       "tome": {
+        "ar": [
+         130,
+         -140
+        ],
+        "w": 180,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dx": 0,
+         "dy": 0
+        }
+       }
+      }
      },
      {
       "stage": "charge",
       "ar": [
-       125,
-       -135
+       105,
+       160
       ],
       "w": 180,
       "lean": -2,
@@ -2089,13 +2613,71 @@
       "al": [
        10,
        50
-      ]
+      ],
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         125,
+         -135
+        ],
+        "w": 180,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dx": 0,
+         "dy": 0
+        }
+       },
+       "onehand": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         125,
+         -135
+        ],
+        "w": 180,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dx": 0,
+         "dy": 0
+        }
+       },
+       "tome": {
+        "ar": [
+         125,
+         -135
+        ],
+        "w": 180,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dx": 0,
+         "dy": 0
+        }
+       }
+      }
      },
      {
       "stage": "peak",
       "ar": [
-       125,
-       -135
+       105,
+       160
       ],
       "w": 180,
       "lean": -2.5,
@@ -2119,7 +2701,65 @@
       "al": [
        10,
        50
-      ]
+      ],
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         125,
+         -135
+        ],
+        "w": 180,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dx": 0,
+         "dy": 0
+        }
+       },
+       "onehand": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         125,
+         -135
+        ],
+        "w": 180,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dx": 0,
+         "dy": 0
+        }
+       },
+       "tome": {
+        "ar": [
+         125,
+         -135
+        ],
+        "w": 180,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dx": 0,
+         "dy": 0
+        }
+       }
+      }
      },
      {
       "stage": "release",
@@ -2127,7 +2767,7 @@
        66,
        80
       ],
-      "w": -10,
+      "w": -45,
       "lean": 4,
       "mouth": "exhale",
       "tilt": 0,
@@ -2155,7 +2795,65 @@
       "al": [
        10,
        50
-      ]
+      ],
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         66,
+         80
+        ],
+        "w": -45,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dx": -2,
+         "dy": 0
+        }
+       },
+       "onehand": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         66,
+         80
+        ],
+        "w": -45,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dx": -2,
+         "dy": 0
+        }
+       },
+       "tome": {
+        "ar": [
+         66,
+         80
+        ],
+        "w": -45,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dx": -2,
+         "dy": 0
+        }
+       }
+      }
      },
      {
       "stage": "follow",
@@ -2186,7 +2884,65 @@
       "al": [
        10,
        50
-      ]
+      ],
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         56,
+         70
+        ],
+        "w": -36,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dx": -2,
+         "dy": 0
+        }
+       },
+       "onehand": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         56,
+         70
+        ],
+        "w": -36,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dx": -2,
+         "dy": 0
+        }
+       },
+       "tome": {
+        "ar": [
+         56,
+         70
+        ],
+        "w": -36,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dx": -2,
+         "dy": 0
+        }
+       }
+      }
      },
      {
       "stage": "ease",
@@ -2194,7 +2950,7 @@
        30,
        46
       ],
-      "w": 20,
+      "w": 45,
       "lean": 1.5,
       "ll": [
        -12,
@@ -2210,7 +2966,50 @@
       "al": [
        10,
        50
-      ]
+      ],
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         30,
+         46
+        ],
+        "w": 45,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         30,
+         46
+        ],
+        "w": 45,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "tome": {
+        "ar": [
+         30,
+         46
+        ],
+        "w": 45,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
      },
      {
       "stage": "settle",
@@ -2234,7 +3033,50 @@
       "al": [
        10,
        50
-      ]
+      ],
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         20,
+         34
+        ],
+        "w": 70,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         20,
+         34
+        ],
+        "w": 70,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "tome": {
+        "ar": [
+         20,
+         34
+        ],
+        "w": 70,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
      }
     ],
     "styles": [
@@ -2267,7 +3109,10 @@
     ],
     "tweaks": [
      "staff",
-     "onehand"
+     "onehand",
+     "plant",
+     "half",
+     "tome"
     ],
     "frames": [
      {
@@ -2317,6 +3162,12 @@
          "ar"
         ],
         "over": false
+       },
+       "tome": {
+        "ar": [
+         -10,
+         10
+        ]
        }
       }
      },
@@ -2384,6 +3235,15 @@
          "dx": 0,
          "dy": 0
         }
+       },
+       "tome": {
+        "ar": [
+         -24,
+         -60
+        ],
+        "energy": {
+         "at": "hand_r"
+        }
        }
       }
      },
@@ -2460,6 +3320,15 @@
          "dx": -1,
          "dy": 0
         }
+       },
+       "tome": {
+        "ar": [
+         -30,
+         -80
+        ],
+        "energy": {
+         "at": "hand_r"
+        }
        }
       }
      },
@@ -2535,6 +3404,15 @@
          "at": "hand_l",
          "dx": -1,
          "dy": 0
+        }
+       },
+       "tome": {
+        "ar": [
+         -30,
+         -80
+        ],
+        "energy": {
+         "at": "hand_r"
         }
        }
       }
@@ -2620,6 +3498,24 @@
          "dx": 7,
          "dy": 0
         }
+       },
+       "tome": {
+        "ar": [
+         80,
+         80
+        ],
+        "energy": {
+         "at": "hand_r",
+         "dx": 6
+        },
+        "fx": [
+         {
+          "at": "hand_r",
+          "tags": [
+           "shadow"
+          ]
+         }
+        ]
        }
       }
      },
@@ -2704,6 +3600,24 @@
          "dx": 11,
          "dy": 0
         }
+       },
+       "tome": {
+        "ar": [
+         80,
+         80
+        ],
+        "energy": {
+         "at": "hand_r",
+         "dx": 10
+        },
+        "fx": [
+         {
+          "at": "hand_r",
+          "tags": [
+           "shadow"
+          ]
+         }
+        ]
        }
       }
      },
@@ -2770,6 +3684,20 @@
          "ar"
         ],
         "over": false
+       },
+       "tome": {
+        "ar": [
+         46,
+         60
+        ],
+        "fx": [
+         {
+          "at": "hand_r",
+          "tags": [
+           "shadow"
+          ]
+         }
+        ]
        }
       }
      },
@@ -3088,6 +4016,47 @@
        }
       }
      ]
+    },
+    "tweaks": [
+     "plant",
+     "half",
+     "tome"
+    ],
+    "tweak_keys": {
+     "plant": {
+      "swap": false,
+      "ops": [
+       {
+        "op": "over",
+        "at": [
+         "lift",
+         "ease"
+        ],
+        "set": {
+         "plant": {
+          "mid": true
+         }
+        }
+       }
+      ]
+     },
+     "half": {
+      "swap": false,
+      "ops": [
+       {
+        "op": "over",
+        "at": [
+         "lift",
+         "ease"
+        ],
+        "set": {
+         "plant": {
+          "mid": true
+         }
+        }
+       }
+      ]
+     }
     }
    },
    "cleric_turn": {
@@ -3098,7 +4067,10 @@
     ],
     "tweaks": [
      "staff",
-     "onehand"
+     "onehand",
+     "plant",
+     "half",
+     "tome"
     ],
     "frames": [
      {

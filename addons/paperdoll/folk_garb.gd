@@ -361,6 +361,8 @@ static func hat_px(cfg: Dictionary, pal: Dictionary, flop: Variant = null) -> Ar
 		return mitre_px(cfg, pal)
 	if cfg["kind"] == "cap":
 		return cap_px(cfg, pal)
+	if cfg["kind"] == "cowboy":
+		return cowboy_px(cfg, pal)
 	var marks: Variant = null
 	if flop != null and int(flop) != int(cfg["flop"]):
 		var base := hat_px(cfg, pal)
@@ -591,6 +593,57 @@ static func cap_px(cfg: Dictionary, pal: Dictionary) -> Array:
 	var sh := _shell(_rounded(rows_of), pal, rows)
 	_symbol_on(sh[0], sh[1], cfg, pal, _inner(sh[2], rows), C2 / 2, -rows - H / 2)
 	return [sh[0], sh[1]]
+
+
+# A cowboy hat (Util/folk_garb.py cowboy_px): the brim its widest, lowest row with its ends turned up, a band as wide as the crown,
+# the crown narrowing a column each side at its top, pinched down in the middle.
+static func cowboy_px(cfg: Dictionary, pal: Dictionary) -> Array:
+	var hat: Array = pal["hat"]
+	var trim: Array = pal["hat_trim"]
+	var pc: Array = pal["hat_pattern"]
+	var W := maxi(7, int(cfg["brim"]))
+	var CW := maxi(3, mini(int(cfg["crown"]), int(cfg["brim"]) - 2))
+	var H := maxi(2, int(cfg["tip"]))
+	var rows := maxi(1, int(cfg["trim_rows"]))
+	var lo := -((W - 1) / 2)
+	var hi := W / 2
+	var c0 := -((CW - 1) / 2)
+	var c1 := CW / 2
+	var px := {}
+	var comp := {"hat": {}, "trim": {}, "pattern": {}}
+	var put := func(p: Vector2i, c: Array, k: String) -> void:
+		px[p] = _col(c)
+		(comp[k] as Dictionary)[p] = true
+	for x in range(lo, hi + 1):
+		var t := 3 if x == lo else (1 if x == hi else (1 if c0 <= x and x <= c1 else 2))
+		put.call(Vector2i(x, 0), hat[t], "hat")
+	put.call(Vector2i(lo, -1), hat[3], "hat")
+	put.call(Vector2i(hi, -1), hat[2], "hat")
+	for r in rows:
+		var y := -1 - r
+		for x in range(c0, c1 + 1):
+			var t := 3 if x == c0 else (1 if x == c1 else 2)
+			if String(cfg["pattern"]) != "none" and r == rows - 1 and posmod(x - c0, 2) == 1 and c0 < x and x < c1:
+				put.call(Vector2i(x, y), pc[3], "pattern")
+			else:
+				put.call(Vector2i(x, y), trim[t], "trim")
+	var top := -rows - H
+	var mid := _fdiv(c0 + c1, 2)
+	for y in range(-rows - 1, top - 1, -1):
+		var a := c0 + 1 if y == top else c0
+		var b := c1 - 1 if y == top else c1
+		for x in range(a, b + 1):
+			if y == top and x == mid and b - a >= 2:
+				continue
+			var t := 2
+			if x == a or y == top:
+				t = 3
+			if x == b:
+				t = 1
+			if y == top + 1 and x == mid and b - a >= 2:
+				t = 1
+			put.call(Vector2i(x, y), hat[t], "hat")
+	return [px, comp]
 
 
 static func crop(px: Dictionary) -> Array:
@@ -1156,9 +1209,22 @@ static func circlet_px(head: Dictionary, eye_at: Vector2i, cfg: Dictionary, pal:
 		out[Vector2i(x, cy)] = _col(ts[t])
 		comp["circlet"][Vector2i(x, cy)] = true
 		comp["horn"].erase(Vector2i(x, cy))
+	var pk := int(cfg.get("peak", 0))  # a tiara's peak (docs/folk/runtime.md): a raised point over the brow's middle, its gem set in it
+	var cx := floori((x0 + x1) / 2.0)
+	if pk > 0:
+		var pts: Array = [[Vector2i(cx - 1, cy - 1), 2], [Vector2i(cx, cy - 1), 3], [Vector2i(cx + 1, cy - 1), 1]]
+		if pk >= 2:
+			pts.append([Vector2i(cx, cy - 2), 3])
+		if pk >= 3:
+			pts.append_array([[Vector2i(cx, cy - 3), 3], [Vector2i(cx - 3, cy - 1), 2], [Vector2i(cx + 3, cy - 1), 1]])
+		for pt: Array in pts:
+			out[pt[0]] = _col(ts[pt[1]])
+			comp["circlet"][pt[0]] = true
+			comp["horn"].erase(pt[0])
 	if cfg["gem"] != "":
 		var g: Array = pal["circlet_gem"]
-		for pt: Array in [[Vector2i(x1 - 1, cy), 2], [Vector2i(x1 - 1, cy - 1), 3]]:
+		var gems: Array = [[Vector2i(cx, cy - 1), 2], [Vector2i(cx, cy), 3]] if pk > 0 else [[Vector2i(x1 - 1, cy), 2], [Vector2i(x1 - 1, cy - 1), 3]]
+		for pt: Array in gems:
 			out[pt[0]] = _col(g[pt[1]])
 			comp["gem"][pt[0]] = true
 			comp["circlet"].erase(pt[0])
@@ -1295,7 +1361,17 @@ static func expand(fig: Dictionary) -> Dictionary:
 
 
 # ---- the skirt and the sway (HOOKS.md) ----
+const STIFF_TAGS := ["metallic", "rigid"]  # a skirt with a material tagged so (component_tags: plates) keeps its hem still
+
+
 static func skirt_of(ctx: Dictionary, side: Dictionary) -> void:
+	var ct: Variant = side.get("component_tags", {})
+	ctx["skirt_stiff"] = false
+	if ct is Dictionary:
+		for m: Variant in ct:
+			for t: Variant in (ct[m] if ct[m] is Array else [ct[m]]):
+				if String(t) in STIFF_TAGS:
+					ctx["skirt_stiff"] = true
 	if side.get("skirt_tex"):
 		var sp := UvFigure.part(side["skirt_tex"])
 		var size := sp.texture.get_size()
@@ -1319,6 +1395,19 @@ static func sway_of(_fig: Dictionary, pose: Dictionary, sub: Dictionary) -> int:
 	if v <= -1.0:
 		return -1
 	return 0
+
+
+# The live tree's hat tip (FolkFacing.build): sway_of, but a strong sideways hair throw (HAT_TIP_AT or more, as a robe's hem follows it:
+# FolkTreePose.hem_of) swings the tip the same way: behind on a run, forward on a stop or a blow, round with a whirl. The baked frames
+# keep sway_of (Util/folk.py).
+const HAT_TIP_AT := 2
+static func tip_sway(fig: Dictionary, pose: Dictionary, sub: Dictionary) -> int:
+	var j: Variant = pose.get("hair")
+	if j is Array and (j as Array).size() >= 2 and int(j[1]) >= HAT_TIP_AT:
+		match String(j[0]):
+			"left": return 1
+			"right": return -1
+	return sway_of(fig, pose, sub)
 
 
 static func sway_prepare(fig: Dictionary, ctx: Dictionary) -> void:

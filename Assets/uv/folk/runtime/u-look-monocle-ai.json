@@ -1,0 +1,41 @@
+{
+ "title": "a monocle, a moustache and a buzz cut ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "steady",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-vneck-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/collar-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "hair_spec": {
+  "style": "buzz",
+  "ramp": "#a19fa8"
+ },
+ "beard_spec": {
+  "length": "mustache",
+  "ramp": "#a19fa8"
+ },
+ "face": {
+  "accessories": [
+   "monocle"
+  ],
+  "brows": "heavy"
+ },
+ "weapon": "Assets/parts/weapon/wand-nne-ai.png",
+ "offhand": "Assets/parts/weapon/coin-pouch-nne-ai.png",
+ "ramps": {
+  "skin": "#f0cdb0",
+  "eye": "#3a2a20",
+  "hair": "#a19fa8",
+  "shirt": "sky",
+  "pants": "slate",
+  "boots": "black"
+ }
+}

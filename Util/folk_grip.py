@@ -225,12 +225,75 @@ def _sign(v):
     return (v > 0) - (v < 0)
 
 
+def plant_kind(fig):
+    """How the figure's weapon rests on the ground (docs/folk/tome.md): its sidecar's "plant", else its class's (grips.plant.classes):
+    "point" (a sword point down, a hammer or maul head down) or "butt" (a halberd or staff butt down)."""
+    s = side(fig.get("weapon"))
+    P = rules().get("plant", {})
+    k = s.get("plant") or P.get("classes", {}).get(s.get("class", ""), "point")
+    return k if k in P.get("kinds", {}) else "point"
+
+
+def planted(fig, pose):
+    """A frame with "plant" as the weapon resting on the ground (docs/folk/tome.md): the far hand holding it at the pommel or shaft, solved
+    so the weapon's lowest pixel lands on the ground row (grips.plant.ground, cell anchors), the hand "x" columns from the shoulders'
+    middle (or the nearest of grips.plant.dx that lands exactly), at the kind's first turn that does; "lift": the tip that many rows off
+    the ground. {"mid": true}: on the way down or up, held in both hands at the kind's mid turn before the body (the two-handed branch of
+    gripped solves it). The pose comes back with its w, over and back set and "planted" marked."""
+    import folk, folk_body
+    P = pose.get("plant")
+    if not isinstance(P, dict):
+        P = {}
+    PL = rules().get("plant", {})
+    K = PL.get("kinds", {}).get(plant_kind(fig), {})
+    q = dict(pose)
+    q.pop("plant", None)
+    if P.get("mid"):
+        q.update({"w": K.get("mid", -22.5), "two": True, "hold": list(K.get("mid_hold", [4, 4])), "over": bool(K.get("mid_over", True)),
+                  "back": ["ar"]})
+        return q
+    body = folk_body.body_of(fig)
+    O = R()["origin"]
+    shr, L1, L2 = _reach(body, q, "ar")
+    shl = _reach(body, q, "al")[0]
+    cx = int(math.floor((shl[0] + shr[0]) / 2.0)) - O[0]
+    xo = int(P.get("x", K.get("x", 6)))
+    ground = int(PL.get("ground", -1)) - int(P.get("lift", 0))
+    turns = [P["turn"]] if "turn" in P else list(K.get("turns", [-67.5]))
+    best = None
+    for t in turns:
+        g = folk.rnd((float(t) - folk.REST_W) / 22.5) % 16
+        low = max(p[1] for p in weapon_px(fig["weapon"], g))
+        for dx in PL.get("dx", [0, 1, -1, 2, -2, 3, -3]):
+            T = [cx + xo + int(dx), ground - low]
+            if not _fits(shr, L1 + L2, T):
+                continue
+            u, f = solve(body, q, "ar", T)
+            r = _with(q, "ar", u, f)
+            h = folk.bones(body, r)[1]["hand_r"]
+            if h[0] == T[0] and h[1] == T[1]:
+                best = (r, t, True)
+                break
+            if best is None:
+                best = (r, t, False)
+        if best is not None and best[2]:
+            break
+    if best is None:
+        return q
+    r = dict(best[0])
+    r.update({"w": best[1], "over": bool(P.get("over", K.get("over", False))), "back": ["ar"], "planted": True})
+    return r
+
+
 def gripped(fig, pose):
     """A pose as the grip holds it (the hook after folk_body.posed): both hands on a two-handed frame's weapon, or the near hand holding
     the off-hand item. A two-handed frame's "hold" [dx, dy] puts the far hand (the grip) that far from the shoulders' middle, moved toward
     it a pixel at a time until both hands reach (the near one the hilt); without it the far arm stays as written unless the near hand
-    can't reach, when it is brought in the same way. The near hand is then solved onto the hilt."""
+    can't reach, when it is brought in the same way. The near hand is then solved onto the hilt. A frame with "plant" rests the weapon
+    on the ground first (planted); with "two" too the near hand joins the far one on the planted weapon's hilt."""
     import folk, folk_body
+    if pose.get("plant") and fig.get("weapon"):
+        pose = planted(fig, pose)
     if pose.get("two") and fig.get("weapon") and pose.get("w") is not None:
         body = folk_body.body_of(fig)
         O = R()["origin"]
@@ -248,7 +311,7 @@ def gripped(fig, pose):
             G = list(folk.bones(body, pose)[1]["hand_r"][:2])
         G0 = list(G)
         S = float(rules().get("stretch", 1.3))  # the near arm reaches across the body toward the viewer: drawn up to this much longer
-        for _ in range(12):
+        for _ in range(0 if pose.get("planted") else 12):  # a planted weapon stays where it rests
             if _fits(shr, L1r + L2r, G) and _fits(shl, (L1l + L2l) * S, [G[0] + at[0], G[1] + at[1]]):
                 break
             G = [G[0] + _sign(cx - G[0]), G[1] + _sign(cy - G[1])]
@@ -285,14 +348,16 @@ def offhand(img, fig, ctx, fr, o, pose, hands):
         return
     import uv
     oh = ctx.setdefault("offhand", {})
-    if "px" not in oh:
-        oh["px"] = uv.weapon_pixels(fig["offhand"], int(rules().get("offhand", {}).get("turn", 0)), ctx["ramps"], ctx["spec"])[0]
+    page = side(fig["offhand"]).get("pages", {}).get(pose.get("book", "") or "", "")  # an open tome's page on this frame (docs/folk/tome.md)
+    key = "px:" + page if page else "px"
+    if key not in oh:
+        oh[key] = uv.weapon_pixels(page or fig["offhand"], int(rules().get("offhand", {}).get("turn", 0)), ctx["ramps"], ctx["spec"])[0]
     hx, hy = o[0] + fr["hand_l"][0], o[1] + fr["hand_l"][1]
     if len(allowed(fig)) == 2:  # beside a hand-and-a-half weapon: the item's own nudge (the user, 2026-12-26: the lantern 1 px right and down)
         nh = side(fig["offhand"]).get("nudge_half", [0, 0])
         hx, hy = hx + int(nh[0]), hy + int(nh[1])
     behind = "al" in pose.get("back", [])
-    for (x, y), c in sorted(oh["px"].items(), key=lambda kv: (kv[0][1], kv[0][0])):
+    for (x, y), c in sorted(oh[key].items(), key=lambda kv: (kv[0][1], kv[0][0])):
         X, Y = hx + x, hy + y
         if 0 <= X < img.width and 0 <= Y < img.height and not (behind and img.getpixel((X, Y))[3]):
             img.putpixel((X, Y), c)
@@ -404,7 +469,8 @@ def _png(pts, path):
     for (x, y), c in pts.items():
         h = KEY[c]
         img.putpixel((x, y), (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255))
-    img.save(path)
+    import folk
+    folk.save_png(img, path)  # unchanged pixels: the file left as it is (no re-encode churn)
 
 
 TRES = """[gd_resource type="Resource" script_class="SpritePart" format=3]

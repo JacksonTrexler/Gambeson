@@ -323,7 +323,7 @@ _MASKS = {}
 
 
 def masks(e):  # 16 masks, bits TL=1 TR=2 BL=4 BR=8; px sampled at x / (T - 1) so a mask's edge column IS its neighbour's
-    key = (e["id"], e["noise_seed"], e["rough"], e["lumps"], e["min_island"])
+    key = (e["id"], e["noise_seed"], e["rough"], e["lumps"], e["min_island"], e["bleed"])
     if key in _MASKS:
         return _MASKS[key]
     out = []
@@ -336,6 +336,7 @@ def masks(e):  # 16 masks, bits TL=1 TR=2 BL=4 BR=8; px sampled at x / (T - 1) s
             for x in range(T):
                 u = x / (T - 1)
                 f = (tl * (1.0 - u) + tr * u) * (1.0 - v) + (bl * (1.0 - u) + br * u) * v
+                f += e["bleed"]
                 f += (noise(e["noise_seed"], n, u * n, v * n) - 0.5) * e["rough"] * 2.0
                 m[y][x] = 1 if snap(f) >= 0.5 else 0
         out.append(despeckle(m, e["min_island"]))
@@ -346,7 +347,7 @@ def masks(e):  # 16 masks, bits TL=1 TR=2 BL=4 BR=8; px sampled at x / (T - 1) s
 def masks_v(e, mv):  # mask variant mv (0: masks()): a second noise inside, weighted by a bump 0 on the border; TileCompose.masks_v
     if mv <= 0:
         return masks(e)
-    key = (e["id"], e["noise_seed"], e["rough"], e["lumps"], e["min_island"], "v", mv)
+    key = (e["id"], e["noise_seed"], e["rough"], e["lumps"], e["min_island"], e["bleed"], "v", mv)
     if key in _MASKS:
         return _MASKS[key]
     vary = float(K.get("mask_vary", 0.2))
@@ -361,12 +362,41 @@ def masks_v(e, mv):  # mask variant mv (0: masks()): a second noise inside, weig
             for x in range(T):
                 u = x / (T - 1)
                 f = (tl * (1.0 - u) + tr * u) * (1.0 - v) + (bl * (1.0 - u) + br * u) * v
+                f += e["bleed"]
                 f += (noise(e["noise_seed"], n, u * n, v * n) - 0.5) * e["rough"] * 2.0
                 f += (noise(vs, n, u * n, v * n) - 0.5) * vary * 2.0 * (16.0 * u * (1.0 - u) * v * (1.0 - v))
                 m[y][x] = 1 if snap(f) >= 0.5 else 0
         out.append(despeckle(m, max(e["min_island"], int(K.get("mask_min_island", 0)))))
     _MASKS[key] = out
     return out
+
+
+def square_mask(bits):  # the quadrants of the set corners, whole: a grid edge's own cells, square at the grid line
+    h = T // 2
+    return [[(bits >> ((1 if x >= h else 0) + (2 if y >= h else 0))) & 1 for x in range(T)] for y in range(T)]
+
+
+def bleed_bits(present, ck, n):  # corners of looks below present[n] on a ground its grid edge bleeds into; -1: not a grid edge
+    e = present[n]["edge"]
+    if not e["grid"]:
+        return -1
+    bb = 0
+    for k in range(4):
+        if 0 <= ck[k] < n:
+            g = next((p for p in present[ck[k]]["parts"] if p["kind"] == "ground"), None)
+            if g and g["id"] in e["bleeds"]:
+                bb |= 1 << k
+    return bb
+
+
+def look_mask(e, bits, bb, mv):  # its edge's mask, or a grid edge's own quadrants whole plus its rough mask over the corners in bb; TileCompose.look_mask
+    if bb < 0:
+        return masks_v(e, mv)[bits]
+    m = square_mask(bits)
+    if bb > 0:
+        r, q = masks_v(e, mv)[bits], square_mask(bb)
+        m = [[1 if m[y][x] or (r[y][x] and q[y][x]) else 0 for x in range(T)] for y in range(T)]
+    return m
 
 
 def mask_variants():
@@ -377,9 +407,10 @@ def dress(look, tags):  # the tag dresser (tiles.d/20-dress.json "dress"): TileC
     table = K.get("dress", {})
     have = {t for p in look["parts"] + [look["edge"]] for t in p["tags"]}
     ids = {p["id"] for p in look["parts"]}
+    shown = K.get("sigil_shown", {})  # word -> parts that already say it (a board-game tile's own symbol): no sigil over them
     add = []
     for t in tags:
-        if t not in table or t in have:
+        if t not in table or t in have or any(pid in ids for pid in shown.get(t, [])):
             continue
         for pid in table[t]:
             p = load_part("res://Assets/tiles/parts/%s.tres" % pid)
@@ -726,10 +757,11 @@ def compose(corners, window=(0, 0), variant=0, heights=0, frame=0, mv=0):  # dua
     present = sorted({lk["key"]: lk for lk in corners if lk}.values(), key=order_key)
     out = [[(0, 0, 0, 0)] * T for _ in range(T)]
     owner = [[-1] * T for _ in range(T)]
+    ck = [next(i for i, p in enumerate(present) if p["key"] == c["key"]) if c else -1 for c in corners]
     for n, lk in enumerate(present):
         bits = 15 if n == 0 else sum(1 << k for k in range(4) if corners[k] and order_key(corners[k]) >= order_key(lk))
         src = full(lk, window, variant, frame)
-        m = masks_v(lk["edge"], mv)[bits]
+        m = masks_v(lk["edge"], mv)[bits] if n == 0 else look_mask(lk["edge"], bits, bleed_bits(present, ck, n), mv)
         for y in range(T):
             for x in range(T):
                 if m[y][x]:

@@ -1,0 +1,196 @@
+{
+ "_about": "Holds (FolkHold, addons/paperdoll/folk_hold.gd; docs/folk/magic.md 'Palm-up holds', docs/folk/weapons.md 'Grounded staffs'). Jackson, 2026-12-28: \"if a wizard holds lightning, flame etc, arm should face open palm upwards as if managing it / holding an orb / staff users should allow staff to rest on ground / bottom of staff anchored to ground for many animations, they may rest weight on it\". Laid over a pose after everything else (UvFolk.pose_of's hook); the live tree draws the palm and stands the staff's foot on the ground row. ??",
+ "holds": {
+  "palm": {
+   "_note": "an energy of a held kind at an empty hand (or one holding a palm item) at a held stage (or a pose with no stage: a style's own held flame) turns that arm palm-up: the forearm brought to fore (degrees from hanging, forward), unless raised past raised (then kept, the palm drawn flat on top); the energy put just above the palm, gap rows clear by element, no bigger than max_size by hand on a level palm (it stays clear of the face: a held flame at the chest, not the chin); a palm item (the orb) rests on it, its handle (the rows at and below its grip) left out. between (the coalesce in bare hands): held over the forward hand (the far one, unless it holds something).",
+   "kinds": [
+    "orb",
+    "mote",
+    "dark_orb"
+   ],
+   "stages": [
+    "",
+    "gather",
+    "charge",
+    "peak",
+    "raise",
+    "rest",
+    "murmur",
+    "dip",
+    "rise",
+    "hold",
+    "back"
+   ],
+   "fore": [
+    85,
+    95
+   ],
+   "max_size": {
+    "hand_l": 1,
+    "hand_r": 2
+   },
+   "raised": 140,
+   "upper": [
+    0,
+    15
+   ],
+   "gap": {},
+   "items": [
+    "orb"
+   ],
+   "skip": [
+    "staff_imbue_self",
+    "staff_imbue_other"
+   ],
+   "clear": {
+    "_note": "a palm, its item or its energy over the face's pixels: the upper arm turned (upper, degrees, + forward, - back: the hold beside the face) and the forearm lowered (fore) by the least that clears it, a degree lowered costing two of a turn (a hold raised by state stays raised), the energy staying just above the palm (FolkHold.clear_of_face) ??",
+    "upper": [
+     0,
+     10,
+     -10,
+     20,
+     -20,
+     30,
+     -30,
+     -40,
+     -50,
+     -60
+    ],
+    "fore": [
+     0,
+     -10,
+     -20,
+     -30,
+     -40,
+     -50,
+     -60
+    ]
+   }
+  },
+  "staff": {
+   "_note": "an item tagged staff rests its foot on the ground row in these animations (keys whose staff would slide more than max_slide rows along its shaft to reach the ground, or whose shaft leans further from upright than steep (the shaft's upward share), are left raised: a guard, a swing). fixed: the foot stays where the first key puts it, the hand solved onto the shaft each key (leaning on it). walk: planted keys follow the far foot (as planted as the feet), lifted keys swing it forward lift rows up. weight: the body leans lean degrees toward the staff and the hand climbs raise rows up the shaft; tired: the modifiers that lean on it in more animations.",
+   "anims": [
+    "idle",
+    "waiting",
+    "ready",
+    "guard",
+    "guard_high",
+    "investigating",
+    "debuffed",
+    "dazed",
+    "downed",
+    "hurt",
+    "hit",
+    "walk",
+    "walk_in",
+    "walk_out",
+    "ready_in",
+    "ready_out",
+    "staff_chant",
+    "staff_barrier",
+    "staff_imbue_self",
+    "staff_imbue_other",
+    "invoke_raise",
+    "invoke_blast",
+    "invoke_coalesce",
+    "cast",
+    "cleric_pray",
+    "cleric_bless",
+    "cleric_heal",
+    "cleric_curse",
+    "cleric_ward",
+    "tome_chant",
+    "tome_read",
+    "tome_cast"
+   ],
+   "variants": true,
+   "max_slide": 6,
+   "steep": 0.7,
+   "fixed": [
+    "hurt",
+    "hit",
+    "downed"
+   ],
+   "walk": {
+    "anims": [
+     "walk"
+    ],
+    "planted": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "lift": {
+     "5": 1,
+     "6": 2,
+     "7": 1
+    },
+    "foot_dx": 2
+   },
+   "weight": {
+    "anims": [
+     "idle",
+     "waiting",
+     "debuffed",
+     "dazed",
+     "downed",
+     "cleric_pray",
+     "tome_read"
+    ],
+    "lean": 4,
+    "raise": 2
+   },
+   "tired": {
+    "modifiers": [
+     "drowsy",
+     "relaxed",
+     "exhausted",
+     "tired",
+     "winded"
+    ],
+    "anims": [
+     "ready",
+     "guard",
+     "investigating",
+     "staff_chant"
+    ],
+    "lean": 6,
+    "raise": 3
+   },
+   "_upright": "a staff that has an upright drawing (a staff built from parts: FolkStaff) stands straight up and down in these animations (Jackson, 2026-12-29: 'staff should be mostly straight up and down to the ground in resting'): turned to w (90: straight up), its foot out columns beside the neck on the staff hand's side, the hand solved onto the shaft at its own row; the walk plants it upright too (walk_out columns past the far foot), the leaning keys (fixed) where idle stands it",
+   "upright": {
+    "w": 90,
+    "out": 7,
+    "walk_dx": 5,
+    "anims": [
+     "idle",
+     "waiting",
+     "ready",
+     "ready_in",
+     "ready_out",
+     "investigating",
+     "debuffed",
+     "dazed",
+     "downed",
+     "hurt",
+     "hit",
+     "walk",
+     "walk_in",
+     "walk_out",
+     "staff_chant",
+     "cleric_pray",
+     "tome_read",
+     "tome_chant"
+    ]
+   },
+   "beside": {
+    "_note": "a staff stood through the body (its foot's and the hand's columns within margin of the torso's: a cast's hands before the chest) is stood beside it on its hand's side, the nearest column out (up to out more) the hand reaches on the shaft; a raised one that would hide there too, straight up (turned to w) if its drawing is steep (FolkHold.beside_body; docs/folk/weapons.md). ??",
+    "margin": 2,
+    "out": 4,
+    "w": 90
+   }
+  }
+ }
+}

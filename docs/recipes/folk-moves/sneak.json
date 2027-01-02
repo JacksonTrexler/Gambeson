@@ -1,0 +1,28 @@
+{
+ "kind": "bioforge",
+ "title": "sneak ??",
+ "ai": true,
+ "say": [
+  "style steady",
+  "weapon none",
+  "move sneak 6 6 loop",
+  "frame 1",
+  "stage lurk",
+  "pose lean:26 arm_l_upper:-5 arm_l_fore:45 arm_r_upper:10 arm_r_fore:50 leg_l_thigh:15 leg_l_shin:-75 leg_r_thigh:80 leg_r_shin:-15 weapon_angle:30 squint:1 head_x:0 head_y:1",
+  "frame 2",
+  "stage lurk",
+  "pose lean:26 arm_l_upper:0 arm_l_fore:50 arm_r_upper:5 arm_r_fore:45 leg_l_thigh:35 leg_l_shin:-70 leg_r_thigh:70 leg_r_shin:-40 weapon_angle:30 squint:1 head_x:0 head_y:1",
+  "frame 3",
+  "stage lurk",
+  "pose lean:26 arm_l_upper:5 arm_l_fore:55 arm_r_upper:0 arm_r_fore:40 leg_l_thigh:55 leg_l_shin:-55 leg_r_thigh:45 leg_r_shin:-60 weapon_angle:30 squint:1 head_x:0 head_y:1",
+  "frame 4",
+  "stage lurk",
+  "pose lean:26 arm_l_upper:0 arm_l_fore:50 arm_r_upper:5 arm_r_fore:45 leg_l_thigh:80 leg_l_shin:-15 leg_r_thigh:15 leg_r_shin:-75 weapon_angle:30 squint:1 head_x:0 head_y:1",
+  "frame 5",
+  "stage lurk",
+  "pose lean:26 arm_l_upper:-5 arm_l_fore:45 arm_r_upper:10 arm_r_fore:50 leg_l_thigh:70 leg_l_shin:-40 leg_r_thigh:35 leg_r_shin:-70 weapon_angle:30 squint:1 head_x:0 head_y:1",
+  "frame 6",
+  "stage lurk",
+  "pose lean:26 arm_l_upper:-10 arm_l_fore:40 arm_r_upper:15 arm_r_fore:55 leg_l_thigh:45 leg_l_shin:-60 leg_r_thigh:55 leg_r_shin:-55 weapon_angle:30 squint:1 head_x:0 head_y:1"
+ ]
+}

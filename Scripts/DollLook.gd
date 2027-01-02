@@ -32,13 +32,62 @@ static func dressed(u: Unit) -> Paperdoll:
 		if st != "" and (d as UvDoll).rig_name() == UvFolk.RIG:
 			d = (d as UvDoll).copy()
 			(d as UvDoll).style = StringName(st)
-	return d
+	return ability_dressed(u, FolkCombat.dressed(u, d))  # its live effects as hold modifiers (wary: alert ...; docs/folk/combat.md)
+
+
+# Its doll with its ability states (Assets/rigs/folk.d/86-ability.json `ability.unit`: very weak, weak, exhausted, drained, stunned,
+# dozing ...) among its modifiers, so its arms have as much will as it has (FolkArms.control; docs/folk/magic.md "Ability").
+static func ability_dressed(u: Object, d: Object) -> Object:
+	if not d is UvDoll or not u is Unit:
+		return d
+	var add: Array[StringName] = []
+	for m: StringName in ability_states(u as Unit):
+		if not (d as UvDoll).modifiers.has(m):
+			add.append(m)
+	if add.is_empty():
+		return d
+	var c := (d as UvDoll).copy()
+	for m: StringName in add:
+		c.modifiers.append(m)
+	return c
+
+
+# The ability states that hold for u now: by its health share (the first threshold it is at or under), drained of health and energy both,
+# and the first-matching words of each rule (effect:<id> an effect it has, as well as DollLook's tag:, bears:, stat:).
+static func ability_states(u: Unit) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var U: Dictionary = (UvFolk.R().get("ability", {}) as Dictionary).get("unit", {})
+	if U.is_empty() or not u.is_alive():
+		return out
+	var hs := float(u.hp) / maxf(float(u.max_hp), 1.0)
+	var es := float(u.energy) / maxf(float(u.max_energy), 1.0) if u.max_energy > 0 else 1.0
+	for row: Array in U.get("health", []):
+		if hs <= float(row[0]):
+			out.append(StringName(String(row[1])))
+			break
+	var D: Dictionary = U.get("drained", {})
+	if not D.is_empty() and hs <= float(D["health"]) and es <= float(D["energy"]):
+		var dry: Dictionary = D.get("dry", {})
+		out.append(StringName(String(dry["state"]) if not dry.is_empty() and hs <= float(dry["health"]) else String(D["state"])))
+	var ids := {}
+	for e: Variant in u.timed.keys():
+		if e is Resource:
+			ids[(e as Resource).resource_path.get_file().get_basename()] = true
+	for r: Dictionary in U.get("rules", []):
+		var st := StringName(String(r.get("state", "")))
+		if out.has(st):
+			continue
+		if (r.get("when", []) as Array).all(func(w: String) -> bool: return ids.has(w.trim_prefix("effect:")) if w.begins_with("effect:") else _holds(u, null, w)):
+			out.append(st)
+	return out
 
 
 # Its doll dressed, as the frames Unit plays (Paperdoll.frames()). showing: the animations it shows now; given, a folk figure composes
 # only those (and its portrait frame) now and the rest as they play (UvDoll.showing; the sprite showing them is watch()ed).
 static func frames(u: Unit, showing: Array = []) -> SpriteFrames:
 	var d := dressed(u)
+	if d is UvDoll and u.live_tree() and UvFolk.is_folk((d as UvDoll).spec()):  # on the live tree: a timing track, nothing baked (FolkRuntime)
+		return FolkRuntime.clock((d as UvDoll).spec(), (d as UvDoll).held_class(), UvDoll.PAD)
 	return (d as UvDoll).showing(showing) if d is UvDoll and not showing.is_empty() else d.frames()
 
 
@@ -79,6 +128,9 @@ static func _holds(u: Unit, skill: Skill, word: String) -> bool:
 		return held(u) != &"unarmed"
 	if word.begins_with("tag:"):
 		return u.has_tag(StringName(word.trim_prefix("tag:")))
+	if word.begins_with("knows:"):  # a skill it knows carries the tag (anims.json moves: a jump skill upgrades its step over a ledge)
+		var t := StringName(word.trim_prefix("knows:"))
+		return u.learned.any(func(sl: Slot) -> bool: return sl != null and sl.skill != null and t in sl.skill.tags)
 	if word.begins_with("bears:"):
 		return not u.afflicted(StringName(word.trim_prefix("bears:"))).is_empty()
 	if word.begins_with("stat:"):
@@ -108,6 +160,25 @@ static func held(u: Unit) -> StringName:
 		if p and p.slot == &"weapon":
 			return StringName(p.info().get("class", "blade"))
 	return &"blade"
+
+
+# What it walks with (anims.json moves.walk): sneak while hidden (a concealment status), else walk (docs/folk/moves.md).
+static func walk_anim(u: Unit) -> StringName:
+	var m := String((PartData.table("anims").get("moves", {}) as Dictionary).get("walk", {}).get("fallback", "walk"))
+	var t: Dictionary = (PartData.table("anims").get("moves", {}) as Dictionary).get("walk", {})
+	for r: Dictionary in t.get("rules", []):
+		if (r.get("when", []) as Array).all(func(w: String) -> bool: return _holds(u, null, w)):
+			return StringName(r["move"])
+	return StringName(m)
+
+
+# The move it plays for a step up or down a ledge (anims.json moves.over): jump when it knows a skill tagged jump, else &"" (it walks).
+static func over_anim(u: Unit) -> StringName:
+	var t: Dictionary = (PartData.table("anims").get("moves", {}) as Dictionary).get("over", {})
+	for r: Dictionary in t.get("rules", []):
+		if (r.get("when", []) as Array).all(func(w: String) -> bool: return _holds(u, null, w)):
+			return StringName(r["move"])
+	return StringName(String(t.get("fallback", "")))
 
 
 # The downed pose it takes (anims.json downed_poses): sword, staff, berserker, performer or unarmed.

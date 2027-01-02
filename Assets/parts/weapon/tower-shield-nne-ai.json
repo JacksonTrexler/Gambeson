@@ -1,0 +1,22 @@
+{
+ "title": "tower shield ??",
+ "ai": true,
+ "slot": "offhand",
+ "body": "medium",
+ "materials": {
+  "metal": [
+   "#2c2f36",
+   "#4a4f59",
+   "#6b717c",
+   "#959ba5"
+  ],
+  "wood": [
+   "#3f2c1c",
+   "#57402a",
+   "#6e5338"
+  ]
+ },
+ "class": "shield",
+ "rig": "folk",
+ "hold": "cover"
+}

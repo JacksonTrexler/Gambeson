@@ -188,6 +188,9 @@ def built(name, st):
         frs.append(g)
     a = {"fps": spec.get("fps", 12), "loop": spec.get("loop", False), "composed": True,
          "tweaks": list(spec.get("tweaks", [])), "frames": frs}
+    for k in ("needs", "replaces", "tweak_keys"):  # a mark it needs (a tome), the animation it takes the place of, per-tweak keys
+        if k in spec:
+            a[k] = _copy(spec[k])
     if spec.get("from"):  # another composed animation with variants laid in
         a = dict(built(spec["from"], st))
         a = variant(a, spec.get("with", []), st, rules()["anims"][spec["from"]])
@@ -279,48 +282,128 @@ def casts(fig, wset=None):
     return any(str(t) in G.get("tags", []) for t in fig.get("tags", []) or [])
 
 
+def marks_of(fig):
+    """The figure's marks on its weapon set (docs/folk/tome.md): "+tome" while an off-hand tome it reads from is held (the off-hand
+    item's sidecar "reads"), "+half" while a hand-and-a-half weapon is held in one hand with nothing in the other."""
+    import folk_grip as G
+    out = ""
+    if G.offhand_drawn(fig) and G.side(fig["offhand"]).get("reads"):
+        out += "+tome"
+    if fig.get("weapon") and len(G.allowed(fig)) == 2 and G.grip_of(fig) == G.ONE and not G.offhand_drawn(fig):
+        out += "+half"
+    return out
+
+
 def casting_set(fig, wset=None):
-    """The figure's weapon set as armed takes it (UvFolk.weapon_set's hook): its set, marked (compose.gate.mark) when it doesn't cast,
-    so armed (tweaked) leaves the composed casts out."""
+    """The figure's weapon set as armed takes it (UvFolk.weapon_set's hook): its set and its marks (marks_of), marked again
+    (compose.gate.mark) when it doesn't cast, so armed (tweaked) leaves the composed casts out."""
     w = weapon_set(fig) if wset is None else wset
-    if not rules().get("anims") or casts(fig, w):
+    if not rules().get("anims"):
         return w
+    if casts(fig, w):
+        return w + marks_of(fig)
     return w + rules().get("gate", {}).get("mark", "/plain")
 
 
-def plain_set(wset):
-    """A weapon set without the gate's mark (what armed looks its weapon's animations up by)."""
+def _ungated(wset):
     m = rules().get("gate", {}).get("mark", "/plain")
     return wset[:-len(m)] if wset.endswith(m) else wset
 
 
+def plain_set(wset):
+    """A weapon set without the gate's mark or its marks (what armed looks its weapon's animations up by)."""
+    w = _ungated(wset)
+    i = w.find("+")
+    return w if i < 0 else w[:i]
+
+
+def marks(wset):
+    """The marks on a weapon set ("staff+tome": ["tome"])."""
+    w = _ungated(wset)
+    i = w.find("+")
+    return [] if i < 0 else w[i + 1:].split("+")
+
+
+def tweak_for(wset):
+    """The tweak a (marked) weapon set plays: compose.tweak_of's entry for the whole set and marks, else for a mark alone ("+tome"),
+    else for the set."""
+    TO = rules().get("tweak_of", {})
+    w = _ungated(wset)
+    if w in TO:
+        return TO[w]
+    for k in marks(wset):
+        if "+" + k in TO:
+            return TO["+" + k]
+    return TO.get(plain_set(wset), "")
+
+
 def tweaked(A, wset):
     """The composed animations that allow it, tweaked for the held weapon's set (UvFolk.armed's hook): the rest as they are. A set
-    marked by the gate (casting_set: the figure doesn't cast) has the composed animations left out."""
-    if wset != plain_set(wset):
+    marked by the gate (casting_set: the figure doesn't cast) has the composed animations left out. A composed animation that "needs" a
+    mark (a tome's chant) is kept only with it, and one that "replaces" another (a tome's cast) takes its place. A tweak applies to the
+    animations that list it or one it is "for"; each frame takes its own tw for the tweak, else for the first of the tweak's "tw_from"
+    it has; at the tweak's "guard" stages the weapon set's own idle arms go over the frame (back to its guard)."""
+    m = rules().get("gate", {}).get("mark", "/plain")
+    if wset.endswith(m):
         return {n: a for n, a in A.items() if not a.get("composed")}
-    t = tweak_of(wset)
+    ms = marks(wset)
+    A = {n: a for n, a in A.items() if not (a.get("composed") and a.get("needs") and a["needs"] not in ms)}
+    t = tweak_for(wset)
     T = rules().get("tweaks", {}).get(t)
-    if not T:
-        return A
     out = dict(A)
-    for n, a in A.items():
-        if a.get("composed") and t in a.get("tweaks", []):
-            b = dict(a, frames=[tweak_frame(f, T, t) for f in a["frames"]])
-            for op in T.get("ops", []):
-                b = apply_op(b, op, {})
-            b["frames"] = [_own_tw(f, t) for f in b["frames"]]
-            out[n] = numbered(b)
+    if T:
+        fors = [t] + list(T.get("for", []))
+        chain = [t] + list(T.get("tw_from", []))
+        guard = None
+        if T.get("guard"):
+            ia = R().get("weapons", {}).get(plain_set(wset), {}).get("anims", {}).get("idle", {})
+            if ia.get("arms"):
+                guard = ia["arms"][0]
+        for n, a in A.items():
+            if a.get("composed") and any(x in a.get("tweaks", []) for x in fors):
+                T2 = dict(T)
+                T2.update(a.get("tweak_keys", {}).get(t, {}))
+                b = dict(a, frames=[tweak_frame(f, T2, t) for f in a["frames"]])
+                for op in T2.get("ops", []):
+                    b = apply_op(b, op, {})
+                b["frames"] = [_own_tw(f, chain) for f in b["frames"]]
+                if guard is not None:
+                    fr = []
+                    for f in b["frames"]:
+                        if f.get("stage") in T["guard"]:
+                            f = _copy(f)
+                            f.pop("plant", None)
+                            for k, v in guard.items():
+                                f[k] = _copy(v)
+                        fr.append(f)
+                    b["frames"] = fr
+                out[n] = numbered(b)
+    for n in [n for n, a in out.items() if a.get("composed") and a.get("replaces")]:
+        r = out[n]["replaces"]
+        if r in out:
+            out[r] = out[n]
+        del out[n]
     return out
 
 
 def _own_tw(f, t):
+    """The frame with its own tw for tweak t (or the first tweak of the list t it has one for) laid over it; "drop": keys taken off."""
+    tw = f.get("tw", {})
+    for k in (t if isinstance(t, list) else [t]):
+        if k in tw:
+            d = tw[k]
+            break
+    else:
+        return f
     g = f
-    for k, v in f.get("tw", {}).get(t, {}).items():
+    for k, v in d.items():
         if g is f:
             g = _copy(f)
         if k == "energy" and isinstance(v, dict):
             g = _energy_merged(g, v)
+        elif k == "drop":
+            for kk in v:
+                g.pop(kk, None)
         else:
             g[k] = _copy(v)
     return g

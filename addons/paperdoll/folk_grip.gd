@@ -220,7 +220,75 @@ static func solve(body: Dictionary, pose: Dictionary, k: String, target: Array) 
 
 # A pose as the grip holds it (UvFolk's hook after FolkBuild.posed): both hands on a two-handed frame's weapon, or the near hand holding
 # the off-hand item. Util/folk_grip.py gripped() alike.
+# How the figure's weapon rests on the ground (docs/folk/tome.md): its sidecar's "plant", else its class's (grips.plant.classes):
+# "point" (a sword point down, a hammer or maul head down) or "butt" (a halberd or staff butt down).
+static func plant_kind(fig: Dictionary) -> String:
+	var s := side(fig.get("weapon"))
+	var P: Dictionary = rules().get("plant", {})
+	var k := String(s.get("plant", ""))
+	if k == "":
+		k = String((P.get("classes", {}) as Dictionary).get(String(s.get("class", "")), "point"))
+	return k if (P.get("kinds", {}) as Dictionary).has(k) else "point"
+
+
+# A frame with "plant" as the weapon resting on the ground (Util/folk_grip.py planted alike): the far hand solved so the weapon's lowest
+# pixel lands on the ground row, "x" columns from the shoulders' middle (or the nearest of grips.plant.dx that lands exactly), at the
+# kind's first turn that does; {"mid": true}: held in both hands at the kind's mid turn (the two-handed branch solves it).
+static func planted(fig: Dictionary, pose: Dictionary) -> Dictionary:
+	var P: Dictionary = pose["plant"] if pose.get("plant") is Dictionary else {}
+	var PL: Dictionary = rules().get("plant", {})
+	var K: Dictionary = (PL.get("kinds", {}) as Dictionary).get(plant_kind(fig), {})
+	var q := pose.duplicate()
+	q.erase("plant")
+	if P.get("mid", false):
+		q["w"] = K.get("mid", -22.5)
+		q["two"] = true
+		q["hold"] = (K.get("mid_hold", [4, 4]) as Array).duplicate()
+		q["over"] = bool(K.get("mid_over", true))
+		q["back"] = ["ar"]
+		return q
+	var body := FolkBuild.body_of(fig)
+	var O: Array = R()["origin"]
+	var rr := _reach(body, q, "ar")
+	var shr: Array = rr[0]
+	var shl: Array = _reach(body, q, "al")[0]
+	var cx := int(floor((float(shl[0]) + float(shr[0])) / 2.0)) - int(O[0])
+	var xo := int(P.get("x", K.get("x", 6)))
+	var ground := int(PL.get("ground", -1)) - int(P.get("lift", 0))
+	var turns: Array = [P["turn"]] if P.has("turn") else (K.get("turns", [-67.5]) as Array)
+	var best: Array = []
+	for t: Variant in turns:
+		var g := posmod(UvFolk.rnd((float(t) - UvFolk.REST_W) / 22.5), 16)
+		var low := -999
+		for p: Vector2i in weapon_px(String(fig["weapon"]), g):
+			low = maxi(low, p.y)
+		for dx: Variant in PL.get("dx", [0, 1, -1, 2, -2, 3, -3]):
+			var T := [cx + xo + int(dx), ground - low]
+			if not _fits(shr, float(rr[1]) + float(rr[2]), T):
+				continue
+			var ua := solve(body, q, "ar", T)
+			var r := _with(q, "ar", int(ua[0]), int(ua[1]))
+			var h: Array = UvFolk.bones(body, r)[1]["hand_r"]
+			if int(h[0]) == int(T[0]) and int(h[1]) == int(T[1]):
+				best = [r, t, true]
+				break
+			if best.is_empty():
+				best = [r, t, false]
+		if not best.is_empty() and best[2]:
+			break
+	if best.is_empty():
+		return q
+	var out: Dictionary = (best[0] as Dictionary).duplicate()
+	out["w"] = best[1]
+	out["over"] = bool(P.get("over", K.get("over", false)))
+	out["back"] = ["ar"]
+	out["planted"] = true
+	return out
+
+
 static func gripped(fig: Dictionary, pose: Dictionary) -> Dictionary:
+	if pose.get("plant") and fig.get("weapon"):
+		pose = planted(fig, pose)
 	if pose.get("two", false) and fig.get("weapon") and pose.get("w") != null:
 		var body := FolkBuild.body_of(fig)
 		var O: Array = R()["origin"]
@@ -242,7 +310,7 @@ static func gripped(fig: Dictionary, pose: Dictionary) -> Dictionary:
 			G = [int(h0[0]), int(h0[1])]
 		var G0 := G.duplicate()
 		var S := float(rules().get("stretch", 1.3))
-		for _i in 12:
+		for _i in (0 if pose.get("planted", false) else 12):  # a planted weapon stays where it rests
 			if _fits(shr, float(rr[1]) + float(rr[2]), G) and _fits(shl, (float(rl[1]) + float(rl[2])) * S, [int(G[0]) + at.x, int(G[1]) + at.y]):
 				break
 			G = [int(G[0]) + signi(cx - int(G[0])), int(G[1]) + signi(cy - int(G[1]))]
@@ -263,7 +331,7 @@ static func gripped(fig: Dictionary, pose: Dictionary) -> Dictionary:
 		return _with(pose, "al", int(ul[0]), int(ul[1]))
 	if offhand_drawn(fig) and not pose.get("own_hand", false):  # a frame with "own_hand" poses the near arm itself: the item stays in that hand
 		var Hh: Dictionary = rules().get("offhand", {})
-		var hold2: Array = (Hh.get("holds", {}) as Dictionary).get(String(side(fig["offhand"]).get("hold", "")), Hh.get("hold", [6, 64]))  # its sidecar's hold (hang, grip, cover)
+		var hold2: Array = (Hh.get("holds", {}) as Dictionary).get(FolkItems.hold_name(fig["offhand"]), Hh.get("hold", [6, 64]))  # its sidecar's hold (hang, grip, cover), else its tags' (FolkItems)
 		var st := UvFolk.stand(UvFolk.style_of(fig))
 		var sway := (float(pose["al"][0]) - float(st["al"][0])) * float(Hh.get("follow", 0.5))
 		return _with(pose, "al", UvFolk.rnd(float(hold2[0]) + sway), UvFolk.rnd(float(hold2[1]) + sway))
@@ -276,19 +344,28 @@ static func gripped(fig: Dictionary, pose: Dictionary) -> Dictionary:
 static func offhand(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, pose: Dictionary, hands: Dictionary) -> void:
 	if not offhand_drawn(fig):
 		return
-	if not ctx.has("offhand"):
-		ctx["offhand"] = UvFigure.weapon(String(fig["offhand"]), int((rules().get("offhand", {}) as Dictionary).get("turn", 0)), ctx["chosen"])[0]
-	var px: Dictionary = ctx["offhand"]
+	var page := String((side(fig["offhand"]).get("pages", {}) as Dictionary).get(String(pose.get("book", "")), ""))  # an open tome's page (docs/folk/tome.md)
+	var key := "offhand:" + page if page != "" else "offhand"
+	if not ctx.has(key):
+		ctx[key] = UvFigure.weapon(page if page != "" else String(fig["offhand"]), FolkItems.off_turn(fig), ctx["chosen"])[0]
+	var px: Dictionary = ctx[key]
 	var at := o + Vector2i(int(fr["hand_l"][0]), int(fr["hand_l"][1]))
 	if allowed(fig).size() == 2:  # beside a hand-and-a-half weapon: the item's own nudge (Util/folk_grip.py alike)
 		at += PartData.v2(side(fig["offhand"]).get("nudge_half", [0, 0]))
+	if pose.has("palm_lift_l") or (pose.has("staff_ground") and FolkHold.staff_hand(fig) == "hand_l"):  # the live tree's holds (folk_hold.gd), as it draws them
+		var hat := at
+		at += Vector2i(0, int(pose.get("palm_lift_l", 0)))
+		var moved := FolkTreePose._moved(FolkHold.on_palm(px, pose.has("palm_lift_l")), at)
+		if pose.has("staff_ground"):
+			moved = FolkHold.grounded(moved, hat, pose["staff_ground"], fr, o)[0]
+		px = FolkTreePose._moved(moved, -at)
 	var behind := "al" in (pose.get("back", []) as Array)
 	for k: Vector2i in px:
 		var p := k + at
 		if p.x >= 0 and p.y >= 0 and p.x < img.get_width() and p.y < img.get_height():
 			if not (behind and img.get_pixelv(p).a8 != 0):
 				img.set_pixelv(p, px[k])
-	if behind or String(side(fig["offhand"]).get("hold", "")) == "cover":
+	if behind or FolkItems.hold_name(fig["offhand"]) == "cover":
 		return
 	for k: Vector2i in hands:  # the near hand's fingers round its handle
 		if absi(k.x - at.x) <= 2 and absi(k.y - at.y) <= 2:

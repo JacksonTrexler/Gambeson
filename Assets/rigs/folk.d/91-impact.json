@@ -1,0 +1,611 @@
+{
+ "_impact": "guard impact reactions as one animation tuned by numbers, built from reusable pose layers (FolkLayers, FolkImpact; docs/folk/impact.md; AI-authored ??). Jackson, 2026-12-30: 'for guards want to see varying level of impact reaction / transitions: from standing, from movement / no impact, little impact, medium impact, large impact / small stagger, medium stagger, large stagger / ideally not unique animations but parametrized singular animation / animation component' and 'use composition of what is being made, what parts can be reused later as components for other animations?'",
+ "combat": {
+  "layers": {
+   "_note": "pose layers (FolkLayers.applied): a sub-frame's lay [[name, strength], ...] lays each over its key pose in order. add: numbers and [a, b] limbs added, times the strength; set: put in place when the strength is at least its at (default 0.5); ops: lift_front (the leg whose thigh is further forward lifted and swung back, add the given [thigh, shin]), lift_back (the leg further back swung forward), swap_legs (the two legs exchanged: a step's foot planted on the other side).",
+   "jolt": {
+    "add": {
+     "lean": -11,
+     "x": -1,
+     "roll": 12,
+     "al": [
+      -10,
+      16
+     ],
+     "ar": [
+      -3,
+      4
+     ],
+     "head": [
+      -1,
+      0
+     ]
+    },
+    "set": {
+     "squint": 1,
+     "mouth": "open",
+     "hair": [
+      "right",
+      2
+     ]
+    },
+    "at": {
+     "squint": 0.2,
+     "mouth": 0.65,
+     "hair": 0.3
+    }
+   },
+   "give": {
+    "add": {
+     "al": [
+      -8,
+      14
+     ],
+     "ar": [
+      -2,
+      4
+     ]
+    }
+   },
+   "tense": {
+    "add": {
+     "lean": 1
+    },
+    "set": {
+     "squint": 1,
+     "mouth": "closed"
+    },
+    "at": {
+     "squint": 0.0,
+     "mouth": 0.0
+    }
+   },
+   "brace": {
+    "add": {
+     "ll": [
+      6,
+      -10
+     ],
+     "lr": [
+      8,
+      -12
+     ],
+     "lean": 2
+    }
+   },
+   "flail": {
+    "add": {
+     "al": [
+      40,
+      -50
+     ],
+     "ar": [
+      50,
+      -45
+     ],
+     "lean": -2
+    },
+    "set": {
+     "mouth": "open",
+     "hair": [
+      "up",
+      2
+     ]
+    },
+    "at": {
+     "mouth": 0.5,
+     "hair": 0.5
+    }
+   },
+   "drop": {
+    "add": {
+     "al": [
+      -30,
+      -35
+     ],
+     "ar": [
+      -20,
+      -30
+     ],
+     "w": 20
+    }
+   },
+   "step_back": {
+    "ops": [
+     [
+      "lift_front",
+      [
+       -52,
+       -50
+      ]
+     ]
+    ]
+   },
+   "step_fore": {
+    "ops": [
+     [
+      "lift_back",
+      [
+       46,
+       -48
+      ]
+     ]
+    ]
+   },
+   "plant": {
+    "ops": [
+     [
+      "swap_legs"
+     ]
+    ]
+   },
+   "knock": {
+    "add": {
+     "al": [
+      115,
+      -75
+     ],
+     "ar": [
+      95,
+      -70
+     ],
+     "w": 75,
+     "lean": -7,
+     "roll": 8
+    },
+    "set": {
+     "mouth": "open",
+     "hair": [
+      "right",
+      2
+     ]
+    },
+    "at": {
+     "mouth": 0.4,
+     "hair": 0.4
+    }
+   },
+   "thrown": {
+    "add": {
+     "ar": [
+      60,
+      -40
+     ],
+     "w": -50,
+     "lean": -4,
+     "roll": 6
+    },
+    "set": {
+     "mouth": "open"
+    },
+    "at": {
+     "mouth": 0.5
+    }
+   },
+   "buckle": {
+    "add": {
+     "ll": [
+      25,
+      -45
+     ],
+     "lr": [
+      35,
+      -55
+     ],
+     "lean": 8,
+     "head": [
+      0,
+      1
+     ]
+    },
+    "set": {
+     "squint": 1
+    },
+    "at": {
+     "squint": 0.3
+    }
+   },
+   "push_up": {
+    "add": {
+     "lean": 12,
+     "al": [
+      -25,
+      30
+     ],
+     "ar": [
+      -20,
+      30
+     ],
+     "head": [
+      0,
+      1
+     ]
+    },
+    "set": {
+     "squint": 1,
+     "mouth": "closed"
+    },
+    "at": {
+     "squint": 0.3,
+     "mouth": 0.3
+    }
+   },
+   "breathe": {
+    "add": {
+     "lean": 1.5,
+     "head": [
+      0,
+      1
+     ]
+    }
+   },
+   "ward": {
+    "set": {
+     "al": [
+      70,
+      12
+     ],
+     "energy": [
+      {
+       "kind": "barrier",
+       "tint": "ward",
+       "at": "hand_l",
+       "size": 1,
+       "dx": 3,
+       "dy": -1
+      }
+     ],
+     "palm_off": true
+    },
+    "at": {
+     "al": 0.3,
+     "energy": 0.3,
+     "palm_off": 0.3
+    }
+   },
+   "ward_flare": {
+    "set": {
+     "energy": [
+      {
+       "kind": "barrier",
+       "tint": "ward",
+       "at": "hand_l",
+       "size": 2,
+       "dx": 3,
+       "dy": -1
+      }
+     ]
+    },
+    "at": {
+     "energy": 0.3
+    }
+   },
+   "ward_shatter": {
+    "set": {
+     "energy": [
+      {
+       "kind": "barrier",
+       "tint": "ward",
+       "at": "hand_l",
+       "size": 3,
+       "dx": 5,
+       "dy": -1
+      }
+     ]
+    },
+    "at": {
+     "energy": 0.3
+    }
+   },
+   "shield_tilt": {
+    "set": {
+     "off_turn": -2
+    },
+    "at": {
+     "off_turn": 0.3
+    },
+    "_note": "a shield knocked askew (FolkTreePose.shield_view: off_turn in 16ths of a turn)"
+   },
+   "shield_back": {
+    "set": {
+     "off_turn": 3,
+     "off_view": "back"
+    },
+    "at": {
+     "off_turn": 0.3,
+     "off_view": 0.3
+    },
+    "_note": "a shield flung round, its back to the viewer"
+   },
+   "shield_side": {
+    "set": {
+     "off_view": "side",
+     "off_turn": 0
+    },
+    "at": {
+     "off_view": 0.3,
+     "off_turn": 0.3
+    },
+    "_note": "a shield edge-on"
+   },
+   "relaxed": {
+    "set": {
+     "al": [
+      -8,
+      12
+     ],
+     "off_turn": 2,
+     "off_view": "side",
+     "palm_off": true,
+     "own_hand": true
+    },
+    "at": {
+     "al": 0.3,
+     "off_turn": 0.3,
+     "off_view": 0.3,
+     "palm_off": 0.3,
+     "own_hand": 0.3
+    },
+    "_note": "the guard let go: the near arm hanging, a shield lowered beside the leg, edge-on (recovering)"
+   }
+  },
+  "impact": {
+   "_note": "the guard impact (FolkImpact.table): played as guard_hit or guard_hit@<impact>,<stagger>,<stand|move>[,<walk key>]: impact 0 none (the guard takes it clean: a tense), 1 little, 2 medium, 3 large (the jolt's strength); stagger 0 none, 1 small, 2 medium, 3 large (steps back, then the steps back into place); from a guard held standing or from a walk (the guard caught from that walk's key, the walk taken up again at the end). Each key is the guard's own hold with layers over it, timed by stages.",
+   "jolt": [
+    0.0,
+    0.35,
+    0.7,
+    1.0
+   ],
+   "recoil": 0.55,
+   "tense": [
+    1.0,
+    0.4,
+    0.0,
+    0.0
+   ],
+   "stagger": {
+    "steps": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "stride": [
+     0,
+     2,
+     2.5,
+     3
+    ],
+    "flail": [
+     0,
+     0,
+     0.45,
+     1.0
+    ],
+    "drop": [
+     0,
+     0,
+     0.3,
+     0.75
+    ],
+    "jolt": [
+     0,
+     0.35,
+     0.45,
+     0.6
+    ],
+    "return_steps": [
+     0,
+     1,
+     1,
+     2
+    ]
+   },
+   "move": {
+    "carry": 1,
+    "brace": 0.7
+   },
+   "stages": {
+    "lead": {
+     "phase": "in",
+     "dur": 0.5,
+     "ease": "in",
+     "draw": 1
+    },
+    "catch": {
+     "phase": "quick",
+     "dur": 0.6
+    },
+    "contact": {
+     "phase": "fast",
+     "dur": 0.4
+    },
+    "recoil": {
+     "phase": "out",
+     "dur": 0.9,
+     "ease": "out",
+     "draw": 2
+    },
+    "lift": {
+     "phase": "out",
+     "dur": 0.6,
+     "ease": "inout",
+     "draw": 1
+    },
+    "plant": {
+     "phase": "out",
+     "dur": 0.5,
+     "ease": "out",
+     "draw": 1
+    },
+    "regain": {
+     "phase": "out",
+     "dur": 1.2,
+     "ease": "inout",
+     "draw": 2
+    },
+    "return_lift": {
+     "phase": "out",
+     "dur": 0.9,
+     "ease": "inout",
+     "draw": 1
+    },
+    "return_plant": {
+     "phase": "out",
+     "dur": 0.8,
+     "ease": "out",
+     "draw": 1
+    },
+    "settle": {
+     "phase": "settle",
+     "dur": 0.6,
+     "ease": "out",
+     "draw": 2
+    },
+    "release": {
+     "phase": "settle",
+     "dur": 1.0,
+     "ease": "inout",
+     "draw": 2
+    }
+   },
+   "settle": {
+    "hair": [
+     "right",
+     1
+    ],
+    "sway": 1,
+    "hem": 1
+   },
+   "length": 2.6,
+   "levels": {
+    "_note": "how hard a guarded blow lands, as a share of the guarding unit's max HP (FolkImpact.levels; Unit.hit): impact by the blow before the guard cut it (raw), none when the guard took it all and it was under the first step; stagger by the raw share, a bigger attacker (size) one step more, a smaller one step less",
+    "impact": [
+     0.04,
+     0.12,
+     0.25
+    ],
+    "stagger": [
+     0.15,
+     0.25,
+     0.4
+    ],
+    "size_step": 1
+   },
+   "weight": {
+    "_note": "how heavy the guard is (FolkImpact.weight_of: the guarding item's tags, the first that matches): a heavy one (a tower shield) jolts less, staggers a step less and moves slower; a light one (a buckler, a parry dagger) moves quicker and gives more in the arm. Jackson, 2026-12-31: 'tower shield samples: should be heavier / unit should stagger less with it in general / buckler / parry dagger samples, should be lighter'",
+    "heavy": {
+     "tags": [
+      "tower",
+      "heavy"
+     ],
+     "jolt": 0.6,
+     "give": 0.6,
+     "stagger": -1,
+     "length": 1.3
+    },
+    "light": {
+     "tags": [
+      "buckler",
+      "parry",
+      "light"
+     ],
+     "jolt": 1.1,
+     "give": 1.4,
+     "stagger": 0,
+     "length": 0.75
+    }
+   },
+   "contact_smear": {
+    "_note": "the knockback's contact smeared (Jackson, 2026-12-31: 'recovery speed on block hit is OK but unit should be knocked back *slightly*-faster / drop a frame / smudge'): the lead in is shorter (a drawing fewer) and the contact a fast key smearing these parts; the recoil and everything after as they were",
+    "elbow_l": 2,
+    "elbow_r": 2,
+    "main": 2
+   }
+  },
+  "break": {
+   "_note": "the guard break, the parried attack, the forced kneel and the get-up (FolkBreak; docs/folk/impact.md 'Guard break and parried'), the same pose layers over the unit's own keys: guard_break@<stand|move>[,<walk key>] from the guard's hold (or a walk) knocked open, reeling, the knees buckling into the downed kneel; parried from its attack's strike, the weapon arm thrown back, stumbling past, then the same kneel; knelt the kneel held (breathing), get_up from the kneel back to the idle. Jackson, 2026-12-31: 'guard break / parried / > forced kneel ala downed / > get up animation to idle'",
+   "break_share": 0.5,
+   "stages": {
+    "lead": {
+     "phase": "in",
+     "dur": 0.8,
+     "ease": "in",
+     "draw": 1
+    },
+    "catch": {
+     "phase": "quick",
+     "dur": 0.6
+    },
+    "contact": {
+     "phase": "quick",
+     "dur": 0.5
+    },
+    "reel": {
+     "phase": "out",
+     "dur": 1.0,
+     "ease": "out",
+     "draw": 2
+    },
+    "stumble": {
+     "phase": "out",
+     "dur": 0.9,
+     "ease": "inout",
+     "draw": 2
+    },
+    "buckle": {
+     "phase": "out",
+     "dur": 0.9,
+     "ease": "in",
+     "draw": 2
+    },
+    "fall": {
+     "phase": "quick",
+     "dur": 0.6
+    },
+    "kneel": {
+     "phase": "settle",
+     "dur": 1.4,
+     "ease": "out",
+     "draw": 2
+    },
+    "breathe": {
+     "phase": "out",
+     "dur": 3.0,
+     "ease": "inout",
+     "draw": 2
+    },
+    "push": {
+     "phase": "in",
+     "dur": 1.6,
+     "ease": "in",
+     "draw": 2
+    },
+    "rise": {
+     "phase": "out",
+     "dur": 1.2,
+     "ease": "out",
+     "draw": 2
+    },
+    "stand": {
+     "phase": "out",
+     "dur": 1.0,
+     "ease": "inout",
+     "draw": 2
+    },
+    "settle": {
+     "phase": "settle",
+     "dur": 0.8,
+     "ease": "out",
+     "draw": 2
+    }
+   },
+   "length": 2.4,
+   "recover": {
+    "_note": "how a unit holds its guard while it recovers from a guard break (the kneel and the get-up): relaxed (the guard let go, a shield hanging edge-on at its side) or guarded (the guard kept up as the downed pose holds it). A figure's own recover_hold wins. Jackson, 2026-12-31: 'be held in an unguarded or relaxed position (parametrize / optional) while recovering by default'",
+    "hold": "relaxed"
+   }
+  }
+ }
+}

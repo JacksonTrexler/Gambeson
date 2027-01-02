@@ -1,0 +1,28 @@
+{
+ "title": "greataxe ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "metal": [
+   "#3e3e3e",
+   "#5d5d5d",
+   "#6a6a6a",
+   "#8c8c8c"
+  ],
+  "leather": [
+   "#3d3428",
+   "#483828",
+   "#4f3b28"
+  ],
+  "trim": [
+   "#75602c"
+  ]
+ },
+ "class": "axe",
+ "grip": "two",
+ "hilt": 3,
+ "grip_sets": {
+  "two": "maul"
+ }
+}

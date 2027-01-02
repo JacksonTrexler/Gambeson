@@ -1,0 +1,42 @@
+{
+ "title": "straight orb cradle staff ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "leather": [
+   "#4e463a",
+   "#6c604e",
+   "#8c7e68",
+   "#ae9f86"
+  ],
+  "trim": [
+   "#565e6c",
+   "#848c9c",
+   "#b0b8c6",
+   "#e0e6ee"
+  ],
+  "accessory": [
+   "#142a5e",
+   "#22489c",
+   "#3c78dc",
+   "#b4d8ff"
+  ]
+ },
+ "class": "staff",
+ "slide": true,
+ "staff": {
+  "shaft": "straight",
+  "head": "cradle",
+  "foot": "cap",
+  "wood": "ash",
+  "metal": "silver",
+  "gem": "sapphire",
+  "core": "gem"
+ },
+ "socket": [
+  12,
+  1
+ ],
+ "pose": "n"
+}

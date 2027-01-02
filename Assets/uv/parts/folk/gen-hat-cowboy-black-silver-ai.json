@@ -1,0 +1,73 @@
+{
+ "title": "wizard hat cowboy-black-silver ??",
+ "ai": true,
+ "slot": "helmet",
+ "kind": "part",
+ "covers": "none",
+ "materials": {
+  "hat": [
+   "#0e0b0c",
+   "#1f1a1e",
+   "#302a30",
+   "#423a42"
+  ],
+  "hat_trim": [
+   "#3a353c",
+   "#4b444e",
+   "#5c5460",
+   "#6e6472"
+  ],
+  "hat_pattern": [
+   "#b4b6bc",
+   "#c5c8ce",
+   "#d6dae0",
+   "#e7ecf2"
+  ]
+ },
+ "material_tags": [
+  "metallic"
+ ],
+ "components": {
+  "trim": {
+   "material": "hat_trim",
+   "tags": [
+    "metallic"
+   ],
+   "own": []
+  },
+  "pattern": {
+   "material": "hat_pattern",
+   "tags": [
+    "metallic"
+   ],
+   "own": []
+  }
+ },
+ "garb": {
+  "brim": 13,
+  "color": "#2e2a30",
+  "crown": 7,
+  "density": 3,
+  "droop": 1,
+  "flop": 2,
+  "flop_dir": "back",
+  "id": "cowboy-black-silver",
+  "kind": "cowboy",
+  "lappets": 0,
+  "orphrey": 1,
+  "pattern": "stars",
+  "pattern_color": "#d4dae0",
+  "pattern_tags": [],
+  "room": 8,
+  "seed": 1,
+  "tags": [
+   "metallic"
+  ],
+  "tip": 4,
+  "trim": "#5a5460",
+  "trim_rows": 1,
+  "trim_tags": []
+ },
+ "garb_sig": "6ba1f5b2",
+ "_garb": "Util/folk_garb.py hat: made from \"garb\"; its brim is its widest, lowest row (seat_helm); sway: FolkGarb.sway (HOOKS.md)"
+}

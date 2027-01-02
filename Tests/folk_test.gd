@@ -159,6 +159,7 @@ func test_lead_frames() -> void:
 
 
 func test_unit_leads_in_and_winces() -> void:
+	ProjectSettings.set_setting(FolkRuntime.SETTING, false)  # the baked fallback (the live tree's own: folk_runtime_test)
 	var u: Unit = (load("res://Scenes/bellows.tscn") as PackedScene).instantiate()
 	u.doll = _doll()
 	tree.root.add_child(u)
@@ -177,6 +178,7 @@ func test_unit_leads_in_and_winces() -> void:
 		fx._process(1.0)
 	ok(u.sprite.self_modulate.a == 1.0, "and hands back when it is over")
 	u.free()
+	ProjectSettings.set_setting(FolkRuntime.SETTING, null)
 
 
 # A class's style (UvFolk.style_for, a style's `roles`): the most specific listed wins (further down its `like` chain), none is "".
@@ -214,6 +216,7 @@ func test_class_style() -> void:
 # A look made anew at run time (a wound) composes only what plays now and the rest as it comes to play (DollLook.watch), each frame as
 # a whole compose draws it: a wound shows at once, not after the figure's every frame.
 func test_wound_composes_as_it_plays() -> void:
+	ProjectSettings.set_setting(FolkRuntime.SETTING, false)  # the baked fallback composes as it plays; the live tree composes nothing
 	var u: Unit = (load("res://Scenes/bellows.tscn") as PackedScene).instantiate()
 	var d := _doll()
 	d.dye = {"armor": "#5a3b2c"}  # a look no other test made
@@ -229,3 +232,4 @@ func test_wound_composes_as_it_plays() -> void:
 		same = same and f.get_frame_texture(&"cast", i).get_image().get_data() == want[i].get_data()
 	ok(same, "what it comes to play is composed before it shows, as a whole compose draws it")
 	u.free()
+	ProjectSettings.set_setting(FolkRuntime.SETTING, null)

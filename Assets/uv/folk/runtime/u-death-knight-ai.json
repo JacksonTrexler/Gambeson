@@ -1,0 +1,65 @@
+{
+ "title": "gaunt death knight with the shadow greatsword ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "heavy",
+ "species": "human",
+ "body": "tall",
+ "build": {
+  "arm_w": -1,
+  "leg_w": -1,
+  "torso_w": -1,
+  "posture": 2,
+  "knee": 1
+ },
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-tall-ai.png",
+  "Assets/uv/pieces/folk/cuirass-ai.png",
+  "Assets/uv/pieces/folk/pauldrons-ai.png",
+  "Assets/uv/pieces/folk/cuisses-ai.png",
+  "Assets/uv/pieces/folk/greaves-ai.png",
+  "Assets/uv/pieces/folk/gauntlets-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "hair_spec": {
+  "style": "straight",
+  "length": "shoulder",
+  "ramp": "#b8bcc4",
+  "seed": 7,
+  "fringe": 0
+ },
+ "weapon": "Assets/parts/weapon/shadow-greatsword-nne-ai.png",
+ "ramps": {
+  "skin": "#8e949c",
+  "eye": "#ff2a40",
+  "hair": "#b8bcc4",
+  "armor": "#4a4652",
+  "pants": "#26222c",
+  "boots": "#26222c"
+ },
+ "pose_keys": {
+  "lid": 1,
+  "bags": 2
+ },
+ "modifiers": [
+  "relaxed"
+ ],
+ "part_tags": {
+  "main": [
+   "aura=#9a4cff",
+   "shadow",
+   "after_image=3:40",
+   "fast_motion=2",
+   "light_radius=20",
+   "light_power=30"
+  ],
+  "eyes": [
+   "glow=#ff2a40",
+   "light_radius=10",
+   "light_power=60"
+  ]
+ }
+}

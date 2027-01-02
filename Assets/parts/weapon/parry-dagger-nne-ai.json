@@ -1,0 +1,20 @@
+{
+ "title": "parry dagger ??",
+ "ai": true,
+ "slot": "offhand",
+ "body": "medium",
+ "materials": {
+  "metal": [
+   "#606068",
+   "#6b6b6b",
+   "#7d7d7d",
+   "#96969e"
+  ],
+  "leather": [
+   "#1f1808"
+  ]
+ },
+ "class": "dagger",
+ "rig": "folk",
+ "hold": "guard"
+}

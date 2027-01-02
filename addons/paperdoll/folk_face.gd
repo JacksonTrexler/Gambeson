@@ -17,9 +17,14 @@ static func conf() -> Dictionary:
 	return UvFolk.R().get("face", {})
 
 
-# c darkened by depth 1 or 2 (channels x depth / 256), kept (0), or lifted toward white (-1).
-static func shaded(c: Color, depth: int) -> Color:
+# c darkened by depth 1 or 2 (channels x depth / 256), kept (0), or lifted toward white (-1). table: a feature's own depths (nose_depth,
+# mouth_depth: the nose varies little and stays faint, the mouth from faint to a scream's 3), else depth.
+static func shaded(c: Color, depth: int, table := "") -> Color:
 	var C := conf()
+	if table != "" and depth > 0 and C.has(table):
+		var tb: Dictionary = C[table]
+		var kk := int(tb.get(str(depth), tb.get(str(tb.size()), 188)))
+		return Color8(c.r8 * kk / 256, c.g8 * kk / 256, c.b8 * kk / 256, c.a8)
 	if depth == 0:
 		return Color8(c.r8, c.g8, c.b8, c.a8)
 	if depth < 0:
@@ -198,7 +203,7 @@ static func pixels(ctx: Dictionary, pose: Dictionary, head_px: Dictionary) -> Di
 			continue
 		if (mm[1] as Dictionary).has(k) and not (px.has(k + Vector2i.LEFT) and px.has(k + Vector2i.RIGHT)):
 			continue  # a mouth stays off the cheeks' outline
-		out[k] = shaded(c, int(depth[k]))
+		out[k] = shaded(c, int(depth[k]), "mouth_depth" if (mm[1] as Dictionary).has(k) else "nose_depth")
 	return out
 
 
@@ -221,10 +226,20 @@ static func lid_depths(ctx: Dictionary, which: String) -> Dictionary:
 	return out
 
 
+# An eye set's height in rows, read once (per cut it read the texture back: slow on a GPU, and null on the dummy renderer after a while).
+static var _rows := {}
+static func _set_rows(which: String) -> int:
+	if not _rows.has(which):
+		var img := UvFigure.part(UvFigure.UV + "eyes/eyes-%s-ai.png" % which).image()
+		_rows[which] = img.get_height() if img else 2
+	return _rows[which]
+
+
 # The eye layer {Vector2i: Color} from the eyes' spot (eye_at): the set's two eyes, the right one moved to the head's own gap, both by
 # the gaze, and 1 px the way the head is turned (at 2 the far eye is round the head). hp: the head as drawn this frame.
 static func eyes(ctx: Dictionary, which: String, pose: Dictionary, turn: int, hp: Dictionary) -> Dictionary:
-	var e := UvFolk._eyes(ctx, which)
+	var made: Dictionary = FolkFaces.eye_set(ctx, which, pose) if not (ctx.get("face", {}) as Dictionary).is_empty() else {}  # eyes from parameters (lid, squint: folk_faces.gd)
+	var e: Dictionary = made["e"] if not made.is_empty() else UvFolk._eyes(ctx, which)
 	var g := UvFolk._gaze(pose)
 	var ea: Vector2i = ctx["eye_at"]
 	var gap := int(ctx["gap"])
@@ -242,8 +257,8 @@ static func eyes(ctx: Dictionary, which: String, pose: Dictionary, turn: int, hp
 			if not moved.is_empty():
 				break
 		return moved
-	var lid := lid_depths(ctx, which)
-	var eh := UvFigure.part(UvFigure.UV + "eyes/eyes-%s-ai.png" % which).image().get_height()  # the set's own rows
+	var lid: Dictionary = made["lid"] if not made.is_empty() else lid_depths(ctx, which)
+	var eh := 2 if not made.is_empty() else _set_rows(which)  # the set's own rows
 	var rows: Array = (conf().get("eyes", {}) as Dictionary).get("rows", [-1, 1])
 	var lo := int(rows[0])
 	var hi := int(rows[1])
@@ -264,9 +279,19 @@ static func eyes(ctx: Dictionary, which: String, pose: Dictionary, turn: int, hp
 			var gg: Vector2i = g[1] if k.x >= 2 else g[0]
 			var o := Vector2i.ZERO if t == null else Vector2i((gg.x if t[1] else 0) + int(t[0]), gg.y if t[2] else 0)
 			var q: Vector2i = k + Vector2i(gap - 3 if k.x >= 2 else 0, 0) + o
+			if not made.is_empty() and (lid.has(k) or made["still_y"]):  # a made lid stays on the face while the eye looks: only the turn moves it
+				q = Vector2i(q.x, k.y) if not lid.has(k) else k + Vector2i(gap - 3 if k.x >= 2 else 0, 0) + Vector2i(0 if t == null else int(t[0]), 0)
 			if q.y < lo or q.y > hi:
 				continue  # past its own rows: under the brow, or a lowered lid
 			var P := q + ea
+			if lid.has(k) and int(lid[k]) == FolkFaces.UNDER:  # an eye half under its lid: its colour mixed with the lid's dark edge
+				var under: Variant = skin_at(f, P)
+				if under != null and _same(hp.get(P), px.get(P)) and not covered.has(P):
+					placed[q] = FolkFaces.mix(e[k], shaded(under, 2), 128)
+				continue
+			if lid.has(k) and not made.is_empty() and (made["alt"] as Dictionary).has(k) and skin_at(f, P) == null:
+				P += (made["alt"][k] as Vector2i) - k  # a lash line off the face's edge runs the other way
+				q += (made["alt"][k] as Vector2i) - k
 			if lid.has(k):  # a lid or crease: shading of the skin under it
 				var base: Variant = skin_at(f, P)
 				if base != null and _same(hp.get(P), px.get(P)) and not covered.has(P):

@@ -187,6 +187,9 @@ static func built(name: String, st: Dictionary) -> Dictionary:
 		frs.append(g)
 	var a := {"fps": spec.get("fps", 12), "loop": spec.get("loop", false), "composed": true,
 		"tweaks": (spec.get("tweaks", []) as Array).duplicate(), "frames": frs}
+	for k: String in ["needs", "replaces", "tweak_keys"]:  # a mark it needs (a tome), the animation it takes the place of, per-tweak keys
+		if spec.has(k):
+			a[k] = _copy(spec[k])
 	if spec.get("from"):  # another composed animation with variants laid in
 		a = built(String(spec["from"]), st).duplicate()
 		a = variant(a, spec.get("with", []), st, rules()["anims"][String(spec["from"])])
@@ -274,14 +277,26 @@ static func tweak_frame(f: Dictionary, T: Dictionary) -> Dictionary:
 	return g
 
 
-static func _own_tw(f: Dictionary, t: String) -> Dictionary:
-	var tw: Dictionary = (f.get("tw", {}) as Dictionary).get(t, {})
-	if tw.is_empty():
+# The frame with its own tw for tweak t (or the first of the tweaks t it has one for) laid over it; "drop": keys taken off.
+static func _own_tw(f: Dictionary, t: Variant) -> Dictionary:
+	var keys: Array = t if t is Array else [t]
+	var all: Dictionary = f.get("tw", {})
+	var tw := {}
+	var found := false
+	for k: String in keys:
+		if all.has(k):
+			tw = all[k]
+			found = true
+			break
+	if not found or tw.is_empty():
 		return f
 	var g := f.duplicate(true)
 	for k: String in tw:
 		if k == "energy" and tw[k] is Dictionary:
 			g = _energy_merged(g, tw[k])
+		elif k == "drop":
+			for kk: String in tw[k]:
+				g.erase(kk)
 		else:
 			g[k] = _copy(tw[k])
 	return g
@@ -292,6 +307,8 @@ static func _own_tw(f: Dictionary, t: String) -> Dictionary:
 static func casts(fig: Dictionary, wset: String) -> bool:
 	if fig.has("casts"):
 		return bool(fig["casts"])
+	if FolkItems.focus(fig):  # a focus in either hand (a wand, an orb, a symbol, a staff: docs/folk/runtime.md)
+		return true
 	var G: Dictionary = rules().get("gate", {})
 	if (G.get("sets", []) as Array).has(wset) or fig.get("element"):
 		return true
@@ -303,50 +320,130 @@ static func casts(fig: Dictionary, wset: String) -> bool:
 	return false
 
 
-# The figure's weapon set as armed takes it (UvFolk.weapon_set's hook): marked (compose.gate.mark) when it doesn't cast, so armed
-# (tweaked) leaves the composed casts out.
+# The figure's marks on its weapon set (docs/folk/tome.md): "+tome" while an off-hand tome it reads from is held (the item's sidecar
+# "reads"), "+half" while a hand-and-a-half weapon is held in one hand with nothing in the other.
+static func marks_of(fig: Dictionary) -> String:
+	var out := ""
+	if FolkGrip.offhand_drawn(fig) and FolkGrip.side(fig["offhand"]).get("reads", false):
+		out += "+tome"
+	if fig.get("weapon") and FolkGrip.allowed(fig).size() == 2 and FolkGrip.grip_of(fig) == "one" and not FolkGrip.offhand_drawn(fig):
+		out += "+half"
+	return out
+
+
+# The figure's weapon set as armed takes it (UvFolk.weapon_set's hook): its set and its marks (marks_of), marked again
+# (compose.gate.mark) when it doesn't cast, so armed (tweaked) leaves the composed casts out.
 static func casting_set(fig: Dictionary, wset: String) -> String:
-	if (rules().get("anims", {}) as Dictionary).is_empty() or casts(fig, wset):
+	if (rules().get("anims", {}) as Dictionary).is_empty():
 		return wset
+	if casts(fig, wset):
+		return wset + marks_of(fig)
 	return wset + String((rules().get("gate", {}) as Dictionary).get("mark", "/plain"))
 
 
-# A weapon set without the gate's mark (what armed looks its weapon's animations up by).
-static func plain_set(wset: String) -> String:
+static func _ungated(wset: String) -> String:
 	var m := String((rules().get("gate", {}) as Dictionary).get("mark", "/plain"))
 	return wset.substr(0, wset.length() - m.length()) if wset.ends_with(m) else wset
 
 
-# The composed animations that allow it, tweaked for the held weapon's set (UvFolk.armed's hook): swap, set, ops, then each frame's tw.
-# A set marked by the gate (casting_set: the figure doesn't cast) has the composed animations left out.
+# A weapon set without the gate's mark or its marks (what armed looks its weapon's animations up by).
+static func plain_set(wset: String) -> String:
+	var w := _ungated(wset)
+	var i := w.find("+")
+	return w if i < 0 else w.substr(0, i)
+
+
+# The marks on a weapon set ("staff+tome": ["tome"]).
+static func marks(wset: String) -> Array:
+	var w := _ungated(wset)
+	var i := w.find("+")
+	if i < 0:
+		return []
+	return Array(w.substr(i + 1).split("+"))
+
+
+# The tweak a (marked) weapon set plays: compose.tweak_of's entry for the set and its marks, else for a mark alone, else for the set.
+static func tweak_for(wset: String) -> String:
+	var TO: Dictionary = rules().get("tweak_of", {})
+	var w := _ungated(wset)
+	if TO.has(w):
+		return String(TO[w])
+	for k: String in marks(wset):
+		if TO.has("+" + k):
+			return String(TO["+" + k])
+	return String(TO.get(plain_set(wset), ""))
+
+
+# The composed animations that allow it, tweaked for the held weapon's set (UvFolk.armed's hook): swap, set, ops, then each frame's tw
+# (its own for the tweak, else for the first of the tweak's tw_from it has), then the set's own idle arms at the tweak's guard stages.
+# A set marked by the gate has the composed animations left out; one that "needs" a mark is kept only with it; one that "replaces"
+# another takes its place (Util/folk_compose.py tweaked).
 static func tweaked(A: Dictionary, wset: String) -> Dictionary:
-	if wset != plain_set(wset):
+	var m := String((rules().get("gate", {}) as Dictionary).get("mark", "/plain"))
+	if wset.ends_with(m):
 		var kept := {}
 		for n: String in A:
 			if not (A[n] as Dictionary).get("composed", false):
 				kept[n] = A[n]
 		return kept
-	var t := tweak_of(wset)
-	var T: Dictionary = (rules().get("tweaks", {}) as Dictionary).get(t, {})
-	if T.is_empty():
-		return A
-	var out := A.duplicate()
+	var ms := marks(wset)
+	var A2 := {}
 	for n: String in A:
-		var a: Dictionary = A[n]
-		if not a.get("composed", false) or not (a.get("tweaks", []) as Array).has(t):
+		var a0: Dictionary = A[n]
+		if a0.get("composed", false) and a0.get("needs") and not ms.has(String(a0["needs"])):
 			continue
-		var b := a.duplicate()
-		var frs: Array = []
-		for f: Dictionary in a["frames"]:
-			frs.append(tweak_frame(f, T))
-		b["frames"] = frs
-		for op: Dictionary in T.get("ops", []):
-			b = apply_op(b, op, {})
-		var own: Array = []
-		for f: Dictionary in b["frames"]:
-			own.append(_own_tw(f, t))
-		b["frames"] = own
-		out[n] = numbered(b)
+		A2[n] = a0
+	A = A2
+	var t := tweak_for(wset)
+	var T: Dictionary = (rules().get("tweaks", {}) as Dictionary).get(t, {})
+	var out := A.duplicate()
+	if not T.is_empty():
+		var fors: Array = [t] + (T.get("for", []) as Array)
+		var chain: Array = [t] + (T.get("tw_from", []) as Array)
+		var guard: Variant = null
+		if T.get("guard"):
+			var ia: Dictionary = ((R().get("weapons", {}) as Dictionary).get(plain_set(wset), {}) as Dictionary).get("anims", {}).get("idle", {})
+			if ia.get("arms"):
+				guard = ia["arms"][0]
+		for n: String in A:
+			var a: Dictionary = A[n]
+			if not a.get("composed", false):
+				continue
+			var hit := false
+			for x: String in fors:
+				if (a.get("tweaks", []) as Array).has(x):
+					hit = true
+			if not hit:
+				continue
+			var T2 := T.duplicate()
+			T2.merge((a.get("tweak_keys", {}) as Dictionary).get(t, {}), true)
+			var b := a.duplicate()
+			var frs: Array = []
+			for f: Dictionary in a["frames"]:
+				frs.append(tweak_frame(f, T2))
+			b["frames"] = frs
+			for op: Dictionary in T2.get("ops", []):
+				b = apply_op(b, op, {})
+			var own: Array = []
+			for f: Dictionary in b["frames"]:
+				var g := _own_tw(f, chain)
+				if guard != null and (T["guard"] as Array).has(String(g.get("stage", ""))):
+					g = g.duplicate(true)
+					g.erase("plant")
+					for k: String in guard:
+						g[k] = _copy(guard[k])
+				own.append(g)
+			b["frames"] = own
+			out[n] = numbered(b)
+	var rep: Array = []
+	for n: String in out:
+		if (out[n] as Dictionary).get("composed", false) and (out[n] as Dictionary).get("replaces"):
+			rep.append(n)
+	for n: String in rep:
+		var r := String(out[n]["replaces"])
+		if out.has(r):
+			out[r] = out[n]
+		out.erase(n)
 	return out
 
 
@@ -422,6 +519,33 @@ static func fx_jobs(fig: Dictionary, pose: Dictionary, es: Array) -> Array:
 	return sorted
 
 
+# The least whole-pixel move of a stamp (rows of tone letters, its top-left at at) that takes it off the pixels in avoid (the face): forward
+# (fwd, the way the unit faces) and down, at most clear.forward and clear.down (folk_compose rules: fx.clear) pixels, the fewest covered
+# first, then the shortest move (forward before down); none when it covers nothing.
+static func clear_of(st: Array, at: Vector2i, avoid: Dictionary, fwd: int) -> Vector2i:
+	var CL: Dictionary = (rules().get("fx", {}) as Dictionary).get("clear", {})
+	var mf := int(CL.get("forward", 3))
+	var md := int(CL.get("down", 2))
+	var f := fwd if fwd != 0 else 1
+	var best := Vector2i.ZERO
+	var bv := [1 << 20, 1 << 20]
+	for dy in md + 1:
+		for dx in mf + 1:
+			var n := 0
+			for yy in st.size():
+				var row := String(st[yy])
+				for xx in row.length():
+					if row[xx] != "." and avoid.has(at + Vector2i(xx + dx * f, yy + dy)):
+						n += 1
+			var v := [n, dx + dy * 2]
+			if v[0] < bv[0] or (v[0] == bv[0] and v[1] < bv[1]):
+				bv = v
+				best = Vector2i(dx * f, dy)
+			if n == 0 and dx == 0 and dy == 0:
+				return Vector2i.ZERO
+	return best
+
+
 # The drawn pixels within r (each way) of a: [Vector2i] by row, then column.
 static func region(img: Image, a: Vector2i, r: int) -> Array:
 	var out: Array = []
@@ -433,12 +557,18 @@ static func region(img: Image, a: Vector2i, r: int) -> Array:
 
 
 # The held weapon's farthest pixel from the hand (gleam's tip), else the right hand.
-static func tip_of(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i) -> Vector2i:
+static func tip_of(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, pose := {}) -> Vector2i:
 	var t := o + Vector2i(int(fr["hand_r"][0]), int(fr["hand_r"][1]))
 	var w: Dictionary = ctx.get("weapon", {})
 	if fig.get("weapon") and w.has("hand"):
 		var hand: Array = fr[String(w["hand"])]
+		var md: Variant = pose.get("item_d_" + String(w["hand"]).substr(5))  # the item moved from the hand (the live tree: folk_hold.gd)
+		if md is Array:
+			o = o + Vector2i(int(md[0]), int(md[1]))
 		var wpx: Dictionary = w.get(posmod(int(hand[2]), 16), {})
+		var sk: Variant = FolkStaff.socket(fig["weapon"], posmod(int(hand[2]), 16)) if FolkStaff.core_is_spell(fig["weapon"]) else null
+		if sk != null and not wpx.is_empty():  # a staff with a socket (a crescent's centre): its energy there (folk_staff.gd)
+			return o + Vector2i(int(hand[0]), int(hand[1])) + (sk as Vector2i)
 		if not wpx.is_empty():
 			var far := Vector2i.ZERO
 			var best := -1
@@ -451,17 +581,19 @@ static func tip_of(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i
 	return t
 
 
-static func anchor(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, at: String) -> Vector2i:
+static func anchor(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, at: String, pose := {}) -> Vector2i:
 	var hl := o + Vector2i(int(fr["hand_l"][0]), int(fr["hand_l"][1]))
 	var hr := o + Vector2i(int(fr["hand_r"][0]), int(fr["hand_r"][1]))
-	if at == "hand_l":
-		return hl
-	if at == "hand_r":
-		return hr
+	if at == "hand_l" or at == "hand_r":
+		var tp: Variant = FolkItems.tip_of_hand(fig, at)  # a focus with a tip of its own (an orb's glass): its energy there
+		var md: Variant = pose.get("item_d_" + at.substr(5)) if tp != null else null  # moved with its item (the live tree: folk_hold.gd)
+		if md is Array:
+			tp = (tp as Vector2i) + Vector2i(int(md[0]), int(md[1]))
+		return (hl if at == "hand_l" else hr) + (tp if tp != null else Vector2i.ZERO)
 	if at == "between":
 		return Vector2i(floori((hl.x + hr.x) / 2.0), floori((hl.y + hr.y) / 2.0))
 	if at == "tip" or at == "between_tip":
-		var t := tip_of(fig, ctx, fr, o)
+		var t := tip_of(fig, ctx, fr, o, pose)
 		if at == "tip":
 			return t
 		return Vector2i(floori((hl.x + t.x) / 2.0), floori((hl.y + t.y) / 2.0))
@@ -473,7 +605,7 @@ static func anchor(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i
 
 # The pose's energy drawn over the frame (in place; folk_compose.energy): each stamp in the element's tones (a-d only where nothing
 # is drawn), then the drawn pixels beside it lit toward the element's light tone, the nearer the more (as radiating does).
-static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, pose: Dictionary, sub := {}) -> void:
+static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, pose: Dictionary, sub := {}, stamped := {}, avoid := {}, fwd := 1) -> void:  # stamped: filled with the stamps' own pixels (the light on what's beside them left out); avoid, fwd: clear_of
 	var es := _energies(pose.get("energy"))
 	if es.is_empty() and not pose.get("fx"):
 		return
@@ -485,7 +617,7 @@ static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 	var airy: Array = (C.get("fx", {}) as Dictionary).get("on_energy", [])  # anchors in the air (between the hands): tags on the energy there
 	var jobs: Array = []  # the hand or staff head as drawn, before the energy goes over it
 	for j: Array in fx_jobs(fig, pose, es):
-		var ps: Variant = null if airy.has(String(j[2])) else region(img, anchor(fig, ctx, fr, o, String(j[2])), rad)
+		var ps: Variant = null if airy.has(String(j[2])) else region(img, anchor(fig, ctx, fr, o, String(j[2]), pose), rad)
 		jobs.append([j[0], j[1], ps, j[3], String(j[2])])
 	var lit := {}
 	var near := {}  # Vector2i -> [k, rgb]
@@ -511,11 +643,15 @@ static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 		var s := stamp(kind, size, phase)
 		if s.is_empty():
 			continue
-		var a := anchor(fig, ctx, fr, o, String(e.get("at", "hand_l")))
+		var a := anchor(fig, ctx, fr, o, String(e.get("at", "hand_l")), pose)
 		var h := s.size()
 		var w := String(s[0]).length()
 		var x0 := a.x + int(e.get("dx", 0)) - w / 2
 		var y0 := a.y + int(e.get("dy", 0)) - h / 2
+		if not avoid.is_empty():  # kept off the face (the live tree's cut: its face and eyes)
+			var dd := clear_of(s, Vector2i(x0, y0), avoid, fwd)
+			x0 += dd.x
+			y0 += dd.y
 		for yy in h:
 			var row := String(s[yy])
 			for xx in w:
@@ -536,6 +672,7 @@ static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 				var c: Array = ramp[t]
 				img.set_pixel(X, Y, Color8(c[0], c[1], c[2], 255))
 				lit[Vector2i(X, Y)] = true
+				stamped[Vector2i(X, Y)] = true
 				for dy in range(-L.size(), L.size() + 1):
 					for dx in range(-L.size(), L.size() + 1):
 						var q := Vector2i(X + dx, Y + dy)
@@ -555,5 +692,5 @@ static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 		img.set_pixel(q.x, q.y, Color8((c.r8 * (256 - k) + int(gc[0]) * k) >> 8, (c.g8 * (256 - k) + int(gc[1]) * k) >> 8,
 				(c.b8 * (256 - k) + int(gc[2]) * k) >> 8, c.a8))
 	for j: Array in jobs:  # the cast's effect tags on its hand or staff head (FolkMaterials.fx), or on the energy between the hands
-		var ps: Variant = j[2] if j[2] != null else region(img, anchor(fig, ctx, fr, o, String(j[4])), rad)
+		var ps: Variant = j[2] if j[2] != null else region(img, anchor(fig, ctx, fr, o, String(j[4]), pose), rad)
 		FolkMaterials.fx(img, String(j[0]), ps, int(j[3]), String(j[1]), tick)

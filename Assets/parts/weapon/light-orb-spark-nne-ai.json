@@ -1,0 +1,18 @@
+{
+ "title": "spark light orb ??",
+ "ai": true,
+ "slot": "offhand",
+ "body": "medium",
+ "materials": {
+  "accessory": [
+   "#ffffe8",
+   "#fff070",
+   "#c0c8ff",
+   "#6070d0"
+  ]
+ },
+ "class": "tome",
+ "rig": "folk",
+ "hold": "present",
+ "light_orb": "spark"
+}

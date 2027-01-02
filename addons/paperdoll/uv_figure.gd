@@ -42,10 +42,15 @@ static func res(p: String) -> String:
 
 
 static func part(path: String) -> SpritePart:
+	if path.begins_with(FolkStaff.PREFIX):  # a staff built from parts, its path its spec (FolkStaff: built on first use, then held)
+		return FolkStaff.part(path)
 	if path.begins_with("garb://"):  # a hat, robe or hood made from a figure's garb, held in memory (FolkGarb)
 		return FolkGarb.part(path)
+	var r: Resource = load(res(path)) if ResourceLoader.exists(res(path)) else null
+	if r is SpritePart:  # a part saved as its own resource (.tres, as UvDoll.part_path names a dressed doll's parts)
+		return r
 	var p := SpritePart.new()
-	p.texture = load(res(path))
+	p.texture = r as Texture2D
 	return p
 
 
@@ -73,7 +78,7 @@ static func weapon(path: String, grip: int, chosen: Dictionary) -> Array:
 	var want: String = PartOps.NAMES[(PartOps.NAMES.find(rest) + grip) % 16]
 	var bases: Array = [rest]
 	for o: String in wc.get("drawn", []):
-		if ResourceLoader.exists(res(path).replace("-%s-" % rest, "-%s-" % o)):
+		if ResourceLoader.exists(res(path).replace("-%s-" % rest, "-%s-" % o)) or FolkStaff.has_drawing(path.replace("-%s-" % rest, "-%s-" % o)):
 			bases.append(o)
 	var src: Array = PartOps.orient_source(bases, want)
 	var px := dressed(path if src[0] == rest else path.replace("-%s-" % rest, "-%s-" % src[0]), chosen)

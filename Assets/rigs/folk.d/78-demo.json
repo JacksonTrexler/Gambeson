@@ -1,0 +1,934 @@
+{
+ "items": {
+  "catalogue": {
+   "shadow-greatsword": {
+    "part": "Assets/parts/weapon/shadow-greatsword-nne-ai.png",
+    "tags": [
+     "two_hand",
+     "blade",
+     "point"
+    ]
+   },
+   "greataxe": {
+    "part": "Assets/parts/weapon/greataxe-nne-ai.png",
+    "tags": [
+     "two_hand",
+     "heavy",
+     "blade"
+    ]
+   }
+  },
+  "more_tags": {
+   "shadow-greatsword": [
+    "glint"
+   ],
+   "greataxe": [
+    "glint"
+   ]
+  }
+ },
+ "combat": {
+  "energetic": {
+   "_note": "the energetic idle (modifier energetic): a bounce on the beat (air), the weight shifting foot to foot (x, lean), the knees dipping on the low beats, the arms a beat behind, the hair's loose strands swaying the other way (sway) and bouncing (hair up/down). In the idle and ready loops only ??",
+   "anims": [
+    "idle",
+    "ready",
+    "waiting"
+   ],
+   "air": [
+    0,
+    1,
+    1,
+    0,
+    0,
+    1,
+    1,
+    0
+   ],
+   "x": [
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    -1,
+    -1
+   ],
+   "lean": [
+    0,
+    1,
+    2,
+    1,
+    0,
+    -1,
+    -2,
+    -1
+   ],
+   "knee": [
+    8,
+    0,
+    0,
+    8,
+    8,
+    0,
+    0,
+    8
+   ],
+   "arms": [
+    0,
+    -6,
+    -10,
+    -6,
+    0,
+    6,
+    10,
+    6
+   ],
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     -1
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     -1
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "sway": [
+    0,
+    -1,
+    -2,
+    -1,
+    0,
+    1,
+    2,
+    1
+   ],
+   "hair": [
+    [
+     "down",
+     1
+    ],
+    null,
+    [
+     "up",
+     1
+    ],
+    null,
+    [
+     "down",
+     1
+    ],
+    null,
+    [
+     "up",
+     1
+    ],
+    null
+   ]
+  }
+ },
+ "modifiers": {
+  "energetic": {
+   "title": "energetic: a bouncy idle ??",
+   "rules": []
+  },
+  "star_arms": {
+   "title": "star arms: arms raised in a V, as the Starman stands ??",
+   "rules": [
+    {
+     "anims": [
+      "idle",
+      "ready",
+      "waiting"
+     ],
+     "set": {
+      "al": [
+       -135,
+       -135
+      ],
+      "ar": [
+       135,
+       135
+      ],
+      "back": []
+     }
+    }
+   ]
+  }
+ },
+ "light": {
+  "_note": "lighting tags (docs/folk/demo.md, FolkLight): what each tag emits from the part it's on: colour, radius (px), power (percent of full; negative darkens), flicker (0..3), whether the part itself shines (glow: drawn full-bright, not darkened by the night) and whether it wears an aura (a halo round it). light_radius, light_power, flicker on the same part override. ??",
+  "tags": {
+   "light": {
+    "color": "#ffe6b0",
+    "radius": 28,
+    "power": 80
+   },
+   "glow": {
+    "color": "#ffffff",
+    "radius": 20,
+    "power": 60,
+    "glow": true
+   },
+   "emissive": {
+    "color": "#ffffff",
+    "radius": 20,
+    "power": 60,
+    "glow": true
+   },
+   "aura": {
+    "color": "#a060ff",
+    "radius": 18,
+    "power": 45,
+    "aura": true
+   },
+   "radiating": {
+    "color": "#fff3a0",
+    "radius": 26,
+    "power": 80,
+    "glow": true
+   },
+   "radiant": {
+    "color": "#ffd860",
+    "radius": 34,
+    "power": 100,
+    "glow": true,
+    "flicker": 1
+   },
+   "embers": {
+    "color": "#ff8a30",
+    "radius": 28,
+    "power": 90,
+    "glow": true,
+    "flicker": 2
+   },
+   "frost": {
+    "color": "#a0d8ff",
+    "radius": 22,
+    "power": 60,
+    "glow": true
+   },
+   "arcane": {
+    "color": "#a070ff",
+    "radius": 26,
+    "power": 80,
+    "glow": true,
+    "flicker": 1
+   },
+   "lightning": {
+    "color": "#c8e0ff",
+    "radius": 30,
+    "power": 90,
+    "glow": true,
+    "flicker": 3
+   },
+   "venom": {
+    "color": "#70e060",
+    "radius": 20,
+    "power": 55,
+    "glow": true
+   },
+   "sparking": {
+    "color": "#ffe070",
+    "radius": 20,
+    "power": 60,
+    "glow": true,
+    "flicker": 3
+   },
+   "shadow": {
+    "color": "#000000",
+    "radius": 18,
+    "power": -45
+   }
+  },
+  "flicker": [
+   [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   [
+    100,
+    96,
+    100,
+    92,
+    100,
+    96,
+    104,
+    100
+   ],
+   [
+    100,
+    84,
+    108,
+    92,
+    76,
+    104,
+    88,
+    100
+   ],
+   [
+    100,
+    40,
+    120,
+    70,
+    30,
+    110,
+    60,
+    90
+   ]
+  ],
+  "aura": [
+   55,
+   25
+  ],
+  "glow_boost": 125,
+  "bands": 4,
+  "_night": "ambient: the night's own light, every lit pixel times it before any light (a moonlit night: unlit units read clearly); pool_tint / unit_tint: percent of each light's own colour (times its stepped strength) added over the map / units, so a pool reads as its light's colour, not the ground's brightened; tile_light: the light a glowing tile gives off (its glow level steps radius and power; colour its ground's ramp lightened by lift percent), generator: a generator's. ??",
+  "ambient": "#6a7096",
+  "pool_tint": 14,
+  "unit_tint": 6,
+  "tile_light": {
+   "radius": 20,
+   "radius_step": 6,
+   "power": 35,
+   "power_step": 10,
+   "lift": 20,
+   "flicker": 1
+  },
+  "generator": {
+   "color": "#ff9a48",
+   "radius": 44,
+   "power": 80,
+   "flicker": 2
+  },
+  "gain": 125,
+  "self": 30,
+  "most": 140,
+  "moon": {
+   "color": "#3c4a78",
+   "dir": [
+    -1,
+    -1
+   ]
+  },
+  "rim": 70,
+  "back": 30,
+  "max": 32
+ },
+ "spirits": {
+  "base": {
+   "ai": true,
+   "rig": "folk",
+   "style": "steady",
+   "species": "human",
+   "body": "small",
+   "modifiers": [
+    "float"
+   ],
+   "textures": [
+    "Assets/uv/pieces/folk/body-bare-ai.png",
+    "Assets/uv/pieces/folk/pants-shorts-ai.png"
+   ],
+   "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+   "eyes": "open",
+   "hair_spec": {
+    "style": "wild",
+    "stiffness": 100,
+    "spikes": 5,
+    "spike_len": 3,
+    "seed": 1
+   },
+   "garb": {
+    "robe": {
+     "id": "short",
+     "pattern": "stars",
+     "sleeves": "short",
+     "width": 0,
+     "seed": 3
+    }
+   },
+   "part_tags": {
+    "unit": [
+     "light_radius=46",
+     "light_power=90",
+     "flicker=1"
+    ],
+    "hair": [
+     "light_radius=24",
+     "light_power=60"
+    ]
+   }
+  },
+  "types": {
+   "lightning": {
+    "title": "Spirit of Lightning ??",
+    "spirit": {
+     "word": "Lightning",
+     "tag": "radiating",
+     "line": {
+      "color": "#e1f0ff",
+      "glow": "#ffd040"
+     }
+    },
+    "ramps": {
+     "skin": "#9aaee8",
+     "eye": "#ffd040",
+     "hair": "#ffe680",
+     "pants": "#3a4080"
+    },
+    "hair_spec": {
+     "ramp": "#ffe680"
+    },
+    "garb": {
+     "robe": {
+      "color": "#2a3070",
+      "trim": "#ffe680",
+      "pattern_color": "#ffe680"
+     }
+    },
+    "material_tags": {
+     "robe_pattern": [
+      "radiating=#ffe680"
+     ]
+    },
+    "part_tags": {
+     "unit": [
+      "light!=#e8e0c0",
+      "light_radius=46",
+      "light_power=90",
+      "flicker=1"
+     ],
+     "hair": [
+      "glow=#ffe680",
+      "aura=#ffe680",
+      "light_radius=24",
+      "light_power=60"
+     ],
+     "eyes": [
+      "glow=#ffd040"
+     ],
+     "hand_l": [
+      "sparking!"
+     ]
+    }
+   },
+   "embers": {
+    "title": "Spirit of Embers ??",
+    "spirit": {
+     "word": "Embers",
+     "tag": "embers",
+     "line": {
+      "color": "#ffd0a0",
+      "glow": "#ff8a30"
+     }
+    },
+    "ramps": {
+     "skin": "#e09a6a",
+     "eye": "#ffe070",
+     "hair": "#ff9a40",
+     "pants": "#3a1a10"
+    },
+    "hair_spec": {
+     "ramp": "#ff9a40",
+     "spikes": 4,
+     "spike_len": 4,
+     "seed": 4
+    },
+    "garb": {
+     "robe": {
+      "color": "#5a1c12",
+      "trim": "#ffb040",
+      "pattern_color": "#ffb040",
+      "pattern": "sun"
+     }
+    },
+    "material_tags": {
+     "robe_pattern": [
+      "embers=#ffb040"
+     ]
+    },
+    "part_tags": {
+     "unit": [
+      "light!=#ffb070",
+      "light_radius=46",
+      "light_power=90",
+      "flicker=1"
+     ],
+     "hair": [
+      "glow=#ff9a40",
+      "aura=#ff9a40",
+      "light_radius=24",
+      "light_power=60"
+     ],
+     "eyes": [
+      "glow=#ffe070"
+     ]
+    }
+   },
+   "frost": {
+    "title": "Spirit of Frost ??",
+    "spirit": {
+     "word": "Frost",
+     "tag": "frost",
+     "line": {
+      "color": "#e8f8ff",
+      "glow": "#a0d8ff"
+     }
+    },
+    "ramps": {
+     "skin": "#c8e4ff",
+     "eye": "#a0e0ff",
+     "hair": "#e8f8ff",
+     "pants": "#203a60"
+    },
+    "hair_spec": {
+     "ramp": "#e8f8ff",
+     "spikes": 6,
+     "spike_len": 2,
+     "seed": 6
+    },
+    "garb": {
+     "robe": {
+      "color": "#24507a",
+      "trim": "#d0f0ff",
+      "pattern_color": "#d0f0ff",
+      "pattern": "runes"
+     }
+    },
+    "material_tags": {
+     "robe_pattern": [
+      "frost=#d0f0ff"
+     ]
+    },
+    "part_tags": {
+     "unit": [
+      "light!=#c0e0ff",
+      "light_radius=46",
+      "light_power=90",
+      "flicker=1"
+     ],
+     "hair": [
+      "glow=#e8f8ff",
+      "aura=#e8f8ff",
+      "light_radius=24",
+      "light_power=60"
+     ],
+     "eyes": [
+      "glow=#a0e0ff"
+     ]
+    }
+   },
+   "radiant": {
+    "title": "Spirit of Radiance ??",
+    "spirit": {
+     "word": "Radiance",
+     "tag": "radiant",
+     "line": {
+      "color": "#fff8e0",
+      "glow": "#ffd860"
+     }
+    },
+    "ramps": {
+     "skin": "#f4e0b8",
+     "eye": "#ffffff",
+     "hair": "#fff3a0",
+     "pants": "#b09050"
+    },
+    "hair_spec": {
+     "ramp": "#fff3a0",
+     "spikes": 7,
+     "spike_len": 2,
+     "seed": 7
+    },
+    "garb": {
+     "robe": {
+      "color": "#e8d8a8",
+      "trim": "#ffd860",
+      "pattern_color": "#ffd860",
+      "pattern": "circle"
+     }
+    },
+    "material_tags": {
+     "robe_pattern": [
+      "radiant=#ffd860"
+     ]
+    },
+    "part_tags": {
+     "unit": [
+      "light!=#fff0c0",
+      "light_radius=46",
+      "light_power=90",
+      "flicker=1"
+     ],
+     "hair": [
+      "glow=#fff3a0",
+      "aura=#fff3a0",
+      "light_radius=24",
+      "light_power=60"
+     ],
+     "eyes": [
+      "glow=#ffffff"
+     ]
+    }
+   },
+   "shadow": {
+    "title": "Spirit of Shadow ??",
+    "spirit": {
+     "word": "Shadow",
+     "tag": "arcane",
+     "line": {
+      "color": "#8a7aa8",
+      "glow": "#c070ff"
+     }
+    },
+    "ramps": {
+     "skin": "#585070",
+     "eye": "#c070ff",
+     "hair": "#3a2c50",
+     "pants": "#141020"
+    },
+    "hair_spec": {
+     "ramp": "#3a2c50",
+     "style": "long",
+     "seed": 8
+    },
+    "garb": {
+     "robe": {
+      "color": "#1a1424",
+      "trim": "#8a5cc8",
+      "pattern_color": "#8a5cc8",
+      "pattern": "moons"
+     }
+    },
+    "material_tags": {
+     "robe_pattern": [
+      "arcane=#8a5cc8"
+     ]
+    },
+    "part_tags": {
+     "unit": [
+      "light!=#a070ff",
+      "light_radius=46",
+      "light_power=90",
+      "flicker=1",
+      "shadow"
+     ],
+     "hair": [
+      "glow=#3a2c50",
+      "aura=#3a2c50",
+      "light_radius=24",
+      "light_power=60"
+     ],
+     "eyes": [
+      "glow=#c070ff"
+     ]
+    }
+   },
+   "venom": {
+    "title": "Spirit of Venom ??",
+    "spirit": {
+     "word": "Venom",
+     "tag": "venom",
+     "line": {
+      "color": "#c8f0a0",
+      "glow": "#70e060"
+     }
+    },
+    "ramps": {
+     "skin": "#8cc070",
+     "eye": "#e0ff60",
+     "hair": "#70e060",
+     "pants": "#18301a"
+    },
+    "hair_spec": {
+     "ramp": "#70e060",
+     "style": "curly",
+     "seed": 9
+    },
+    "garb": {
+     "robe": {
+      "color": "#1e3a1a",
+      "trim": "#a0e060",
+      "pattern_color": "#a0e060",
+      "pattern": "eyes"
+     }
+    },
+    "material_tags": {
+     "robe_pattern": [
+      "venom=#a0e060"
+     ]
+    },
+    "part_tags": {
+     "unit": [
+      "light!=#a0e080",
+      "light_radius=46",
+      "light_power=90",
+      "flicker=1"
+     ],
+     "hair": [
+      "glow=#70e060",
+      "aura=#70e060",
+      "light_radius=24",
+      "light_power=60"
+     ],
+     "eyes": [
+      "glow=#e0ff60"
+     ]
+    }
+   }
+  },
+  "order": [
+   "lightning",
+   "embers",
+   "frost",
+   "radiant",
+   "shadow",
+   "venom"
+  ],
+  "starman": {
+   "sprite": "Units/Starman.png",
+   "color": "#e1f0ff",
+   "_glow": "the glow by power (FolkSpirit.halo): level 0..4 from power / max power (any power: at least 1); ring: alpha of the 1 px ring round the silhouette by level; outer: the faint second ring's (level 3 and up, flickering pixel by pixel); embers: rising sparks a loop by level; light: the body light's radius and power by level ??",
+   "glow": {
+    "inner": "#ffd84a",
+    "outer": "#ff9a30",
+    "ring": [
+     0,
+     48,
+     72,
+     96,
+     120
+    ],
+    "outer_ring": [
+     0,
+     0,
+     0,
+     32,
+     48
+    ],
+    "embers": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "drop": [
+     0,
+     22,
+     16,
+     12,
+     8
+    ],
+    "flicker": [
+     100,
+     88,
+     100,
+     76,
+     100,
+     94,
+     82,
+     100
+    ],
+    "light_radius": [
+     0,
+     26,
+     32,
+     38,
+     44
+    ],
+    "light_power": [
+     0,
+     35,
+     50,
+     65,
+     80
+    ],
+    "fps": 8
+   },
+   "_siphon": "the siphon's look (FolkSpirit): motes a tether, their life (s), the wobble (px) off the straight line, colours, the fade in / out (percent of life); pallor: steps 0..4 from the share of HP and Energy lost (half each), how far a step moves a colour toward its pale grey (percent), and the playback speed a step takes off (percent) ??",
+   "tether": {
+    "motes": 5,
+    "life": 2.4,
+    "wobble": 2,
+    "color": "#ffe680",
+    "twinkle": "#fff8d8",
+    "fade_in": 15,
+    "fade_out": 30,
+    "fps": 12
+   },
+   "pallor": {
+    "steps": 4,
+    "pale": 18,
+    "slow": 12
+   }
+  }
+ },
+ "demo": {
+  "party": {
+   "species": [
+    "human",
+    "orc",
+    "halfling",
+    "dwarf",
+    "elf"
+   ],
+   "bodies": [
+    "small",
+    "medium",
+    "large"
+   ],
+   "styles": [
+    "steady",
+    "nimble",
+    "heavy"
+   ],
+   "skins": [
+    "#f0c8a0",
+    "#c49a74",
+    "#8a5a3a",
+    "#5f8a4a",
+    "#b0b8c8",
+    "#e0b090"
+   ],
+   "hair_styles": [
+    "straight",
+    "long",
+    "curly",
+    "coily",
+    "wild"
+   ],
+   "hair_colours": [
+    "#2a1a10",
+    "#6a4a2a",
+    "#c0a060",
+    "#a03020",
+    "#e0e0e8",
+    "#8a44c0",
+    "#306090"
+   ],
+   "eye_colours": [
+    "black",
+    "#3060c0",
+    "#40a040",
+    "#c08020",
+    "#f070b8"
+   ],
+   "outfits": [
+    [
+     "Assets/uv/pieces/folk/body-bare-ai.png",
+     "Assets/uv/pieces/folk/pants-trousers-ai.png",
+     "Assets/uv/pieces/folk/boots-low-ai.png",
+     "Assets/uv/pieces/folk/belt-ai.png"
+    ],
+    [
+     "Assets/uv/pieces/folk/body-bare-ai.png",
+     "Assets/uv/pieces/folk/pants-trousers-ai.png",
+     "Assets/uv/pieces/folk/boots-winged-ai.png",
+     "Assets/uv/pieces/folk/cuirass-ai.png",
+     "Assets/uv/pieces/folk/gauntlets-ai.png"
+    ],
+    [
+     "Assets/uv/pieces/folk/body-bare-ai.png",
+     "Assets/uv/pieces/folk/pants-trousers-ai.png",
+     "Assets/uv/pieces/folk/boots-low-ai.png",
+     "Assets/uv/pieces/folk/cuirass-ai.png",
+     "Assets/uv/pieces/folk/pauldrons-ai.png",
+     "Assets/uv/pieces/folk/cuisses-ai.png",
+     "Assets/uv/pieces/folk/greaves-ai.png",
+     "Assets/uv/pieces/folk/gauntlets-ai.png"
+    ]
+   ],
+   "ramps": {
+    "pants": [
+     "slate",
+     "brown"
+    ],
+    "boots": [
+     "brown",
+     "black"
+    ],
+    "armor": [
+     "steel",
+     "bronze"
+    ]
+   },
+   "mains": [
+    "duelist-sword",
+    "dagger",
+    "axe",
+    "mace",
+    "warhammer",
+    "bastard-sword",
+    "claymore",
+    "halberd",
+    "maul",
+    "staff",
+    "wand",
+    "greataxe",
+    "holy-symbol",
+    "orb"
+   ],
+   "offs": [
+    "",
+    "",
+    "buckler",
+    "round-shield",
+    "lantern",
+    "holy-symbol",
+    "tome",
+    "orb",
+    "dagger",
+    "wand"
+   ],
+   "glows": [
+    "",
+    "",
+    "radiant",
+    "embers",
+    "arcane",
+    "frost",
+    "lightning"
+   ],
+   "moods": [
+    "",
+    "",
+    "alert",
+    "relaxed",
+    "energetic"
+   ]
+  }
+ }
+}

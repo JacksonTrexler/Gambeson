@@ -14,7 +14,17 @@ const BASES := {"folk": "res://Assets/uv/folk/figures/t0-tavern-ai.json", "human
 		"canine": "res://Assets/uv/figures/w1-wolf-ai.json"}
 const PRESETS := "res://Assets/uv/folk/presets/"  # whole looks to start from (folk figure specs), drawn after the unit art
 const ANIMS := [["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["attacking", "Attack"], ["cast", "Cast"], ["flourish", "Flourish"],
-		["dodge", "Dodge"], ["hurt", "Hurt"], ["ready", "Ready"]]
+		["dodge", "Dodge"], ["hurt", "Hurt"], ["ready", "Ready"], ["jump_attack", "Leap"],
+		# the moves every style plays (docs/folk/moves.md); guard and cover by what the hands hold
+		["jump", "Jump"], ["guard", "Guard"], ["duck", "Duck"], ["duck_roll", "Roll"], ["duck_cover", "Cover"], ["sneak", "Sneak"],
+		["sneak_attack", "Backstab"], ["backflip", "Flip"], ["pirouette", "Pirouette"], ["twirl", "Twirl"],
+		# the guard impact (docs/folk/impact.md): one animation tuned by the Impact, Stagger and From pickers below
+		["guard_hit", "Guard hit"],
+		# a broken guard or a parried attack into a forced kneel, and the get-up (docs/folk/impact.md "Guard break and parried")
+		["guard_break", "Guard break"], ["parried", "Parried"], ["knelt", "Kneel"], ["get_up", "Get up"]]
+const HIT_IMPACT := ["None", "Little", "Medium", "Large"]
+const HIT_STAGGER := ["No stagger", "Small", "Medium", "Large"]
+const HIT_FROM := [["stand", "Standing"], ["move", "Moving"]]
 const ZOOMS := [2, 4]  # the preview's magnification, from the least to the most (fitted to the screen: _fit)
 const SIDE := 64  # the slot list's width
 const RIGHT_MIN := 190  # the grid and colours need at least this much beside the figure
@@ -29,11 +39,14 @@ const KEEP := ["head"]  # slots that always hold something (no None in their gri
 # colours below the grid, so a wizard, cleric or warlock is built here from components. The doll keeps them (UvDoll.garb, hair_spec,
 # beard_spec), so they survive the save.
 const GARB_SLOTS := ["hat", "robe"]
-const HAIR_STYLES := ["straight", "long", "curly", "coily", "wild"]  # FolkHair styles made for the figure's own face (hair_spec)
-const BEARD_LENGTHS := ["stubble", "short", "long", "flowing"]  # FolkHair beard lengths made for its face (beard_spec)
+const HAIR_STYLES := ["straight", "long", "wavy", "curly", "coily", "wild", "crop", "buzz", "bald"]  # FolkHair styles made for the figure's own face (hair_spec)
+const BEARD_LENGTHS := ["stubble", "mustache", "short", "medium", "long", "flowing"]  # FolkHair beard lengths made for its face (beard_spec)
+const HAIR_ROWS := [["length", ["short", "chin", "shoulder", "mid", "long", "waist"]], ["curl", ["loose", "medium", "tight"]],
+	["frame", [0, 1, 2]], ["fringe", [0, 1, 2]]]  # made hair's parameters, a row of pickers under the grid (docs/folk/hair.md, round 23)
 const FIGURE_PRESETS := ["g-wizard-gray-ai", "h-wizard-fire-ai", "j-cleric-sun-ai", "j-cleric-battle-ai", "k-warlock-violet-ai",
 		"k-warlock-horned-ai"]  # whole garb figures to start from, after the presets
 const FIGURES := "res://Assets/uv/folk/figures/%s.json"
+const RUNTIME := "res://Assets/uv/folk/runtime/"  # looks only the live part tree draws (docs/folk/runtime.md: items in the other hand, wings at the heels)
 const GARB_PICKS := {"hat": [["kind", "kinds"], ["pattern", "patterns"], ["flop_dir", "flop_dirs"]],
 		"robe": [["pattern", "patterns"], ["sleeves", "sleeves"], ["length", "lengths"], ["hood", "hoods"], ["stole", "stoles"],
 			["symbol", "symbols"], ["belt_style", "belt_styles"], ["hem", "hems"]]}  # a garment's choices: its key, the garb overlay's list
@@ -47,15 +60,25 @@ var who := 0  # the roster entry being dressed; -1 a dev figure (no roster entry
 var rig := "humanoid"
 var category := ""  # the slot whose grid shows
 var anim := "idle"
+var hit := [2, 0, "stand"]  # the guard impact's numbers (impact, stagger, from) the Guard hit button plays
+var ward := false  # the preview guards with an open hand behind a magic barrier (the figure's guard "ward": docs/folk/impact.md)
+var guarded_recovery := false  # the preview keeps its guard up while it recovers from a guard break (the figure's recover_hold "guarded")
 var zoom := 2  # the preview's magnification now
 var saved := {}  # the look as last saved (Reset goes back to it)
 var _frames: Array[ImageTexture] = []
+var live: FolkTree  # a folk look plays here on its live part tree (FolkRuntime.live()), its own clock: in-betweens, nothing baked
+var _live_sig := ""
+var _fx_steps: Array = []  # a live effect's steps still to play over the tree (wince)
+const LIVE_FPS := -1.0  # the live preview's draw rate: each animation's own (FolkRate: the project's 10, the rig's per animation, auto), keys always drawn
 var _at := 0
 
 var preview: TextureRect
 var unit_pick: OptionButton
 var body_pick: OptionButton
 var species_pick: OptionButton  # a folk figure's species and build (Scripts/FolkBuildUi.gd)
+var ears_pick: OptionButton  # its ears' type and length (FolkBuildUi.ears_picker)
+var face_kit: Array = []  # the face's pickers (FolkFaceUi.picker: [box, panel, sync])
+var ear_len: SpinBox
 var build_boxes := {}
 var style_pick: OptionButton
 var _wince: Array[ImageTexture] = []  # a live effect's frames, shown over the animation once
@@ -140,6 +163,12 @@ func _build() -> void:
 	preview.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	stage.add_child(preview)
+	live = FolkTree.new()
+	live.name = "Live"
+	live.repeat = true
+	live.visible = false
+	preview.add_child(live)
+	preview.resized.connect(_place_live)
 	var plays := HFlowContainer.new()
 	left.add_child(plays)
 	var group := ButtonGroup.new()
@@ -154,6 +183,41 @@ func _build() -> void:
 			anim = a[0]
 			_show())
 		plays.add_child(b)
+	var hits := HBoxContainer.new()  # the guard impact's numbers
+	left.add_child(hits)
+	for w: Array in [["Impact", HIT_IMPACT, 0], ["Stagger", HIT_STAGGER, 1], ["From", HIT_FROM.map(func(x: Array) -> String: return x[1]), 2]]:
+		var ob := OptionButton.new()
+		ob.tooltip_text = String(w[0])
+		ob.theme_type_variation = &"SmallButton"
+		for t: String in w[1]:
+			ob.add_item(t)
+		var slot := int(w[2])
+		ob.select(hit[slot] if slot < 2 else 0)
+		ob.item_selected.connect(func(i: int) -> void:
+			hit[slot] = i if slot < 2 else String(HIT_FROM[i][0])
+			if anim == "guard_hit":
+				_show())
+		hits.add_child(ob)
+	var hits2 := HBoxContainer.new()  # (a row of its own: the Tavern fits a 480 px wide screen)
+	left.add_child(hits2)
+	var ward_b := CheckButton.new()
+	ward_b.text = "Barrier"
+	ward_b.tooltip_text = "Guard with an open hand behind a magic barrier"
+	ward_b.theme_type_variation = &"SmallButton"
+	ward_b.toggled.connect(func(on: bool) -> void:
+		ward = on
+		_live_sig = ""
+		_show())
+	hits2.add_child(ward_b)
+	var rec_b := CheckButton.new()
+	rec_b.text = "Guard up"
+	rec_b.tooltip_text = "Keep the guard up while getting up from a guard break (off: the guard let go, a shield hanging at the side)"
+	rec_b.theme_type_variation = &"SmallButton"
+	rec_b.toggled.connect(func(on: bool) -> void:
+		guarded_recovery = on
+		_live_sig = ""
+		_show())
+	hits2.add_child(rec_b)
 	var bodies := HBoxContainer.new()
 	left.add_child(bodies)
 	var bl := Label.new()
@@ -191,6 +255,12 @@ func _build() -> void:
 		_fill_pickers()
 		_changed())
 	kin.add_child(species_pick)
+	var er := FolkBuildUi.ears_picker(func() -> UvDoll: return doll, _changed)  # the ears (docs/folk/facing.md)
+	left.add_child(er[0])
+	ears_pick = er[1]
+	ear_len = er[2]
+	face_kit = FolkFaceUi.picker(func() -> UvDoll: return doll, _changed)  # the face kit (docs/folk/face.md)
+	left.add_child(face_kit[0])
 	var build_row := GridContainer.new()  # a label and its box, a row each: narrow
 	build_row.columns = 2
 	build_row.name = "BuildRow"
@@ -356,9 +426,17 @@ func _fill_pickers() -> void:
 	if species_pick:
 		species_pick.get_parent().visible = folk
 		build_boxes["arm_w"].get_parent().visible = folk
+		if ears_pick:
+			ears_pick.get_parent().visible = folk
+		if not face_kit.is_empty():
+			(face_kit[0] as Control).visible = folk
 		if folk:
 			FolkBuildUi.sync_species(species_pick, doll)
 			FolkBuildUi.sync_boxes(build_boxes, doll)
+			if ears_pick:
+				FolkBuildUi.sync_ears(ears_pick, ear_len, doll)
+			if not face_kit.is_empty():
+				(face_kit[2] as Callable).call()
 	if folk:
 		var cur := UvFolk.style_of(doll.spec())
 		for st in UvFolk.styles():
@@ -380,6 +458,10 @@ static func presets() -> PackedStringArray:
 	for n: String in FIGURE_PRESETS:
 		if FileAccess.file_exists(FIGURES % n):
 			out.append(FIGURES % n)
+	if FolkRuntime.live() and DirAccess.dir_exists_absolute(RUNTIME):
+		for f in DirAccess.get_files_at(RUNTIME):
+			if f.ends_with(".json"):
+				out.append(RUNTIME + f)
 	return out
 
 
@@ -399,6 +481,8 @@ func use_preset(path: String) -> void:
 	doll.garb = {}  # the preset's own garb, hair and beard
 	doll.hair_spec = {}
 	doll.beard_spec = {}
+	doll.ears = {}
+	doll.face = {}
 	status.text = "Started from %s" % String(fig.get("title", path.get_file()))
 	_fill_pickers()
 	_changed()
@@ -462,7 +546,7 @@ func slot_list() -> Array:
 # The part the look holds in a slot now: the piece in it, its anchored part, or null (bare, or the spec's own).
 func holding(slot: String) -> SpritePart:
 	for p: SpritePart in doll.pieces:
-		if p and String(p.info().get("slot", p.slot)) == slot:
+		if p and UvDoll.slot_of(p) == slot:
 			return p
 	return null
 
@@ -481,7 +565,7 @@ func show_slot(slot: String) -> void:
 			var fig := UvFigure.json(path)
 			var t := UvDoll.new()
 			t.figure = path
-			var cell := t.still().get_region(Rect2i(UvDoll.PAD, 0, THUMB, THUMB))
+			var cell := _still(t).get_region(Rect2i(UvDoll.PAD, 0, THUMB, THUMB))
 			var b := _cell(String(fig.get("title", path.get_file())), ImageTexture.create_from_image(cell), pg)
 			b.button_pressed = doll.figure == path
 			b.pressed.connect(use_preset.bind(path))
@@ -509,13 +593,14 @@ func show_slot(slot: String) -> void:
 		none.pressed.connect(pick.bind(slot, null))
 	if none and slot in ["hair", "beard"]:  # None: no part and nothing made for the face
 		none.button_pressed = none.button_pressed and (doll.spec().get(slot + "_spec", {}) as Dictionary).is_empty()
-	for p: SpritePart in UvCatalog.options(rig, slot):
+	var hands := rig == UvFolk.RIG and slot in [FolkItems.MAIN, FolkItems.OFF]
+	for p: SpritePart in (FolkItems.options(rig) if hands else UvCatalog.options(rig, slot)):  # a hand: any item (docs/folk/runtime.md)
 		var b := _cell(p.shown() if p.title != "" else p.texture.resource_path.get_file().get_basename(), _thumb(slot, p), group)
 		b.button_pressed = now == p if is_piece else p.texture.resource_path.trim_prefix("res://") == cur
 		b.pressed.connect(pick.bind(slot, p))
-		if rig == UvFolk.RIG and slot == "offhand" and not FolkGrip.fits(doll.spec(), slot, p.texture.resource_path.trim_prefix("res://")):
-			b.disabled = true  # greyed out: both hands are on the weapon (docs/folk/weapons.md)
-			b.tooltip_text = "Both hands are on the weapon"
+		if hands and not FolkItems.fits(doll.spec(), slot, p.texture.resource_path.trim_prefix("res://")):
+			b.disabled = true  # greyed out: both hands are on the weapon, or a two-handed item can't go in the off hand (docs/folk/weapons.md)
+			b.tooltip_text = "Both hands are on the weapon" if slot == FolkItems.OFF and not FolkGrip.offhand_free(doll.spec()) else "It needs both hands"
 	if rig == UvFolk.RIG and slot in ["hair", "beard"]:  # made on the spot for this face, in its hair colour (FolkHair)
 		var mine: Dictionary = doll.spec().get(slot + "_spec", {}) if doll.spec().get(slot + "_spec") is Dictionary else {}
 		for v: String in (HAIR_STYLES if slot == "hair" else BEARD_LENGTHS):
@@ -553,7 +638,7 @@ func _thumb(slot: String, p: SpritePart) -> Texture2D:
 func _thumb_with(slot: String, how: Callable) -> Texture2D:
 	var t := doll.copy()  # every field of the look, exactly (a copy through to_dict would drop what a save can't name)
 	how.call(t)
-	var img := t.still()
+	var img := _still(t)
 	if slot in HEAD_SLOTS:  # what is chosen is the head: its crop, twice the size, not a whole figure shrunk
 		var head := img.get_region(Rect2i(UvDoll.PAD + HEAD_CROP.position.x, HEAD_CROP.position.y, HEAD_CROP.size.x, HEAD_CROP.size.y))
 		head.resize(THUMB, THUMB, Image.INTERPOLATE_NEAREST)
@@ -562,12 +647,20 @@ func _thumb_with(slot: String, how: Callable) -> Texture2D:
 	return ImageTexture.create_from_image(cell)
 
 
+# A look standing still: a folk figure as its live tree draws it (FolkRuntime.still; items in either hand and all), else its baked frame.
+static func _still(d: UvDoll) -> Image:
+	var f := d.spec()
+	return FolkRuntime.still(f, UvDoll.PAD) if UvFolk.is_folk(f) and FolkRuntime.live() else d.still()
+
+
 # Put part p in a doll's slot (null: empty it): a piece replaces the one in its slot; an anchored part replaces its slot's and unbares it.
 static func _put(d: UvDoll, slot: String, p: SpritePart) -> void:
 	var keep: Array[SpritePart] = []
 	for q: SpritePart in d.pieces:
-		if q and String(q.info().get("slot", q.slot)) != slot:
+		if q and UvDoll.slot_of(q) != slot:
 			keep.append(q)
+	if p and slot in [FolkItems.MAIN, FolkItems.OFF] and d.rig_name() == UvFolk.RIG:
+		p = FolkItems.in_hand(p, slot)  # either hand takes any item (docs/folk/runtime.md)
 	if p:
 		keep.append(p)
 	d.pieces = keep
@@ -768,6 +861,114 @@ func _fill_garb(slot: String) -> void:
 			line.add_child(hex)
 
 
+# ---- the staff builder (docs/folk/weapons.md "Staff builder"; FolkStaff): a row of choices under a hand's grid, shaft, head, foot, wood,
+# metal, gem and what sits in the head (the spell's element, a fixed gem, nothing). Any choice builds the staff (from the one in that hand,
+# else the default gnarled crescent) and puts it there: the same staff SoulOps' `staff` words make (staff_spec, _put_staff).
+const STAFF_ROWS := ["shaft", "head", "foot", "wood", "metal", "gem", "core"]
+
+
+# The spec of the staff a hand holds ({} when it holds no staff built from parts).
+func staff_spec(slot: String) -> Dictionary:
+	var p := holding(slot)
+	if p == null and slot == FolkItems.MAIN:
+		return FolkStaff.spec_of(doll.spec().get("weapon", ""))
+	return FolkStaff.spec_of(UvDoll.part_path(p)) if p else {}
+
+
+static func _put_staff(d: UvDoll, slot: String, spec: Dictionary) -> SpritePart:
+	var p := UvDoll.part_at(FolkStaff.path_of(spec))
+	_put(d, slot, p)
+	return p
+
+
+func set_staff(slot: String, key: String, value: String) -> void:
+	var s := staff_spec(slot)
+	if s.is_empty():
+		s = FolkStaff.norm({})
+	s[key] = value
+	var p := _put_staff(doll, slot, s)
+	status.text = "%s: %s" % [slot.capitalize(), p.shown() if p else "staff"]
+	for o: String in FolkGrip.settled(doll.spec(), slot):
+		if o in ["weapon", "offhand"] and o != slot:
+			_put(doll, o, null)
+	_changed()
+
+
+# Made hair's parameters (Jackson, 2027-01-01: "hair with longer / more components based on parameters"): length, curl tightness
+# (curly and coily), locks framing the face, the fringe. Only for hair made for this face; each pick remakes it.
+func _fill_hair() -> void:
+	var hs: Dictionary = doll.spec().get("hair_spec", {}) if doll.spec().get("hair_spec") is Dictionary else {}
+	if hs.is_empty() or String(hs.get("style", "")) in ["bald", "buzz"]:
+		return
+	var s := FolkHair.defaults(hs)
+	var head := Label.new()
+	head.text = "Hair: %s" % String(hs.get("style", "straight"))
+	head.theme_type_variation = &"Small"
+	colours.add_child(head)
+	var picks := HFlowContainer.new()
+	picks.name = "HairParams"
+	colours.add_child(picks)
+	var curly := String(hs.get("style", "")) in ["curly", "coily"]
+	for row: Array in HAIR_ROWS:
+		var key := String(row[0])
+		if key == "curl" and not curly:
+			continue
+		var ob := OptionButton.new()
+		ob.name = "Hair_" + key
+		ob.theme_type_variation = &"SmallButton"
+		ob.tooltip_text = "hair " + key
+		var now := str(s.get(key, ""))
+		if key == "curl":
+			now = str(hs.get("curl", {4: "loose", 3: "medium", 2: "tight"}.get(int(s.get("seg_len", 3)), "medium")))
+		elif key in ["frame", "fringe"]:
+			now = str(int(s.get(key, 0)))
+		for c: Variant in row[1]:
+			ob.add_item("%s: %s" % [key.capitalize(), str(c)])
+			ob.set_item_metadata(ob.item_count - 1, c)
+			if str(c) == now:
+				ob.select(ob.item_count - 1)
+		ob.item_selected.connect(func(i: int) -> void: set_hair(key, ob.get_item_metadata(i)))
+		picks.add_child(ob)
+
+
+func set_hair(key: String, value: Variant) -> void:
+	var hs: Dictionary = (doll.spec().get("hair_spec", {}) as Dictionary).duplicate(true)
+	if hs.is_empty():
+		return
+	hs[key] = value
+	if key == "curl":
+		hs.erase("seg_len")
+	_put_spec(doll, "hair", hs)
+	status.text = "Hair %s: %s" % [key, str(value)]
+	_changed()
+
+
+func _fill_staff(slot: String) -> void:
+	var cur := staff_spec(slot)
+	var head := Label.new()
+	head.text = "Staff: %s" % (FolkStaff.title(cur).trim_suffix(" ??") if not cur.is_empty() else "pick a part to build one")
+	head.theme_type_variation = &"Small"
+	colours.add_child(head)
+	var picks := HFlowContainer.new()
+	picks.name = "Staff_" + slot
+	colours.add_child(picks)
+	var shown := cur if not cur.is_empty() else FolkStaff.norm({})
+	for key: String in STAFF_ROWS:
+		var ob := OptionButton.new()
+		ob.name = key
+		ob.theme_type_variation = &"SmallButton"
+		ob.tooltip_text = "staff " + key
+		for c: Variant in FolkStaff.choices(key):
+			ob.add_item("%s: %s" % [key.capitalize(), String(c)])
+			ob.set_item_metadata(ob.item_count - 1, String(c))
+			if not cur.is_empty() and String(c) == String(shown[key]):
+				ob.select(ob.item_count - 1)
+		if cur.is_empty():
+			ob.select(-1)
+		ob.item_selected.connect(func(i: int) -> void: set_staff(slot, key, String(ob.get_item_metadata(i))))
+		picks.add_child(ob)
+
+
 # ---- colours
 
 # A row per material the figure shows: its ramps as swatches, the colour wheel (any colour, hex) and a way back to the figure's own.
@@ -775,6 +976,10 @@ func _fill_colours() -> void:
 	_clear(colours)
 	if category in GARB_SLOTS and rig == UvFolk.RIG:
 		_fill_garb(category)
+	if category in [FolkItems.MAIN, FolkItems.OFF] and rig == UvFolk.RIG:
+		_fill_staff(category)
+	if category == "hair" and rig == UvFolk.RIG:
+		_fill_hair()
 	for m in UvCatalog.materials(doll.spec()):
 		var line := HBoxContainer.new()
 		line.name = m
@@ -882,6 +1087,12 @@ func _changed() -> void:
 # A live effect played over the animation once (the preview of a wince): its steps on the frame showing.
 func wince(effect: String) -> void:
 	_wince.clear()
+	if live_shown():  # on the live tree: the steps laid over what it plays, one a tick (FolkTree.set_fx)
+		_fx_steps = (UvFolk.effect(effect).get("steps", []) as Array).duplicate(true)
+		status.text = "%s, over the %s" % [effect.replace("_", " ").capitalize(), anim] if not _fx_steps.is_empty() else "Live effects play on folk figures"
+		if not _fx_steps.is_empty():
+			_tick.start()
+		return
 	var n := DollLook.resolve(doll.frames(), StringName(anim))
 	for step: Dictionary in UvFolk.effect(effect).get("steps", []):
 		var tex := doll.live_texture(n, _at, step)
@@ -897,9 +1108,46 @@ func wince(effect: String) -> void:
 		_tick.start()
 
 
-# The chosen animation, playing.
+# Whether the look plays on the live tree (a folk figure, the live setting on).
+func live_shown() -> bool:
+	return live != null and live.visible
+
+
+func _place_live() -> void:
+	if live:
+		live.scale = Vector2(zoom, zoom)
+		var cell := float(THUMB)
+		live.position = ((preview.size - Vector2(cell, cell) * zoom) / 2.0).floor()
+
+
+# The chosen animation, playing: a folk look on its live part tree, any other baked frame by frame.
 func _show() -> void:
 	_frames.clear()
+	var spec := doll.spec() if doll else {}
+	if live and UvFolk.is_folk(spec) and FolkRuntime.live():
+		if ward:
+			spec["guard"] = "ward"
+		if guarded_recovery:
+			spec["recover_hold"] = "guarded"
+		var sig := doll.signature() + ("|ward" if ward else "") + ("|guarded" if guarded_recovery else "")
+		if sig != _live_sig:
+			_live_sig = sig
+			live.build(spec)
+		var played := anim
+		if anim == "guard_hit":
+			played = FolkImpact.name_of(int(hit[0]), int(hit[1]), String(hit[2]))
+		elif anim == "guard_break" and String(hit[2]) == "move":
+			played = "guard_break@move"  # (the From picker serves the guard break too)
+		live.play(played, LIVE_FPS)
+		live.visible = true
+		_place_live()
+		preview.texture = null
+		_tick.stop()
+		return
+	if live:
+		live.visible = false
+		live.playing = false
+		live.set_process(false)
 	for img in doll.images_of(anim):
 		var big := img.duplicate() as Image
 		big.resize(img.get_width() * zoom, img.get_height() * zoom, Image.INTERPOLATE_NEAREST)
@@ -913,6 +1161,11 @@ func _show() -> void:
 
 
 func _step() -> void:
+	if live_shown():
+		live.set_fx(_fx_steps.pop_front() if not _fx_steps.is_empty() else {})
+		if live.fx.is_empty():
+			_tick.stop()
+		return
 	if not _wince.is_empty():
 		preview.texture = _wince.pop_front()
 		return

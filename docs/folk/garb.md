@@ -110,3 +110,25 @@ pixel the garment's and the component's. A raised hood's sidecar carries the rob
 
 `python3 Util/folk_garb.py samples | figures | shots | shots2` (review images: /mnt/project-files/screenshots/tavern/garb-*.png; the
 clerics' and warlocks' garb2-*.png at 8x through idle, walk, staff_attack and a cast, and a GIF per figure).
+
+## Hat and hair ??
+
+Jackson, 2026-12-29: "for fire wizard lets experiment with hat + hairstyle". Under a seated hat the head, hair and eyes stop at the brim
+(as before); now, on the live tree with its own head (FolkFacing on; the old head keeps the baked frames' pixels) (`FolkHair.under_hat`, the cut's hook in `FolkTreePose.cut`):
+
+- The hair behind the body (`hair_back`) is cut at the brim too, so a curtain never shows over the hat.
+- The crown's hair the hat presses down folds under the brim at the back of the head: a pixel within `push` rows over the brim is
+  mirrored under it, behind the eyes' back column (never on the face), where there is no hair yet. `push` (`hair_spec.under_hat`, else
+  by style: wild, curly, coily 3; others 2); full hair (3) also bulges a pixel out at the back on the two rows under the brim's drooping
+  ends. Nothing is ever drawn over the brim or past its ends on the brim's row (`Tests/folk_staff_test.gd`).
+- `hair_spec.braid` (rows; 1 for 7): a two-pixel plait, its strands crossing every row, tied off with a dark band and a tuft
+  (`FolkHair.braid_px`). `hair_spec.braid_side` (2026-12-29): `near` (the default) from the hair's back edge over the near shoulder and
+  down the chest, over the body and under the head; `far` from behind the far ear, hugging the body's far outline a column at a time,
+  drawn behind the body (under the hips, torso, neck and robe, over the back hair and the arm behind), so it shows beside the neck and past
+  the far shoulder. Square on (facing 0) a far braid drapes over the body like a near one. Tavern/SoulOps: not yet a picker (a figure key).
+- The fire wizard experiments (`python3 Util/folk_staff.py wizards`: `Assets/uv/folk/runtime/u-firewizard-*-ai.json`, Tavern presets),
+  all with the fire robe and the gnarled crescent staff: cone-wild (the classic cone, wild hair pushed out under the brim), wide-long (a
+  14 px drooping brim, gold trim, long hair falling from under it), tall-curls (a tall straight tip, a double gold band, curls at the sides),
+  flop-braid (a flopped crown, a straw braid), curl-beard (the tip curled down behind, stars, a flowing white beard), hood (a raised cowl, a
+  short beard), circlet (gold and ruby, long parted hair), bare (wild ginger hair, stubble). Sample: `screenshots/tavern/r15-firewizard.png`
+  (idle, walk, and the cast with the fireball in the crescent).

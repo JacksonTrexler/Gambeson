@@ -128,6 +128,11 @@ static func state(fig: Dictionary, ctx: Dictionary) -> Dictionary:
 				var sk := UvFolkFace.shaded(Color.hex(key), d).to_rgba32() | 0xff
 				if not (st["mat"] as Dictionary).has(sk):
 					st["mat"][sk] = "skin"
+			for tb: String in ["nose_depth", "mouth_depth"]:  # the nose's and the mouth's own depths
+				for d: int in range(1, (UvFolkFace.conf().get(tb, {}) as Dictionary).size() + 1):
+					var sk := UvFolkFace.shaded(Color.hex(key), d, tb).to_rgba32() | 0xff
+					if not (st["mat"] as Dictionary).has(sk):
+						st["mat"][sk] = "skin"
 	ctx["_mt"] = st
 	return st
 
@@ -263,12 +268,23 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 	var H := img.get_height()
 	var tagged := {}  # Vector2i -> [src, su, sv, tags]
 	var extra := extra_keys(st, img, own)  # "hands", "weapon_head": keys that pick pixels, not parts
+	if not st.has("tags_by"):
+		st["tags_by"] = {}
+	var by: Dictionary = st["tags_by"]  # Vector2i(src, colour) -> tags_of (the colour names the material): no text made per pixel
+	var mats: Dictionary = st["mat"]
 	for p: Vector2i in own:
 		var c := img.get_pixelv(p)
 		if c.a8 == 0:
 			continue
 		var o: Vector3i = own[p]
-		var tg := tags_of(st, o.x, String(st["mat"].get(c.to_rgba32() | 0xff, "")))
+		var rgba := c.to_rgba32() | 0xff
+		var bk := Vector2i(o.x, rgba)
+		var tg: Dictionary
+		if by.has(bk):
+			tg = by[bk]
+		else:
+			tg = tags_of(st, o.x, String(mats.get(rgba, "")))
+			by[bk] = tg
 		if extra.has(p):
 			tg = with_keys(st, tg, extra[p])
 		if not tg.is_empty():

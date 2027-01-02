@@ -1,0 +1,22 @@
+{
+ "title": "orb ??",
+ "ai": true,
+ "slot": "offhand",
+ "body": "medium",
+ "materials": {
+  "accessory": [
+   "#3a2f6e",
+   "#5b4aa8",
+   "#8f7fe0",
+   "#e6e0ff"
+  ],
+  "trim": [
+   "#5e4a22",
+   "#75602c",
+   "#8c7434"
+  ]
+ },
+ "class": "tome",
+ "rig": "folk",
+ "hold": "present"
+}

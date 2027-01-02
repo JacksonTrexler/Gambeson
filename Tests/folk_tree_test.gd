@@ -51,6 +51,8 @@ func test_parts_merge_to_the_baked_skin() -> void:
 
 
 func test_parity_with_baked_frames() -> void:
+	FolkFacing.enabled = false  # parity covers the old head: the facing model (folk_facing.gd) is the live tree's own
+	FolkTree.forget()
 	var lines: Array = []
 	var total_up := 0
 	var steady_up := 0
@@ -64,6 +66,7 @@ func test_parity_with_baked_frames() -> void:
 			for k in (K["poses"] as Array).size():
 				var sub := {"a": an, "k": k}
 				var pose := UvFolk.pose_of(fig, sub)
+				pose["hem"] = 0  # a robe's hem swung by the hair's throw (FolkTreePose.hem_of) is the live tree's own, as a pose's hem is
 				var c := FolkTreePose.cut(fig, ctx, pose, sub)
 				var d := diff(FolkTreePose.render(c), UvFolk.frame(fig, ctx, pose, sub), _owner(c))
 				all += int(d[0])
@@ -72,6 +75,8 @@ func test_parity_with_baked_frames() -> void:
 			if UvFolk.style_of(fig) == "steady":
 				steady_up += up
 			lines.append("%s %s: %d px differ (%d on head/torso)" % [fn, an, all, up])
+	FolkFacing.enabled = true
+	FolkTree.forget()
 	print("  folk tree parity:\n    " + "\n    ".join(lines))
 	ok(total_up == 0, "the head and torso match UvFolk.frame pixel for pixel (%d differ)" % total_up)
 
@@ -124,9 +129,9 @@ func test_head_turn_hides_the_far_eye() -> void:
 	var ctx := UvFolk.prepare(fig)
 	var base := UvFolk.pose_of(fig, {"a": "idle", "k": 0})
 	var counts := []
-	for t in [-2, 0, 2]:
+	for t in [-4, 0, 4]:  # facings: left profile, the drawn 3/4, right profile (docs/folk/facing.md)
 		var p := base.duplicate()
-		p["turn"] = t
+		p["facing"] = t if t != 0 else null
 		var c := FolkTreePose.cut(fig, ctx, p)
 		var eyes := 0
 		for L: Dictionary in c["layers"]:
@@ -152,5 +157,9 @@ func test_tree_node_builds() -> void:
 			shown += 1
 	ok(shown > 15, "the parts show (%d)" % shown)
 	t.play("walk", 24.0)
-	ok(t.frame_count() == FolkTreePose.frames_at(t.fig, "walk", 24.0), "playing at 24 fps")
+	var KW := FolkTreePose.table_keys(t.fig, "walk")
+	var walk_secs := 0.0
+	for kd: float in FolkTreePose.key_durs(KW):
+		walk_secs += kd
+	ok(t.frame_count() == roundi(walk_secs * 24.0), "playing at 24 fps (its keys' time at the tempo: %d drawings in %.3f s)" % [t.frame_count(), walk_secs])
 	t.free()
