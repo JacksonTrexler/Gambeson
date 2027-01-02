@@ -64,18 +64,32 @@
 
 **Brainfog** (tile)  Brainfog: Information -1 (brainfog) (on entering) · mark: Z
 
+**Dazing Star ??** (tile)  Dazed: AP -10% (at turn end) · mark: Z
+
+**Empowering Star ??** (tile)  Empower: Damage dealt +15% (at turn end) · mark: chevron
+
+**Energizing Star ??** (tile)  Energize: AP +10% (at turn end) · mark: bolt
+
 **Energizing shrine** (tile)  AP: +20% · mark: bolt
 
 **Foliage** (tile)  Concealment: +1
 
 **Generator** (tile)  Power Siphon: +0.05 (at turn end) · mark: bolt
 
+**Healing Star ??** (tile)  Heal: 10% each turn (at turn end) · mark: plus
+
 **Magic Stew** (tile)  Heal: 15% each turn; Poison: 5% each turn (at turn end); Sleep: can't act (at turn end); Haste: AP +10%, Dex AP +20% (at turn end) · mark: plus, X
 
 **Reeds** (tile)  Concealment: +1
+
+**Searing Star ??** (tile)  Venom: Poison 4% each turn (at turn end) · mark: X
 
 **Shrine** (tile)  Heal: 10% each turn · mark: plus
 
 **Tall grass** (tile)  Concealment: +1
 
+**Warding Star ??** (tile)  Protect: Damage taken -20% (at turn end) · mark: shield
+
 **Weeds** (tile)  Concealment: +1
+
+**Withering Star ??** (tile)  Debuff: Damage dealt -15% (at turn end) · mark: down arrow
