@@ -582,7 +582,7 @@ func _hold(hand: String, w: String, el := "") -> Dictionary:
 	var fi: Variant = folk_items()
 	var d := folk()
 	if fi == null or d == null:
-		return refuse(&"no_room")  # (no hand items before PR 18; a doll that isn't folk has no hands to hold with)
+		return refuse(&"no_room")  # (a doll that isn't folk has no hands to hold with)
 	if not HANDS.has(hand):
 		return refuse(&"bad_word", &"hold", 0, hand)
 	var slot: String = HANDS[hand]

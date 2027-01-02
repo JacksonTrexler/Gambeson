@@ -286,6 +286,8 @@ func test_dress_words_and_the_dresser_make_the_same_unit() -> void:
 		ok(ho.say("species halfling").ok and ho.say("hold main staff").ok, "a halfling holds a staff")
 		ok(ho.say("species orc").ok and ho.say("hold off holy_symbol").ok, "an orc holds a holy symbol in the off hand")
 		ok(ho.say("hold off claymore").why == &"no_room", "a two-hander (the claymore) won't go in the off hand")
+		ok(ho.say("hold off none").ok and ho.say("hold main claymore").ok and ho.say("hold off holy_symbol").why == &"no_room", "an off-hand item is refused while a two-hander is held (FolkItems.fits, what the Tavern greys)")
+		ok(ho.say("hold main none").ok and ho.say("hold main staff").ok and ho.say("hold off holy_symbol").ok and ho.say("hold main claymore").why == &"no_room", "and a two-hander is refused in the main hand beside an off-hand item")
 	said.item.free()
 	said.free()
 	s.free()

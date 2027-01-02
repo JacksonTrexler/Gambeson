@@ -32,7 +32,7 @@ UnitStage.gd (whole-number fit scale), Tests/soulops_test.gd (one table test), d
 - [T2][taste] Card title "Dress"; hand chips "Main hand"/"Off hand"; dresser cells: picture over name, the worn sample on by id even after its choices change.
 
 ## Tests
-- `Tests/soulops_test.gd::test_dress_words_and_the_dresser_make_the_same_unit` (table: wear, hair+ramp, garb sample, garb key, garb colour by hex box, hat, hair style): words recipe == dresser cells/picks (state + scene text); `to_dict().figure` round-trips; `hold` refused `no_room` w/o FolkItems (with it: halfling staff, orc holy symbol, off-hand two-hander `no_room`: *unverified until PR 18 lands*).
+- `Tests/soulops_test.gd::test_dress_words_and_the_dresser_make_the_same_unit` (table: wear, hair+ramp, garb sample, garb key, garb colour by hex box, hat, hair style): words recipe == dresser cells/picks (state + scene text); `to_dict().figure` round-trips; `hold` refused `no_room` w/o FolkItems (with it: halfling staff, orc holy symbol, off-hand two-hander `no_room`: verified against PR 18, wt29-verifyhold).
 - Updated: `soulforge_test` mount probe erases only itself (was `mounts.clear()`).
 - Mutations (each failed, reverted): dresser cell doesn't call apply -> 5 fails; `_doll_writes` drops garb -> 3; hold ok without FolkItems -> 1.
 
