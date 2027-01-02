@@ -123,3 +123,8 @@ audit (none detached or energy on the face, no flag over the baseline: the moves
 - `duck_cover` is one-shot (down, held about a second, up); no looping held cover yet.
 - The roll travels 7 px and the settle slides the unit back to its place; in battle no move changes the unit's cell.
 - The moves' keys are one set for every style and body (whole poses), not per-style variants.
+
+## Round 24 ??
+
+Ground items and support, the stab, pole swing, throw and chant, worn robes and witch hats, the reactive trim, the ponytail and the
+Lancin, Wearg, Coven and witch units: docs/folk/support.md.

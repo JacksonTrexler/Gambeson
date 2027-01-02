@@ -180,3 +180,8 @@ implement / expand such that it can be created by a player in forge".
   `_put_staff`): the same staff whichever way it was made.
 - Samples: `screenshots/tavern/r15-staffs.png` (every shaft x head, n | nne | ne), `r15-crescent.gif` (a fire wizard idle, walking,
   casting with the fireball in the crescent, then lightning and frost).
+
+## Round 24 ??
+
+Ground items and support, the stab, pole swing, throw and chant, worn robes and witch hats, the reactive trim, the ponytail and the
+Lancin, Wearg, Coven and witch units: docs/folk/support.md.

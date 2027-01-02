@@ -1,0 +1,27 @@
+{
+ "title": "trident ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "metal": [
+   "#3c3e44",
+   "#5a606b",
+   "#5c5f66",
+   "#7f8794",
+   "#b4bcc8"
+  ],
+  "leather": [
+   "#3d3428",
+   "#483828",
+   "#4f3b28"
+  ]
+ },
+ "class": "polearm",
+ "grip": "hand_half",
+ "hilt": 4,
+ "grip_sets": {
+  "one": "standard",
+  "two": "pole"
+ }
+}

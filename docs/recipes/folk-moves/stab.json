@@ -1,0 +1,31 @@
+{
+ "kind": "bioforge",
+ "title": "stab (one and a half hands: a spear, a trident, a blade) ??",
+ "ai": true,
+ "say": [
+  "style steady",
+  "weapon none",
+  "move stab 6 12 once",
+  "frame 1",
+  "stage anticipation",
+  "pose lean:-2 shift_x:-1 arm_l_upper:40 arm_l_fore:70 arm_r_upper:10 arm_r_fore:70 leg_l_thigh:-18 leg_l_shin:-10 leg_r_thigh:22 leg_r_shin:4 weapon_angle:5 squint:1",
+  "mouth closed",
+  "frame 2",
+  "stage wind-up",
+  "pose lean:-5 shift_x:-2 arm_l_upper:40 arm_l_fore:70 arm_r_upper:0 arm_r_fore:60 leg_l_thigh:-18 leg_l_shin:-10 leg_r_thigh:22 leg_r_shin:4 weapon_angle:5 squint:1",
+  "frame 3",
+  "stage strike",
+  "pose lean:12 shift_x:2 arm_l_upper:45 arm_l_fore:72 arm_r_upper:75 arm_r_fore:85 leg_l_thigh:-30 leg_l_shin:-5 leg_r_thigh:45 leg_r_shin:-10 weapon_angle:0 squint:1",
+  "mouth open",
+  "frame 4",
+  "stage impact",
+  "pose lean:14 shift_x:3 arm_l_upper:45 arm_l_fore:72 arm_r_upper:80 arm_r_fore:88 leg_l_thigh:-30 leg_l_shin:-5 leg_r_thigh:45 leg_r_shin:-10 weapon_angle:0 squint:1",
+  "frame 5",
+  "stage withdraw",
+  "pose lean:4 shift_x:1 arm_l_upper:40 arm_l_fore:70 arm_r_upper:40 arm_r_fore:75 leg_l_thigh:-18 leg_l_shin:-10 leg_r_thigh:22 leg_r_shin:4 weapon_angle:3",
+  "mouth closed",
+  "frame 6",
+  "stage recover",
+  "pose lean:2 arm_l_upper:30 arm_l_fore:60 arm_r_upper:15 arm_r_fore:65 leg_l_thigh:-18 leg_l_shin:-10 leg_r_thigh:22 leg_r_shin:4 weapon_angle:10"
+ ]
+}

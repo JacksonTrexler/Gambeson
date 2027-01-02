@@ -66,8 +66,12 @@ static func with_moves(A: Dictionary, wset: String) -> Dictionary:
 			continue  # a style's own animation of that name wins
 		var a: Dictionary = (M[n] as Dictionary).duplicate(true)
 		var frs: Array = []
-		for f: Dictionary in a.get("frames", []):
+		var thrown: Array = (C().get("thrown", {}) as Dictionary).get(n, [])  # the keys a throw's item is already gone from the hand (combat.moves.thrown)
+		for i in (a.get("frames", []) as Array).size():
+			var f: Dictionary = a["frames"][i]
 			var g := f.duplicate(true)
+			if thrown.has(i) or thrown.has(float(i)):
+				g["thrown"] = true
 			if two and not g.has("two"):
 				g["two"] = true
 				g.erase("own_hand")
@@ -107,6 +111,8 @@ static func holds(fig: Dictionary, w: String) -> bool:
 		return m != ""
 	if w == "off":
 		return o != ""
+	if w.begins_with("support:"):  # how much the unit leans on its ground item (FolkHold.support_of) at least
+		return FolkHold.support_of(fig) >= int(w.substr(8))
 	if w.begins_with("main:"):
 		return m != "" and FolkItems.has(m, w.substr(5))
 	if w.begins_with("off:"):

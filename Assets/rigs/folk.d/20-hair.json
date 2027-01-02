@@ -61,6 +61,12 @@
     "#1d1b27",
     "#2e2b3c",
     "#47425a"
+   ],
+   "platinum": [
+    "#8a8474",
+    "#b8b09a",
+    "#ddd6c0",
+    "#f6f0dc"
    ]
   },
   "styles": {
@@ -439,8 +445,23 @@
      "ramp": "dark_brown"
     },
     "title": "medium dark brown beard"
+   },
+   {
+    "id": "gen-hair-crop-tail-platinum",
+    "face": "smooth",
+    "kind": "hair",
+    "spec": {
+     "style": "straight",
+     "ramp": "platinum",
+     "length": "chin",
+     "fringe": 1,
+     "tail": 7,
+     "seed": 31
+    },
+    "title": "chin-length platinum hair with a ponytail"
    }
   ],
-  "_round23": "Jackson, 2027-01-01: \"hair with longer / more components based on parameters\", \"long curly dark brown hair that frames the face\", \"long wavy hair (curls / curl tightness tags or config?\", \"bald / very short hair options\", \"mustache\", \"short - medium beard\". Styles wavy (long, wave 2: the curtain swings two columns every wave_len rows), crop (short, no volume, high hairline), buzz (the scalp's outline only, stippled), bald (no hair). length: a name (short 0, chin 1, shoulder 3, mid 5, long 8, waist 11) or rows past the jaw. curl: loose, medium, tight (or 0..100) sets a curly style's seg_len (4, 3, 2) unless the spec gives one. frame (1 or 2): locks that frame the face, one past its front edge behind it and one over the near cheek below the eyes, down to the hair's length (curls on curly hair). Beards: mustache (the moustache alone), medium (three rows under the chin, squared)."
+  "_round23": "Jackson, 2027-01-01: \"hair with longer / more components based on parameters\", \"long curly dark brown hair that frames the face\", \"long wavy hair (curls / curl tightness tags or config?\", \"bald / very short hair options\", \"mustache\", \"short - medium beard\". Styles wavy (long, wave 2: the curtain swings two columns every wave_len rows), crop (short, no volume, high hairline), buzz (the scalp's outline only, stippled), bald (no hair). length: a name (short 0, chin 1, shoulder 3, mid 5, long 8, waist 11) or rows past the jaw. curl: loose, medium, tight (or 0..100) sets a curly style's seg_len (4, 3, 2) unless the spec gives one. frame (1 or 2): locks that frame the face, one past its front edge behind it and one over the near cheek below the eyes, down to the hair's length (curls on curly hair). Beards: mustache (the moustache alone), medium (three rows under the chin, squared).",
+  "_round24": "Jackson, 2027-01-02: \"default medium-short blonde/platinum hair styles with tassel physics\": tail (1..10 rows) a ponytail tied at the back of the crown, in the loose back layer, so the hair's dangle swings it; ramp platinum."
  }
 }

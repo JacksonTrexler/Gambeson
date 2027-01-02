@@ -380,6 +380,11 @@ def hair(face_px, side, spec):
                 T[k] = t
                 layer[k] = ly
                 framed.add(k)
+    if int(s.get("tail", 0)) > 0:  # a ponytail behind the head, loose (back): it swings as the hair's dangle throws it
+        for k, t in sorted(tail(f, s, D).items(), key=lambda kv: (kv[0][1], kv[0][0])):
+            if k not in T:
+                T[k] = t
+                layer[k] = "back"
     win = {k for k in F if k[1] <= cy and k not in D and k[0] > (lo + hi) // 2 - 1}  # the forehead stays bare
     fr = int(s.get("fringe", 1))
     out = {}
@@ -444,6 +449,28 @@ def frame(f, s, rng, curly):
                 elif ly == "front" and w == 0 and y <= ey + 3:
                     t = 3  # the lock catches the light where it leaves the temple
                 out[(x, y)] = (t, ly)
+    return out
+
+
+def tail(f, s, D):
+    """A ponytail (Jackson, 2027-01-02: "medium-short blonde/platinum hair styles with tassel physics"): tied at the back of the crown
+    a row over the eyes (a dark band, tone 0), two columns wide hanging `tail` rows (1..10) down behind the head and neck, a column back
+    every fourth row, its last row one pixel (a tassel's tip), lit down its near column. -> {(x, y): tone}."""
+    n = max(1, min(10, int(s.get("tail", 0))))
+    lo, ey = f["lo"], f["ey"]
+    back = min((x for (x, y) in D if y == ey - 1), default=lo) - 1  # behind the crown's back edge, at the tie's row
+    out = {}
+    y0 = ey - 1
+    out[(back, y0)] = 0
+    out[(back - 1, y0)] = 0
+    for i in range(1, n + 1):
+        x = back - i // 4
+        y = y0 + i
+        if i == n:
+            out[(x - 1, y)] = 1
+            continue
+        out[(x - 1, y)] = 2 if i % 3 else 1
+        out[(x, y)] = 3 if i <= 2 else 2
     return out
 
 

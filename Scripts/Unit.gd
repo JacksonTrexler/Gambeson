@@ -781,6 +781,7 @@ func _one_replacer() -> void:
 
 # Power (powered()) pulses its bar: white above 75%, blue when full.
 func _process(_delta: float) -> void:
+	_recharge()
 	var full := float(energy) / maxi(max_energy, 1)
 	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
 	var to := Color(0.7, 0.9, 1.8) if full >= 1.0 else Color(1.7, 1.7, 1.7)
@@ -6645,6 +6646,57 @@ func wet(slot: StringName = &"boots", seconds := 20.0) -> void:
 
 
 # Its live material tags as a doll takes them: key -> [tag].
+# Its buffs' ranks (the helpful timed effects on it), all of them, or only those whose name holds `named` (lowercase): what a reactive
+# trim glows by (docs/folk/materials.md "Reactive trim"; Jackson, 2027-01-02: "max trim brightness at 4 buff ranks of any buff effect").
+func buff_ranks(named := "") -> int:
+	var n := 0
+	for e: Effect in timed:
+		if e.helps() > 0 and (named == "" or String(e.name).to_lower().contains(named)):
+			n += maxi(1, timed[e].rank)
+	return n
+
+
+# The charge its reactive trim shows (material tag charge=N and charge@<buff>=N for each buff named by a reactive tag): DollLook.dressed.
+func charge_tags() -> Array:
+	var out: Array = []
+	var total := buff_ranks()
+	if total <= 0:
+		return out
+	out.append("charge=%d" % total)
+	for nm: String in _reactive_names():
+		out.append("charge@%s=%d" % [nm, buff_ranks(nm)])
+	return out
+
+
+var _charge_sig := ""
+var _reactive_cache: Variant = null  # the buff names its doll's reactive tags name ("" for any), or [] when it has none
+
+
+func _reactive_names() -> Array:
+	if _reactive_cache == null:
+		var names: Array = []
+		if doll is UvDoll:
+			var f: Dictionary = (doll as UvDoll).spec()
+			for t: String in FolkMaterials.reactive_tags(f):
+				var nm := t.get_slice("@", 1) if t.contains("@") else ""
+				if not names.has(nm):
+					names.append(nm)
+		_reactive_cache = names
+	return (_reactive_cache as Array).filter(func(x: String) -> bool: return x != "")
+
+
+# A reactive trim redrawn when its buffs' ranks change (checked each frame, cheap: nothing unless its doll has a reactive tag).
+func _recharge() -> void:
+	if _reactive_cache == null:
+		_reactive_names()
+	if (_reactive_cache as Array).is_empty():
+		return
+	var sig := ",".join(charge_tags())
+	if sig != _charge_sig:
+		_charge_sig = sig
+		_dress()
+
+
 func live_tags() -> Dictionary:
 	var out := {}
 	var ks: Array = material_fx.keys()

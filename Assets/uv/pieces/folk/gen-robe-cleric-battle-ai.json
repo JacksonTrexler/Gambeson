@@ -144,9 +144,10 @@
   "trim": "#c8b070",
   "trim_rows": 1,
   "trim_tags": [],
+  "wear": 0,
   "width": 1
  },
- "garb_sig": "20751b67",
+ "garb_sig": "4ec7d4ef",
  "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
  "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-cleric-battle-skirt-ai.png"
 }

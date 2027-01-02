@@ -1,0 +1,37 @@
+{
+ "title": "robe wearg-faded skirt ??",
+ "ai": true,
+ "kind": "part",
+ "materials": {
+  "robe": [
+   "#3c3146",
+   "#4c3e58",
+   "#5e4a6a",
+   "#70567c"
+  ],
+  "robe_trim": [
+   "#1a1620",
+   "#2a2232",
+   "#3a2e44",
+   "#4b3a56"
+  ],
+  "robe_pattern": [
+   "#675f7c",
+   "#786c8e",
+   "#8a7aa0",
+   "#9c88b2"
+  ],
+  "hood": [
+   "#2d2536",
+   "#3d324b",
+   "#4e3e5d",
+   "#604a6f"
+  ],
+  "robe_belt": [
+   "#160f0c",
+   "#281c16",
+   "#3a2a20",
+   "#4c392a"
+  ]
+ }
+}

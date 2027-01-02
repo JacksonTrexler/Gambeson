@@ -1,0 +1,31 @@
+{
+ "title": "robe witch-dress skirt ??",
+ "ai": true,
+ "kind": "part",
+ "materials": {
+  "robe": [
+   "#08070a",
+   "#18151c",
+   "#28222e",
+   "#382f40"
+  ],
+  "robe_trim": [
+   "#0a080f",
+   "#1a1421",
+   "#2a2033",
+   "#3b2c42"
+  ],
+  "robe_pattern": [
+   "#c99b3d",
+   "#dbb343",
+   "#edcc48",
+   "#ffe74d"
+  ],
+  "robe_belt": [
+   "#1a1426",
+   "#291f38",
+   "#3a2a47",
+   "#4b3556"
+  ]
+ }
+}

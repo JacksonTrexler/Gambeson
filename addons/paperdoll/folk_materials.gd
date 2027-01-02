@@ -425,8 +425,91 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 					if yy >= 0 and yy < H:
 						img.set_pixel(b.x, yy, _c(col.r8, col.g8, col.b8, 255))
 	_radiate(img, st, tagged, C, W, H)
+	_react(img, fig, st, tagged, C, W, H)
 	# magic effects (sparking, embers, lightning, frost, radiant, shadow, arcane, venom): drawn last, over the part and beside it
 	effects(img, fx_groups(st, tagged, own), tick)
+
+# ---- reactive trim (Jackson, 2027-01-02: "new tag 'reactive' for charging trim: witch robes appear plain but they have neon purple or
+# neon green trim when a chosen buff is applied / buffs are applied. in this case max trim brightness at 4 buff ranks of any buff effect") ----
+# A part tagged reactive=#rrggbb (or reactive=#rrggbb@<buff>: only that buff's ranks count) is drawn as it is until its unit bears buffs;
+# then it turns toward that neon colour and lights the pixels beside it, by charge / materials.reactive.max (4 ranks: full). The charge:
+# the figure's own "charge" (a number), else its material tag charge=N (charge@<buff>=N), which DollLook.dressed adds from Unit.buff_ranks.
+# Runtime only (the live tree and the timing track; the Python reference draws the trim plain).
+
+# The reactive tags a figure wears anywhere (its garb's components, its material_tags): what Unit watches its buffs for.
+static func reactive_tags(fig: Dictionary) -> Array:
+	var out: Array = []
+	var scan := func(ts: Variant) -> void:
+		if ts is Array:
+			for t: Variant in ts:
+				if String(t).begins_with("reactive"):
+					out.append(String(t).get_slice("=", 1) if String(t).contains("=") else "")
+	var g: Variant = fig.get("garb", {})
+	if g is Dictionary:
+		for kind: Variant in g:
+			var cfg: Variant = g[kind]
+			if cfg is Dictionary:
+				for k: Variant in cfg:
+					if String(k).ends_with("tags"):
+						scan.call(cfg[k])
+	var mt: Variant = fig.get("material_tags", {})
+	if mt is Dictionary:
+		for k: Variant in mt:
+			scan.call(mt[k])
+	return out
+
+
+# The charge for a reactive part: its named buff's ranks, else all of them.
+static func charge_of(fig: Dictionary, named: String) -> int:
+	if fig.get("charge") is float or fig.get("charge") is int:
+		return int(fig["charge"])
+	var mt: Variant = fig.get("material_tags", {})
+	var ts: Array = (mt as Dictionary).get("charge", []) if mt is Dictionary else []
+	var want := "charge@%s=" % named if named != "" else "charge="
+	for t: Variant in ts:
+		if String(t).begins_with(want):
+			return int(String(t).get_slice("=", 1))
+	return 0
+
+
+static func _react(img: Image, fig: Dictionary, st: Dictionary, tagged: Dictionary, C: Dictionary, W: int, H: int) -> void:
+	var grp := _group(st, tagged, "reactive")
+	if grp.is_empty():
+		return
+	var rc: Dictionary = C.get("reactive", {})
+	var most := maxf(1.0, float(rc.get("max", 4)))
+	var selfk := int(rc.get("self", 224))
+	var near: Array = (rc.get("near", [72, 32]) as Array).map(func(x: Variant) -> int: return int(x))
+	var snap := {}
+	for src: int in _sorted_keys(grp):
+		var ps: Array = grp[src]
+		var arg := String(tagged[ps[0]][3]["reactive"])
+		var hexs := arg.get_slice("@", 0)
+		var named := arg.get_slice("@", 1) if arg.contains("@") else ""
+		var f := clampf(float(charge_of(fig, named)) / most, 0.0, 1.0)
+		if f <= 0.0:
+			continue
+		var gc := Color(hexs if hexs.begins_with("#") else String(rc.get("color", "#c040ff")))
+		var on := {}
+		for p: Vector2i in ps:
+			on[p] = true
+		for p: Vector2i in ps:
+			var c := img.get_pixelv(p)
+			var k := int(float(selfk) * f)
+			snap[p] = _c((c.r8 * (256 - k) + gc.r8 * k) >> 8, (c.g8 * (256 - k) + gc.g8 * k) >> 8, (c.b8 * (256 - k) + gc.b8 * k) >> 8, c.a8)
+			for dy in range(-near.size(), near.size() + 1):
+				for dx in range(-near.size(), near.size() + 1):
+					var q := p + Vector2i(dx, dy)
+					var d := maxi(absi(dx), absi(dy))
+					if d == 0 or on.has(q) or q.x < 0 or q.y < 0 or q.x >= W or q.y >= H or img.get_pixelv(q).a8 == 0:
+						continue
+					var kn := int(float(near[d - 1]) * f)
+					if not snap.has(q) or d == 1:
+						var c2 := img.get_pixelv(q)
+						snap[q] = _c((c2.r8 * (256 - kn) + gc.r8 * kn) >> 8, (c2.g8 * (256 - kn) + gc.g8 * kn) >> 8, (c2.b8 * (256 - kn) + gc.b8 * kn) >> 8, c2.a8)
+	for q: Vector2i in snap:
+		img.set_pixelv(q, snap[q])
+
 
 # radiating (FolkMaterials.apply calls it last). Util/folk_materials.py alike.
 static func _radiate(img: Image, st: Dictionary, tagged: Dictionary, C: Dictionary, W: int, H: int) -> void:

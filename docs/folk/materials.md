@@ -81,3 +81,8 @@ previewed body (`Bioforge.tag_material(key, tag, on)`).
 time, moves and repeats; a colour and the hands key; untagged unchanged; each look tag changes only the boots' pixels, subtly; `-x`
 removes; the glint moves with tilt; drips move and fall off; rigid/bouncy/flowing degrees; fabric trails opposite motion (and
 further/less with flowing/rigid, not when still); doll tags save, sign and show; unit wound and wet dry out; Bioforge boxes.
+
+## Round 24 ??
+
+Ground items and support, the stab, pole swing, throw and chant, worn robes and witch hats, the reactive trim, the ponytail and the
+Lancin, Wearg, Coven and witch units: docs/folk/support.md.

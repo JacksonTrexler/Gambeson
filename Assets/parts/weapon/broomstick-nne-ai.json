@@ -1,0 +1,23 @@
+{
+ "title": "broomstick ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "leather": [
+   "#3d3428",
+   "#483828",
+   "#4f3b28"
+  ],
+  "trim": [
+   "#3a2418",
+   "#5a3a26"
+  ],
+  "cloth": [
+   "#7a5e2a",
+   "#a8863e",
+   "#cfae5a"
+  ]
+ },
+ "class": "staff"
+}

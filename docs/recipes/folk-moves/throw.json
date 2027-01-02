@@ -1,0 +1,31 @@
+{
+ "kind": "bioforge",
+ "title": "throw (a javelin or a spear): raised, drawn back, let fly ??",
+ "ai": true,
+ "say": [
+  "style steady",
+  "weapon none",
+  "move throw 6 12 once",
+  "frame 1",
+  "stage anticipation",
+  "pose lean:-2 arm_l_upper:50 arm_l_fore:70 arm_r_upper:150 arm_r_fore:150 leg_l_thigh:-18 leg_l_shin:-10 leg_r_thigh:22 leg_r_shin:4 weapon_angle:20",
+  "mouth closed",
+  "frame 2",
+  "stage wind-up",
+  "pose lean:-10 shift_x:-1 arm_l_upper:80 arm_l_fore:90 arm_r_upper:170 arm_r_fore:200 leg_l_thigh:-18 leg_l_shin:-10 leg_r_thigh:22 leg_r_shin:4 weapon_angle:15 squint:1",
+  "frame 3",
+  "stage strike",
+  "pose lean:10 shift_x:2 arm_l_upper:30 arm_l_fore:20 arm_r_upper:120 arm_r_fore:110 leg_l_thigh:-30 leg_l_shin:-5 leg_r_thigh:45 leg_r_shin:-10 weapon_angle:10 squint:1",
+  "mouth open",
+  "frame 4",
+  "stage impact",
+  "pose lean:16 shift_x:3 arm_l_upper:0 arm_l_fore:-10 arm_r_upper:60 arm_r_fore:40 leg_l_thigh:-30 leg_l_shin:-5 leg_r_thigh:45 leg_r_shin:-10 weapon_angle:-20 squint:1",
+  "frame 5",
+  "stage withdraw",
+  "pose lean:6 shift_x:1 arm_l_upper:-10 arm_l_fore:-15 arm_r_upper:30 arm_r_fore:30 leg_l_thigh:-18 leg_l_shin:-10 leg_r_thigh:22 leg_r_shin:4 weapon_angle:-30",
+  "mouth closed",
+  "frame 6",
+  "stage recover",
+  "pose lean:2 arm_l_upper:-15 arm_l_fore:-20 arm_r_upper:18 arm_r_fore:30 leg_l_thigh:-12 leg_l_shin:-8 leg_r_thigh:12 leg_r_shin:8 weapon_angle:60"
+ ]
+}

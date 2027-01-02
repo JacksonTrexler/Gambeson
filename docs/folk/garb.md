@@ -132,3 +132,8 @@ Jackson, 2026-12-29: "for fire wizard lets experiment with hat + hairstyle". Und
   flop-braid (a flopped crown, a straw braid), curl-beard (the tip curled down behind, stars, a flowing white beard), hood (a raised cowl, a
   short beard), circlet (gold and ruby, long parted hair), bare (wild ginger hair, stubble). Sample: `screenshots/tavern/r15-firewizard.png`
   (idle, walk, and the cast with the fireball in the crescent).
+
+## Round 24 ??
+
+Ground items and support, the stab, pole swing, throw and chant, worn robes and witch hats, the reactive trim, the ponytail and the
+Lancin, Wearg, Coven and witch units: docs/folk/support.md.

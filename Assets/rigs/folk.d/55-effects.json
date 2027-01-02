@@ -133,7 +133,17 @@
     ]
    }
   },
-  "weapon_head": 2
+  "weapon_head": 2,
+  "reactive": {
+   "_note": "reactive=#rrggbb[@buff]: the part turns toward the colour, by charge / max (buff ranks: 4 full), self toward it at most self/256, the pixels 1 and 2 away near[d-1]/256 (FolkMaterials._react; docs/folk/materials.md \"Reactive trim\"). ??",
+   "max": 4,
+   "self": 224,
+   "near": [
+    72,
+    32
+   ],
+   "color": "#c040ff"
+  }
  },
  "compose": {
   "elements": {

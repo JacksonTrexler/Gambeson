@@ -261,11 +261,54 @@ static func palms(fig: Dictionary, Bd: Dictionary, fr: Dictionary, O: Vector2i, 
 # ---- grounded staffs ----
 # The hand holding a staff ("" none) and its arm: the main item's hand, else the near hand's off item.
 static func staff_hand(fig: Dictionary) -> String:
-	if fig.get("weapon") and FolkItems.has(FolkItems.main_of(fig), "staff"):
+	if fig.get("weapon") and (FolkItems.has(FolkItems.main_of(fig), "staff") or FolkItems.has(FolkItems.main_of(fig), "ground")):
 		return FolkItems.main_hand(fig)
-	if FolkItems.off_of(fig) != "" and FolkItems.has(FolkItems.off_of(fig), "staff"):
+	if FolkItems.off_of(fig) != "" and (FolkItems.has(FolkItems.off_of(fig), "staff") or FolkItems.has(FolkItems.off_of(fig), "ground")):
 		return "hand_l"
 	return ""
+
+
+# How much weight a unit puts on its ground item, 0..3 (holds.staff.support): the figure's own "support", else the first of its tags the
+# rules name (frail, elder ...), else its item's (a cane), else 0.
+static func support_of(fig: Dictionary) -> int:
+	var SP: Dictionary = (rules().get("staff", {}) as Dictionary).get("support", {})
+	if fig.get("params") is Dictionary and (fig["params"] as Dictionary).get("support") != null:  # a per-unit override (the Tavern's picker)
+		return clampi(int(fig["params"]["support"]), 0, 3)
+	if fig.get("support") != null:
+		return clampi(int(fig["support"]), 0, 3)
+	var TG: Dictionary = SP.get("tags", {})
+	for t: Variant in fig.get("tags", []):
+		if TG.has(String(t)):
+			return clampi(int(TG[String(t)]), 0, 3)
+	var hand := staff_hand(fig)
+	if hand != "":
+		var path := item_in(fig, hand)
+		var IT: Dictionary = SP.get("items", {})
+		for t: String in IT:
+			if FolkItems.has(path, t):
+				return clampi(int(IT[t]), 0, 3)
+	return 0
+
+
+# The support level's value in a list of four (holds.staff.support[key]), or dflt.
+static func _sup(key: String, s: int, dflt: Variant) -> Variant:
+	var SP: Dictionary = (rules().get("staff", {}) as Dictionary).get("support", {})
+	var L: Variant = SP.get(key)
+	if L is Array and (L as Array).size() > s:
+		return L[s]
+	return dflt
+
+
+# The body bearing weight on the item (support s): the lean toward it, the trunk's hunch, the head forward and down.
+static func _bear(out: Dictionary, s: int, toward: float) -> void:
+	if s <= 0:
+		return
+	out["lean"] = float(out.get("lean", 0)) + float(_sup("lean", s, 0)) * toward
+	out["hunch"] = float(out.get("hunch", 0)) + float(_sup("hunch", s, 0)) * toward
+	var hd: Array = _sup("head", s, [0, 0])
+	if int(hd[0]) != 0 or int(hd[1]) != 0:
+		var h0: Array = out.get("head", [0, 0]) if out.get("head") is Array else [0, 0]
+		out["head"] = [float(h0[0]) + float(hd[0]) * toward, float(h0[1]) + float(hd[1])]
 
 
 static func ground_row() -> int:
@@ -392,6 +435,8 @@ static func walk_plan(fig: Dictionary, anim: String, hand: String) -> Dictionary
 	var Wk: Dictionary = (rules().get("staff", {}) as Dictionary).get("walk", {})
 	var U := upright_of(fig, hand, anim)
 	var fdx := int(Wk.get("foot_dx", 0)) if U.is_empty() else int(U.get("walk_dx", 3))  # an upright staff planted a step further out
+	var sup := support_of(fig)
+	fdx += int(_sup("foot_dx", sup, 0))  # leaning on it: planted further ahead
 	var A := UvFolk.played(UvFolk.style_of(fig), UvFolk.weapon_set(fig, StringName(String(fig.get("held", "")))))
 	var n := ((A.get(anim, {}) as Dictionary).get("frames", []) as Array).size()
 	var Bd := FolkBuild.body_of(fig)
@@ -428,7 +473,7 @@ static func walk_plan(fig: Dictionary, anim: String, hand: String) -> Dictionary
 	var offs: Array = FolkGrip.weapon_px(item_in(fig, hand), g)
 	var f := foot_of(offs)
 	var h0 := Vector2i(int(fr0[hand][0]), int(fr0[hand][1]))
-	var grip := _grip_on(offs, f, Vector2i(int(cols[0][0]) if n > 0 else 0, ground_row()), h0.y)
+	var grip := _grip_on(offs, f, Vector2i(int(cols[0][0]) if n > 0 else 0, ground_row()), h0.y - int(_sup("raise", sup, 0)))  # leaning on it: the hand higher on the shaft
 	var out := {"cols": cols, "g": g, "grip": grip, "w": p0.get("w"), "dx": fdx}
 	C[key] = out
 	return out
@@ -478,6 +523,14 @@ static func staff(fig: Dictionary, pose: Dictionary, anim: String, k: int) -> Di
 	var hand := staff_hand(fig)
 	if S.is_empty() or hand == "" or not listed(S.get("anims", []), anim, bool(S.get("variants", true))):
 		return pose
+	var SP: Dictionary = S.get("support", {})
+	var ground_item := FolkItems.has(item_in(fig, hand), "ground") and not FolkItems.has(item_in(fig, hand), "staff")
+	if ground_item and pose.get("two", false) and listed(SP.get("sentry", []), anim):
+		pose = pose.duplicate()  # a sentry's stance: the spear stood on the ground in one hand (the near hand free, hanging at the side)
+		pose["two"] = false
+		if hand == "hand_r" and not FolkGrip.offhand_drawn(fig):
+			var hang: Array = ((FolkGrip.rules().get("offhand", {}) as Dictionary).get("holds", {}) as Dictionary).get("hang", [-14, 30])
+			pose = FolkGrip._with(pose, "al", int(hang[0]), int(hang[1]))
 	if pose.get("two", false) or pose.get("plant") or pose.get("planted", false) or pose.get("staff_free", false) or FolkCombat.floats(fig):  # (a stride's bounce still plants; staff_free: a reaction keeps the staff as its key holds it, FolkImpact)
 		return pose
 	var key := "al" if hand == "hand_l" else "ar"
@@ -494,7 +547,15 @@ static func staff(fig: Dictionary, pose: Dictionary, anim: String, k: int) -> Di
 	for m: Variant in fig.get("modifiers", []):
 		if (T2.get("modifiers", []) as Array).has(String(m)):
 			tired = true
-	if tired and (listed(T2.get("anims", []), anim) or listed(W.get("anims", []), anim)):
+	var sup := support_of(fig)
+	var bearing := sup > 0 and (listed(SP.get("anims", []), anim) or listed(W.get("anims", []), anim) or listed(T2.get("anims", []), anim))
+	if bearing:  # leaning on it (holds.staff.support): the body over the item, the hand up its shaft
+		_bear(out, sup, toward)
+		raise = int(_sup("raise", sup, 0))
+		if tired:
+			out["lean"] = float(out.get("lean", 0)) + 2.0 * toward
+			raise += 1
+	elif tired and (listed(T2.get("anims", []), anim) or listed(W.get("anims", []), anim)):
 		out["lean"] = float(out.get("lean", 0)) + float(T2.get("lean", 6)) * toward
 		raise = int(T2.get("raise", 3))
 	elif listed(W.get("anims", []), anim):
@@ -807,7 +868,22 @@ static func upright_of(fig: Dictionary, hand: String, anim: String) -> Dictionar
 	var U: Dictionary = (rules().get("staff", {}) as Dictionary).get("upright", {})
 	if U.is_empty() or hand == "" or not listed(U.get("anims", []), anim):
 		return {}
-	return U if not FolkStaff.spec_of(item_in(fig, hand)).is_empty() else {}
+	var path := item_in(fig, hand)
+	var built := not FolkStaff.spec_of(path).is_empty()
+	var ground := FolkItems.has(path, "ground")
+	if not built and not ground:
+		return {}
+	var SP: Dictionary = (rules().get("staff", {}) as Dictionary).get("support", {})
+	if not built and not listed(SP.get("sentry", []), anim) and support_of(fig) == 0:
+		return {}  # a spear, cane or broom stands upright in a sentry's stance, or wherever its unit leans on it
+	var s := support_of(fig)
+	if s == 0:
+		return U
+	var Uo := U.duplicate()  # leaning on it: planted further out, its top tilted back toward the body
+	Uo["w"] = float(U.get("w", 90)) + float(_sup("tilt", s, 0)) * (1.0 if hand == "hand_r" else -1.0)
+	Uo["out"] = int(U.get("out", 4)) + int(_sup("foot_dx", s, 0))
+	Uo["walk_dx"] = int(U.get("walk_dx", 3)) + int(_sup("foot_dx", s, 0))
+	return Uo
 
 
 # Where an upright staff stands for a pose: [foot column, its turn, the pose with the arm solved onto the shaft (null if out of reach)].

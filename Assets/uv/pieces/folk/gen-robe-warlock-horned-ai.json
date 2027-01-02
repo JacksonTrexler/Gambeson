@@ -130,9 +130,10 @@
   "trim": "#7a2030",
   "trim_rows": 1,
   "trim_tags": [],
+  "wear": 0,
   "width": 1
  },
- "garb_sig": "aff77d0b",
+ "garb_sig": "d4d26eb8",
  "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
  "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-warlock-horned-skirt-ai.png"
 }

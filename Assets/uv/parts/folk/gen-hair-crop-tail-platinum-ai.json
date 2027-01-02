@@ -1,0 +1,15 @@
+{
+ "title": "chin-length platinum hair with a ponytail ??",
+ "face": "smooth",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "generated": "Util/folk_hair.py",
+ "spec": {"style": "straight", "ramp": "platinum", "length": "chin", "fringe": 1, "tail": 7, "seed": 31},
+ "joint": [7, 9],
+ "tolerance": 0,
+ "materials": {"hair": ["#8a8474", "#b8b09a", "#ddd6c0", "#f6f0dc"]},
+ "loose": {"back": [[1,4],[2,4],[1,5],[2,5],[1,6],[2,6],[1,7],[2,7],[3,7],[4,7],[5,7],[0,8],[1,8],[4,8],[5,8],[0,9],[1,9],[5,9],[0,10],[1,10],[0,11]], "front": []},
+ "stiff": 50
+}

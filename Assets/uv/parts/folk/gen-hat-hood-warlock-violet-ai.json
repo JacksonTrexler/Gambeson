@@ -62,9 +62,10 @@
   "trim": "#1a1020",
   "trim_rows": 1,
   "trim_tags": [],
+  "wear": 0,
   "width": 2
  },
- "garb_sig": "56f03005",
+ "garb_sig": "929ad1a7",
  "garb_head": "Assets/uv/parts/folk/smooth-face-ai.png",
  "_garb": "Util/folk_garb.py hood: the robe's hood, up, fitted to garb_head; it takes the robe's tags, then its own"
 }

@@ -125,6 +125,14 @@ CATALOGUE = {
     # weight from these tags (combat.impact.weight: tower / heavy, buckler / parry / light)
     "tower-shield": {"part": W + "tower-shield-nne-ai.png", "tags": ["one_hand", "shield", "upright", "heavy", "tower"]},
     "parry-dagger": {"part": W + "parry-dagger-nne-ai.png", "tags": ["one_hand", "light", "blade", "point", "parry"]},
+    # r24 (Jackson, 2027-01-02: "new weapons: spear, trident/pitchfork, cane, javelin", a witch's broomstick; Util/folk_polearms.py): ground
+    # items FolkHold stands on the ground and a unit may lean on (support); hand_half polearms play the pole set in two hands
+    "spear": {"part": W + "spear-nne-ai.png", "tags": ["hand_half", "reach", "point", "ground", "spear", "throwable"], "slide": True},
+    "trident": {"part": W + "trident-nne-ai.png", "tags": ["hand_half", "reach", "point", "ground", "spear"], "slide": True},
+    "pitchfork": {"part": W + "pitchfork-nne-ai.png", "tags": ["hand_half", "reach", "point", "ground", "spear", "farm"], "slide": True},
+    "cane": {"part": W + "cane-nne-ai.png", "tags": ["one_hand", "ground", "cane", "support", "blunt"], "preset": "staff"},
+    "javelin": {"part": W + "javelin-nne-ai.png", "tags": ["one_hand", "light", "point", "throwable", "reach"], "preset": "standard"},
+    "broomstick": {"part": W + "broomstick-nne-ai.png", "tags": ["one_hand", "reach", "staff", "focus", "ground", "broom"], "slide": True},
     # new
     "wand": {"part": W + "wand-nne-ai.png", "tags": ["one_hand", "light", "point", "focus"], "preset": "auto"},
     "orb": {"part": W + "orb-nne-ai.png", "tags": ["one_hand", "focus", "held_up", "upright"], "tip": [0, -3], "preset": "auto"},
@@ -282,7 +290,7 @@ ITEMS = {
     "_presets": "tag presets: the first rule whose tags the main-hand item all has names its weapon set (the old per-weapon sets); "
                 "an upright item (a symbol, an orb, a tome) takes none: the style's own arms",
     "presets": [[["upright"], ""], [["bow"], "bow"], [["two_hand", "reach"], "pole"], [["two_hand", "heavy"], "maul"],
-                [["two_hand"], "twohand"], [["hand_half"], "bastard"], [["staff"], "staff"], [["heavy"], "heavy"],
+                [["two_hand"], "twohand"], [["hand_half", "reach"], "pole"], [["hand_half"], "bastard"], [["staff"], "staff"], [["heavy"], "heavy"],
                 [["one_hand"], "standard"]],
     "_classes": "tags of a part the catalogue doesn't list, from its sidecar's class (then its grip and hold add theirs)",
     "classes": {"blade": ["one_hand", "blade"], "dagger": ["one_hand", "light", "blade", "point"], "axe": ["one_hand", "blade"],

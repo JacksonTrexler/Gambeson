@@ -143,6 +143,54 @@
     "crown": 7,
     "tip": 3,
     "trim_rows": 1
+   },
+   "witch-classic": {
+    "id": "witch-classic",
+    "kind": "wizard",
+    "color": "#1c1820",
+    "trim": "#6a2a8a",
+    "pattern": "none",
+    "brim": 15,
+    "droop": 1,
+    "crown": 7,
+    "tip": 8,
+    "flop": 3,
+    "flop_dir": "back",
+    "trim_rows": 1
+   },
+   "witch-wide": {
+    "id": "witch-wide",
+    "kind": "wizard",
+    "color": "#221c26",
+    "trim": "#2a6a3a",
+    "pattern": "none",
+    "brim": 17,
+    "droop": 1,
+    "crown": 7,
+    "tip": 8,
+    "flop": 5,
+    "flop_dir": "back",
+    "trim_rows": 1,
+    "trim_tags": [
+     "reactive=#40ff80"
+    ]
+   },
+   "witch-reactive": {
+    "id": "witch-reactive",
+    "kind": "wizard",
+    "color": "#1c1820",
+    "trim": "#2a2030",
+    "pattern": "none",
+    "brim": 15,
+    "droop": 1,
+    "crown": 7,
+    "tip": 8,
+    "flop": 4,
+    "flop_dir": "back",
+    "trim_rows": 1,
+    "trim_tags": [
+     "reactive=#d040ff"
+    ]
    }
   },
   "robes": {
@@ -289,6 +337,82 @@
      "arcane"
     ],
     "seed": 8
+   },
+   "witch-dress": {
+    "id": "witch-dress",
+    "color": "#1a161e",
+    "trim": "#2a2030",
+    "pattern": "none",
+    "width": 2,
+    "length": "ankle",
+    "sleeves": "long",
+    "belt": "#3a2a44",
+    "belt_style": "cord",
+    "folds": 2,
+    "trim_tags": [
+     "reactive=#d040ff"
+    ],
+    "seed": 24
+   },
+   "cult-black": {
+    "id": "cult-black",
+    "color": "#16141a",
+    "trim": "#3a1418",
+    "pattern": "eyes",
+    "pattern_color": "#7a1a24",
+    "width": 2,
+    "hood": "up",
+    "hood_style": "cowl",
+    "hood_color": "#1c1820",
+    "hood_depth": 2,
+    "hood_peak": 1,
+    "hem": "tattered",
+    "wear": 2,
+    "seed": 25
+   },
+   "coven-worm": {
+    "id": "coven-worm",
+    "color": "#4a3a52",
+    "trim": "#2a2030",
+    "pattern": "runes",
+    "pattern_color": "#6a8a4a",
+    "width": 2,
+    "hem": "tattered",
+    "mantle": "near",
+    "mantle_color": "#3a3040",
+    "wear": 3,
+    "seed": 26
+   },
+   "wearg-faded": {
+    "id": "wearg-faded",
+    "color": "#5e4a6a",
+    "trim": "#3a2e44",
+    "pattern": "eyes",
+    "pattern_color": "#8a7aa0",
+    "width": 2,
+    "hood": "down",
+    "hood_color": "#4e3e5a",
+    "hem": "tattered",
+    "belt": "#3a2a20",
+    "belt_style": "cord",
+    "wear": 3,
+    "seed": 27
+   },
+   "hag-rags": {
+    "id": "hag-rags",
+    "color": "#4a4238",
+    "trim": "#2e2820",
+    "pattern": "none",
+    "width": 2,
+    "length": "shin",
+    "hood": "up",
+    "hood_style": "plain",
+    "hood_color": "#3a342c",
+    "hem": "tattered",
+    "mantle": "far",
+    "mantle_color": "#3e3830",
+    "wear": 3,
+    "seed": 28
    }
   },
   "kinds": [
@@ -357,7 +481,8 @@
     "mantle": "none",
     "mantle_color": "",
     "mantle_tags": [],
-    "folds": 3
+    "folds": 3,
+    "wear": 0
    },
    "circlet": {
     "id": "",

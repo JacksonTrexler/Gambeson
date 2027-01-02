@@ -95,3 +95,8 @@ renderers keep the jostle and sway above.
 A 32-bit LCG (`x * 1664525 + 1013904223`, the top 16 bits) seeded by FNV-1a of a string naming the style and seed; every scan rows then
 columns; sorts on full keys (GDScript's sort is not stable); every division of non-negative numbers (or `posmod`); spec numbers read
 through `int()` (Godot's JSON gives floats), 0..1 properties as whole percents.
+
+## Round 24 ??
+
+Ground items and support, the stab, pole swing, throw and chant, worn robes and witch hats, the reactive trim, the ponytail and the
+Lancin, Wearg, Coven and witch units: docs/folk/support.md.

@@ -293,7 +293,12 @@ static func tempo_spec(fig: Dictionary, name: String, subs: Array = []) -> Varia
 # The tempo of an animation a figure plays (subs: its table's sub-frames, for the name its keys come from).
 static func tempo_of(fig: Dictionary, name: String, subs: Array = []) -> float:
 	var v: Variant = tempo_spec(fig, name, subs)
-	return float(v) if v != null else project_tempo()
+	var t := float(v) if v != null else project_tempo()
+	if name.begins_with("walk") and not (fig.get("tempo") is Dictionary and (fig["tempo"] as Dictionary).has(name)):
+		var s := FolkHold.support_of(fig) if FolkHold.staff_hand(fig) != "" else 0
+		if s > 0:  # leaning on a staff, cane or spear: a slower walk (holds.staff.support.walk_tempo)
+			t *= float(FolkHold._sup("walk_tempo", s, 1.0))
+	return t
 
 
 # Whether a table is timed by attack phases (FolkCombat.phased: its keys carry "phase").

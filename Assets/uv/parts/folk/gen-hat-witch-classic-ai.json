@@ -1,0 +1,65 @@
+{
+ "title": "wizard hat witch-classic ??",
+ "ai": true,
+ "slot": "helmet",
+ "kind": "part",
+ "covers": "none",
+ "materials": {
+  "hat": [
+   "#0b080a",
+   "#1a151c",
+   "#2a222e",
+   "#3b3040"
+  ],
+  "hat_trim": [
+   "#471f66",
+   "#592578",
+   "#6c2a8a",
+   "#812f9c"
+  ],
+  "hat_pattern": [
+   "#cb9b3d",
+   "#ddb343",
+   "#efcc48",
+   "#fde74d"
+  ]
+ },
+ "material_tags": [],
+ "components": {
+  "trim": {
+   "material": "hat_trim",
+   "tags": [],
+   "own": []
+  },
+  "pattern": {
+   "material": "hat_pattern",
+   "tags": [],
+   "own": []
+  }
+ },
+ "garb": {
+  "brim": 15,
+  "color": "#1c1820",
+  "crown": 7,
+  "density": 3,
+  "droop": 1,
+  "flop": 3,
+  "flop_dir": "back",
+  "id": "witch-classic",
+  "kind": "wizard",
+  "lappets": 0,
+  "orphrey": 1,
+  "pattern": "none",
+  "pattern_color": "#f4d24a",
+  "pattern_tags": [],
+  "room": 8,
+  "seed": 1,
+  "tags": [],
+  "tip": 8,
+  "trim": "#6a2a8a",
+  "trim_rows": 1,
+  "trim_tags": []
+ },
+ "garb_sig": "9024050c",
+ "_garb": "Util/folk_garb.py hat: made from \"garb\"; its brim is its widest, lowest row (seat_helm); sway: FolkGarb.sway (HOOKS.md)"
+}

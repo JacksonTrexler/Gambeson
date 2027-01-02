@@ -1,0 +1,30 @@
+{
+ "kind": "bioforge",
+ "title": "chant, standing: palms out, eyes closed, head bowed ??",
+ "ai": true,
+ "say": [
+  "style steady",
+  "weapon none",
+  "move chant.stand 4 6 loop",
+  "frame 1",
+  "stage pose",
+  "pose lean:3 arm_l_upper:30 arm_l_fore:55 arm_r_upper:34 arm_r_fore:59 leg_l_thigh:-12 leg_l_shin:-8 leg_r_thigh:12 leg_r_shin:8 weapon_angle:80 head_x:0 head_y:1 roll:-10",
+  "eyes closed",
+  "mouth closed",
+  "frame 2",
+  "stage pose",
+  "pose lean:3 arm_l_upper:33 arm_l_fore:58 arm_r_upper:37 arm_r_fore:62 leg_l_thigh:-12 leg_l_shin:-8 leg_r_thigh:12 leg_r_shin:8 weapon_angle:80 head_x:0 head_y:1 roll:-10",
+  "eyes closed",
+  "mouth open",
+  "frame 3",
+  "stage pose",
+  "pose lean:3 arm_l_upper:31 arm_l_fore:56 arm_r_upper:35 arm_r_fore:60 leg_l_thigh:-12 leg_l_shin:-8 leg_r_thigh:12 leg_r_shin:8 weapon_angle:80 head_x:0 head_y:1 roll:-10",
+  "eyes closed",
+  "mouth closed",
+  "frame 4",
+  "stage pose",
+  "pose lean:3 arm_l_upper:34 arm_l_fore:60 arm_r_upper:38 arm_r_fore:64 leg_l_thigh:-12 leg_l_shin:-8 leg_r_thigh:12 leg_r_shin:8 weapon_angle:80 head_x:0 head_y:1 roll:-10",
+  "eyes closed",
+  "mouth exhale"
+ ]
+}

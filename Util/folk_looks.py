@@ -15,6 +15,11 @@ new silver, white, royal, gold and azure). Nothing here is drawn by hand: each p
   python3 Util/folk_looks.py presets            # write the presets (Assets/uv/folk/runtime/u-look-*-ai.json)
   python3 Util/folk_looks.py random N [--seed S] [--out DIR]   # N seeded random units (default DIR Assets/uv/folk/looks-random/)
   python3 Util/folk_looks.py sheet [--out PNG]  # the hair and beard parameters side by side on the smooth face, 8x, labelled
+  python3 Util/folk_looks.py kit NAME N [--seed S] [--out DIR]  # N units drawn from the kit Assets/uv/folk/kits/NAME.json (weights)
+
+Round 24 (Jackson, 2027-01-02): the Lancin soldier kit (mostly women, blonde and platinum, spears), Wearg (an older warlock leaning hard
+on her gnarled staff), the Coven of the Worm (witches, warlocks, a disgraced mage and a hag in worn robes, wands and staves) and a classic
+witch (a large brimmed hat, a broomstick, a long black dress with a reactive trim, green eyes, purple hair).
 """
 import argparse, json, os, random
 
@@ -31,13 +36,14 @@ LOWER_KNIGHT = [P + "gen-lower-knight-ai.png"]  # fauld and tasset plates (Util/
 LOWER_FOOTMAN = [P + "gen-lower-footman-ai.png"]  # gambeson skirt and tabard tail
 
 HAIR = {  # hair colours (hex, so the figure's ramps.hair recolours hair, beard and brows alike)
+    "purple": "#7a3aa0", "silver": "#b8b8c4",
     "dark_brown": "#4d3226", "chestnut": "#7d5129", "black": "#2e2b3c", "auburn": "#9b4829", "blond": "#c6a150", "ginger": "#cb6729",
-    "white": "#d8d5de", "gray": "#a19fa8", "brunette": "#6b4429", "raven": "#2e2b3c", "platinum": "#e6e0c8", "copper": "#b0582a"}
+    "white": "#d8d5de", "gray": "#a19fa8", "brunette": "#6b4429", "raven": "#2e2b3c", "platinum": "#ddd6c0", "copper": "#b0582a"}
 SKIN = ["#f0cdb0", "#e8c0a0", "#d8a886", "#c49a74", "#b08a6c", "#9a7358", "#80583e", "#6a4632", "#553626"]
 
 
 def look(title, hair=None, beard=None, face=None, textures=None, ramps=None, hat=None, helmet=None, weapon=None, offhand=None,
-         body="medium", tags=None, part_tags=None, garb=None, eye="#3a2a20", skin="#d8a886"):
+         body="medium", tags=None, part_tags=None, garb=None, eye="#3a2a20", skin="#d8a886", build=None, support=None, robe=None):
     f = {"title": title + " ??", "ai": True, "rig": "folk", "style": "steady", "body": body, "species": "human",
          "textures": list(textures or [P + "body-bare-ai.png", P + "shirt-tunic-ai.png", P + "pants-trousers-ai.png", P + "boots-low-ai.png"]),
          "head": HEAD, "eyes": "open"}
@@ -55,6 +61,12 @@ def look(title, hair=None, beard=None, face=None, textures=None, ramps=None, hat
     g = dict(garb or {})
     if hat:
         g["hat"] = dict(hat)
+    if robe:
+        g["robe"] = dict(robe)
+    if build:
+        f["build"] = dict(build)
+    if support is not None:
+        f["support"] = support
     if g:
         f["garb"] = g
     if weapon:
@@ -153,6 +165,116 @@ def presets():
             ramps={"armor": "silver", "armor3": "azure", "pants": "slate", "boots": "black"}, weapon="bastard-sword", offhand="parry-dagger",
             skin="#f0cdb0"),
     }
+
+
+FEM = {"torso_w": -1, "broad": 0}  # a woman's build as the kits lean it: narrower, rounder shoulders
+
+
+def garb_sample(kind, name):
+    g = json.load(open(os.path.join(ROOT, "Assets/rigs/folk.d/30-garb.json")))["garb"][kind + "s"][name]
+    return dict(g)
+
+
+def presets24():
+    h = HAIR
+    robe_tex = [P + "body-bare-ai.png", P + "shirt-tunic-ai.png", P + "pants-trousers-ai.png", P + "boots-low-ai.png"]
+    return {
+        "lancin-soldier": look(
+            "Lancin foot-soldier: mail, light plate, blue trim, a spear; platinum hair in a ponytail",
+            hair={"style": "straight", "ramp": h["platinum"], "length": "chin", "tail": 7, "seed": 31},
+            face={"eyes": "almond", "brows": "soft"}, build=FEM,
+            textures=[P + t + "-ai.png" for t in ["body-bare", "shirt-tunic", "pants-trousers", "boots-tall", "mail-shirt", "pauldrons", "vambraces", "belt"]],
+            ramps={"armor": "silver", "armor2": "royal", "armor3": "azure", "shirt": "sky", "pants": "slate", "boots": "brown"},
+            weapon="spear", offhand="round-shield", skin="#f0cdb0", eye="#3060c0"),
+        "lancin-javelin": look(
+            "Lancin skirmisher: mail, blue trim, javelins; blonde hair to the shoulder",
+            hair={"style": "straight", "ramp": h["blond"], "length": "shoulder", "tail": 5, "seed": 32},
+            face={"eyes": "round", "brows": "arched", "accessories": ["freckles"]}, build=FEM,
+            textures=[P + t + "-ai.png" for t in ["body-bare", "shirt-tunic", "pants-trousers", "boots-tall", "mail-shirt", "vambraces", "belt"]],
+            ramps={"armor": "silver", "armor2": "royal", "armor3": "azure", "shirt": "sky", "pants": "slate", "boots": "brown"},
+            weapon="javelin", offhand="buckler", skin="#e8c0a0", eye="#4a7a3a"),
+        "wearg": look(
+            "Wearg: an old warlock in faded purple robes, leaning hard on her gnarled staff",
+            hair={"style": "long", "ramp": h["gray"], "length": "mid", "frame": 1, "seed": 33},
+            face={"eyes": "droopy", "brows": "heavy", "accessories": ["beauty_mark"]}, build=FEM, support=3,
+            robe=garb_sample("robe", "wearg-faded"), textures=robe_tex, ramps={"pants": "umber", "boots": "black"},
+            weapon="staff-gnarled-crescent", skin="#d8a886", eye="#6a5a8a", tags=["elder", "warlock"]),
+        "coven-witch": look(
+            "Coven of the Worm: a witch, a worn robe, a wand", hair={"style": "wild", "ramp": h["white"], "stiffness": 30, "seed": 34},
+            face={"eyes": "narrow", "brows": "arched", "accessories": ["eyeshadow_smoky"]}, build=FEM, support=1,
+            hat=garb_sample("hat", "witch-classic"), robe=garb_sample("robe", "coven-worm"), textures=robe_tex,
+            ramps={"pants": "umber", "boots": "black"}, weapon="wand", offhand="tome", skin="#c49a74", eye="#4a7a3a", tags=["old"]),
+        "coven-warlock": look(
+            "Coven of the Worm: a hooded warlock, a black cult robe, an old staff", beard={"length": "long", "ramp": h["gray"]},
+            hair={"style": "straight", "ramp": h["gray"], "seed": 35}, support=2, robe=garb_sample("robe", "cult-black"), textures=robe_tex,
+            ramps={"pants": "slate", "boots": "black"}, weapon="staff", skin="#b08a6c", eye="#8a2a2a", tags=["elder", "warlock"]),
+        "coven-mage": look(
+            "Coven of the Worm: a disgraced mage, a worn wizard's robe, a wand and tome", hair={"style": "crop", "ramp": h["silver"]},
+            beard={"length": "medium", "ramp": h["silver"]}, face={"accessories": ["monocle"], "brows": "heavy"}, support=1,
+            robe=dict(garb_sample("robe", "gray"), wear=2, hem="tattered", id=""), textures=robe_tex,
+            ramps={"pants": "slate", "boots": "brown"}, weapon="wand", offhand="tome", skin="#e8c0a0", tags=["old"]),
+        "coven-hag": look(
+            "Coven of the Worm: a hag, rags, bent over her cane", hair={"style": "wild", "ramp": h["gray"], "stiffness": 20, "seed": 36},
+            face={"eyes": "droopy", "accessories": ["beauty_mark", "freckles_dense"]}, build=FEM, support=3,
+            robe=garb_sample("robe", "hag-rags"), textures=robe_tex, ramps={"pants": "umber", "boots": "black"},
+            weapon="cane", skin="#9a7358", eye="#6a8a3a", tags=["frail"]),
+        "witch-classic": look(
+            "a classic witch: a large brimmed hat, a broomstick, a long black dress with a reactive purple trim, green eyes, purple hair",
+            hair={"style": "wavy", "ramp": h["purple"], "frame": 1, "seed": 37}, face={"eyes": "almond", "brows": "arched", "accessories": ["lipstick"]},
+            build=FEM, hat=garb_sample("hat", "witch-reactive"), robe=garb_sample("robe", "witch-dress"), textures=robe_tex,
+            ramps={"pants": "slate", "boots": "black"}, weapon="broomstick", skin="#f0cdb0", eye="#3aa04a"),
+    }
+
+
+def weighted(rng, d):
+    """A choice from {choice: weight} (weights need not sum to 1), in the kit's own order."""
+    items = [(k, float(v)) for k, v in d.items() if not k.startswith("_")]
+    t = rng.random() * sum(w for _, w in items)
+    for k, w in items:
+        t -= w
+        if t <= 0:
+            return k
+    return items[-1][0]
+
+
+VALUE_KEYS = ("build", "ramps", "textures")  # kit keys whose dicts are values, not weights
+
+
+def kit_pick(rng, kit, key, sex):
+    """A kit key's choice: its weights under the unit's sex if it has them, else its own weights (a dict), else the value as it is."""
+    v = kit.get(key)
+    if key in VALUE_KEYS:
+        return v.get(sex, v) if isinstance(v, dict) and sex in v else v
+    if isinstance(v, dict) and sex in v and isinstance(v[sex], dict) and all(isinstance(x, (int, float)) for x in v[sex].values()):
+        return weighted(rng, v[sex])
+    if isinstance(v, dict) and sex in v:
+        return v[sex]
+    if isinstance(v, dict) and v and all(isinstance(x, (int, float)) for x in v.values()):
+        return weighted(rng, v)
+    return v
+
+
+def kit_unit(rng, kit, i):
+    sex = weighted(rng, kit.get("sex", {"female": 0.5, "male": 0.5}))
+    hc = kit_pick(rng, kit, "hair_color", sex)
+    hair = {"style": kit_pick(rng, kit, "hair_style", sex), "ramp": HAIR.get(hc, hc), "seed": rng.randrange(1, 99)}
+    if hair["style"] not in ("crop", "buzz", "bald"):
+        hair["length"] = kit_pick(rng, kit, "hair_length", sex)
+    tl = int(kit_pick(rng, kit, "hair_tail", sex) or 0)
+    if tl:
+        hair["tail"] = tl
+    bd = kit_pick(rng, kit, "beard", sex)
+    acc = kit_pick(rng, kit, "accessories", sex)
+    face = {"eyes": kit_pick(rng, kit, "eyes", sex), "brows": kit_pick(rng, kit, "brows", sex)}
+    if acc and acc != "none":
+        face["accessories"] = [acc]
+    off = kit_pick(rng, kit, "offhand", sex)
+    return look("%s %d (%s)" % (kit.get("title", "unit"), i + 1, sex), hair=hair,
+                beard={"length": bd, "ramp": hair["ramp"]} if bd and bd != "none" else None, face=face,
+                textures=[P + t + "-ai.png" for t in kit.get("textures", [])], ramps=dict(kit.get("ramps", {})),
+                weapon=kit_pick(rng, kit, "weapon", sex), offhand=None if off in (None, "none") else off,
+                body=kit_pick(rng, kit, "body", sex) or "medium", build=kit_pick(rng, kit, "build", sex) or None,
+                skin=kit_pick(rng, kit, "skin", sex), eye=kit_pick(rng, kit, "eye", sex))
 
 
 def write(name, fig, folder):
@@ -275,14 +397,24 @@ def main():
     r.add_argument("n", type=int)
     r.add_argument("--seed", type=int, default=23)
     r.add_argument("--out", default="Assets/uv/folk/looks-random")
+    k = sp.add_parser("kit")
+    k.add_argument("name")
+    k.add_argument("n", type=int)
+    k.add_argument("--seed", type=int, default=24)
+    k.add_argument("--out", default="Assets/uv/folk/looks-random")
     sh = sp.add_parser("sheet")
     sh.add_argument("--out", default="/mnt/project-files/screenshots/tavern/r23-hair-options.png")
     a = ap.parse_args()
     if a.cmd == "sheet":
         return cmd_sheet(a)
     if a.cmd == "presets":
-        for k, f in presets().items():
+        for k, f in dict(presets(), **presets24()).items():
             print("wrote", write(k, f, RUNTIME))
+    elif a.cmd == "kit":
+        kit = json.load(open(os.path.join(ROOT, "Assets/uv/folk/kits", a.name + ".json")))
+        rng = random.Random(a.seed)
+        for i in range(a.n):
+            print(write("%s-%02d" % (a.name, i), kit_unit(rng, kit, i), a.out))
     else:
         rng = random.Random(a.seed)
         for i in range(a.n):

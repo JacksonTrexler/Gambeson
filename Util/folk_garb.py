@@ -770,7 +770,34 @@ def robe_px(cfg, pal):
                 scomp["pattern"].add(p)
                 scomp["robe"].discard(p)
                 scomp["trim"].discard(p)
+    worn(cfg, rb, tex, comp, sk, scomp)
     return tex, comp, sk, scomp
+
+
+def worn(cfg, rb, tex, comp, sk, scomp):
+    """Wear and tear (cfg wear 0..3; Jackson, 2027-01-02: "robes with heavy wear-and-tear"): patches on the skirt cloth (2 a level,
+    2 x 2 of the cloth's shadow or its light, their top-left corner a deep stitch; at 3 every third one 3 x 2) and moth holes (3 a level,
+    a lone pixel of the cloth's deepest tone) on the robe's body and skirt, seeded; only over plain cloth (not the trim, pattern,
+    stole ...), so they recolour with the robe."""
+    w = max(0, min(3, int(cfg.get("wear", 0))))
+    if not w:
+        return
+    seed = int(cfg["seed"])
+    cands = sorted(scomp["robe"])
+    for i in range(2 * w if cands else 0):
+        p = cands[h3(seed * 13 + 5, i, 17) % len(cands)]
+        tone = rb[1] if i % 2 == 0 else rb[3]
+        wide = 3 if w >= 3 and i % 3 == 2 else 2
+        for dy in range(2):
+            for dx in range(wide):
+                q = (p[0] + dx, p[1] + dy)
+                if q in scomp["robe"]:
+                    sk[q] = tone + (255,)
+        sk[p] = rb[0] + (255,)
+    for where, pool in ((tex, sorted(comp["robe"])), (sk, sorted(scomp["robe"]))):
+        for i in range(3 * w if pool else 0):
+            p = pool[h3(seed * 13 + 7, i, 19 if where is sk else 23) % len(pool)]
+            where[p] = rb[0] + (255,)
 
 
 def robe_pal(cfg):

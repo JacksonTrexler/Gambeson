@@ -99,9 +99,10 @@
   "trim": "#c0c4d0",
   "trim_rows": 1,
   "trim_tags": [],
+  "wear": 0,
   "width": 1
  },
- "garb_sig": "f1ab64dc",
+ "garb_sig": "ab7552ca",
  "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
  "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-gray-skirt-ai.png"
 }

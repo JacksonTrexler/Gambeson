@@ -1,0 +1,113 @@
+{
+ "title": "robe witch-dress ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "over",
+ "materials": {
+  "robe": [
+   "#08070a",
+   "#18151c",
+   "#28222e",
+   "#382f40"
+  ],
+  "robe_trim": [
+   "#0a080f",
+   "#1a1421",
+   "#2a2033",
+   "#3b2c42"
+  ],
+  "robe_pattern": [
+   "#c99b3d",
+   "#dbb343",
+   "#edcc48",
+   "#ffe74d"
+  ],
+  "robe_belt": [
+   "#1a1426",
+   "#291f38",
+   "#3a2a47",
+   "#4b3556"
+  ]
+ },
+ "material_tags": [
+  "fabric"
+ ],
+ "skirt": "long",
+ "skirt_len": "ankle",
+ "skirt_w": 2,
+ "components": {
+  "trim": {
+   "material": "robe_trim",
+   "tags": [
+    "fabric",
+    "reactive=#d040ff"
+   ],
+   "own": [
+    "reactive=#d040ff"
+   ]
+  },
+  "pattern": {
+   "material": "robe_pattern",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "belt": {
+   "material": "robe_belt",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  }
+ },
+ "garb": {
+  "belt": "#3a2a44",
+  "belt_style": "cord",
+  "belt_tags": [],
+  "color": "#1a161e",
+  "density": 3,
+  "folds": 2,
+  "hem": "plain",
+  "hood": "none",
+  "hood_color": "",
+  "hood_depth": 1,
+  "hood_peak": 0,
+  "hood_style": "plain",
+  "hood_tags": [],
+  "horn_color": "#d8ccb0",
+  "horn_curl": "back",
+  "horn_tags": [],
+  "horns": 0,
+  "id": "witch-dress",
+  "length": "ankle",
+  "mantle": "none",
+  "mantle_color": "",
+  "mantle_tags": [],
+  "pattern": "none",
+  "pattern_color": "#f4d24a",
+  "pattern_tags": [],
+  "seed": 24,
+  "sleeves": "long",
+  "stole": "none",
+  "stole_color": "",
+  "stole_tags": [],
+  "symbol": "none",
+  "symbol_color": "",
+  "symbol_tags": [],
+  "tags": [
+   "fabric"
+  ],
+  "trim": "#2a2030",
+  "trim_rows": 1,
+  "trim_tags": [
+   "reactive=#d040ff"
+  ],
+  "wear": 0,
+  "width": 2
+ },
+ "garb_sig": "62280dbc",
+ "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
+ "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-witch-dress-skirt-ai.png"
+}
