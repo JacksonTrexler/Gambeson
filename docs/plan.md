@@ -83,6 +83,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | B | Downed; Tenacity and Grudge (?85) | `downed_test.gd` |
 | C | Command skills and trinkets: Strategist, Tactician, Strategy Guide, Tactician's Playbook, Grand Design, Legendary rarity (?86) | `command_test.gd`, `items_test.gd` |
 | D | Exhaustion (?87) | `exhaustion_test.gd` |
+| — | wt29: Soulforge `hold` verified against `FolkItems.fits` (no code fix), two `soulops_test` rows (?989) | `soulops_test.gd` |
 | E | Skill tooling (`Util/skill.py`, the behaviour seam), Kick, CLAUDE.md (?88) | `skills_test.gd`, `kick_test.gd` |
 | F | Clairvoyance (?89) | `clairvoyance_test.gd` |
 | — | Suspicion marks: a "?" and a "!" in plain view, black only for the concealed (?84, ?96) | `hud_test.gd` |

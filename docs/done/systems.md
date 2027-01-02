@@ -817,3 +817,4 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **PRs 27 to 29 landed: exhaustion returns, rank standing record, unit judgement (reviewed and fixed)**. (?986)
 - [x] **Foresight draws no dice: `dodge_stakes` plans through `planned()` (wt27-rngaudit)**. (?987)
 - [x] **Exhaustion.open holds every unsettled skill; PR 28 pillars bullets italicised (wt28-exhaust)**. (?988)
+- [x] **Soulforge `hold` verified against `FolkItems.fits`; ground.md regenerated (wt29-verifyhold)**. (?989)
